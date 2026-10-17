@@ -31,8 +31,10 @@
             </template>
             <template v-else-if="active === 'six'">
               <p>FPC4 is reserved for optional accessories.</p>
-              <label class="accessory-setting"><span>Accessory</span><select aria-label="6-pin accessory" value="none"><option value="none">None</option><option value="oled" disabled>OLED · coming later</option><option value="adc" disabled>External ADC · coming later</option></select></label>
-              <p class="accessory-note">OLED and external ADC have no firmware driver yet.</p>
+              <label class="accessory-setting"><span>Accessory</span><select aria-label="6-pin accessory" :value="oledEnabled ? 'oled' : 'none'" :disabled="!connected || disabled || !configInfo?.oled_supported" @change="$emit('oled', $event.target.value === 'oled')"><option value="none">None</option><option value="oled">OLED</option><option value="adc" disabled>External ADC · coming later</option></select></label>
+              <label v-if="oledEnabled" class="accessory-setting"><span>Display content</span><select aria-label="OLED display content" :disabled="!connected || disabled"><option>ProShock animation</option></select></label>
+              <p v-if="!configInfo?.oled_supported" class="accessory-note">Update firmware to enable OLED.</p>
+              <p class="accessory-note">Apply and Save below to store changes.</p>
             </template>
             <template v-else-if="active === 'u18'">
               <label class="accessory-setting"><span>Accessory</span><select aria-label="Onboard expansion accessory" :value="motion?.enabled ? 'motion' : 'none'" :disabled="!connected || disabled" @change="selectBoardExpansion($event.target.value)"><option value="none">None</option><option value="motion" :disabled="!motionSupported || !motion">Motion sensor</option><option value="adc" disabled>External ADC · coming later</option></select></label>
@@ -64,8 +66,8 @@ import Board3DViewer from "../components/Board3DViewer.vue";
 import MotionSettings from "../components/MotionSettings.vue";
 import HelpTip from "../components/HelpTip.vue";
 
-const props = defineProps({ ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object });
-const emit = defineEmits(["ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
+const props = defineProps({ ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledEnabled: Boolean });
+const emit = defineEmits(["oled", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
 const active = ref(null);
 const stage = ref(null);
 const leader = ref(null);

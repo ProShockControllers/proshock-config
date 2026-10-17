@@ -237,3 +237,13 @@ Raising it from zero inner deadzone first seeds a 0.1% inner range. The right
 endpoint can lower the final output (bounded below by its preceding node), and
 the outer-deadzone plateau follows that output. Firmware schema 13 validation
 accepts these monotonic reduced-endpoint curves; older firmware cannot apply them.
+
+### OLED development firmware
+
+Accessory Center → 6-pin → OLED enables the SSD1315 ProShock animation.
+The content selector currently has only **ProShock animation**. Apply changes
+RAM and Save persists the enable setting. Firmware capability byte 55 bit 4
+must be present; older firmware keeps its settings unchanged and the control
+is disabled. Enable is global feature bit 6 (`0x40`); no new persisted payload
+size or schema is required. This dev implementation uses four-wire SPI on
+PB13 (SCLK), PB14 (D/C), PB15 (SDIN), with CS grounded, not the Arduino demo's I²C transport.

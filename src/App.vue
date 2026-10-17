@@ -96,6 +96,7 @@
       :config-info="configInfo" :connected="connected"
       :disabled="busy || saveInProgress || calibrationOwnsHeaderActions"
       :motion="motionDraft" :motion-supported="motionSupported" :motion-telemetry="motionTelemetry"
+      :oled-enabled="oledEnabled" @oled="oledEnabled = $event"
       :motion-calibration="motionCalibration"
       @motion="setMotionDraft" @motion-refresh="refreshMotionStatus"
       @motion-calibrate="startMotionCalibration" @motion-cancel="cancelMotionCalibration"
@@ -184,6 +185,7 @@ import {
   BUTTON_DEBOUNCE_DEFAULT_SAMPLES,
   COMMAND,
   FEATURE_RIBBON_HML,
+  FEATURE_OLED,
   ADC_DEPTH_CODES,
   adcDepthFlags,
   CONFIG_STATUS_NAME,
@@ -274,6 +276,7 @@ const selectedProfile = ref(0);
 const bootProfile = ref(0);
 const ribbonMode = ref(0);
 const adcBits = ref(12);
+const oledEnabled = ref(false);
 const profileDraft = ref(null);
 const calibrationDraft = ref(null);
 const profileBackup = ref(null);
@@ -410,8 +413,9 @@ const profileColorOnlyChanged = computed(() => {
   return JSON.stringify(draft) === JSON.stringify(profileBackup.value);
 });
 const draftFeatureFlags = computed(() => {
-  const flags = ((Number(configInfo.value?.feature_flags || 0) & ~FEATURE_RIBBON_HML)
+  let flags = ((Number(configInfo.value?.feature_flags || 0) & ~FEATURE_RIBBON_HML)
     | (ribbonMode.value === 1 ? FEATURE_RIBBON_HML : 0)) >>> 0;
+  if (configInfo.value?.oled_supported) flags = (flags & ~FEATURE_OLED) | (oledEnabled.value ? FEATURE_OLED : 0);
   // Legacy firmware keeps its unknown ADC flag bytes exactly as received.
   return configInfo.value?.adc_depth_supported ? adcDepthFlags(flags, adcBits.value) : flags;
 });
@@ -1354,6 +1358,7 @@ async function refreshAll() {
     bootProfile.value = configInfo.value.boot_profile;
     ribbonMode.value = (configInfo.value.feature_flags & FEATURE_RIBBON_HML) ? 1 : 0;
     adcBits.value = configInfo.value.adc_bits;
+    oledEnabled.value = configInfo.value.oled_enabled;
     profileDraft.value = await readProfile(selectedProfile.value);
     calibrationDraft.value = await readCalibration();
     profileBackup.value = clone(profileDraft.value);
@@ -1531,6 +1536,7 @@ function restoreLocalBaselines() {
     bootProfile.value = configInfo.value.boot_profile;
     ribbonMode.value = (configInfo.value.feature_flags & FEATURE_RIBBON_HML) ? 1 : 0;
     adcBits.value = configInfo.value.adc_bits;
+    oledEnabled.value = configInfo.value.oled_enabled;
   }
   resetCalibrationProgress();
 }
@@ -1587,6 +1593,7 @@ async function rollbackAppliedChanges() {
     bootProfile.value = savedGlobalBaseline.value.boot_profile;
     ribbonMode.value = (savedGlobalBaseline.value.feature_flags & FEATURE_RIBBON_HML) ? 1 : 0;
     adcBits.value = ADC_DEPTH_CODES[(savedGlobalBaseline.value.feature_flags >>> 1) & 3];
+    oledEnabled.value = !!(savedGlobalBaseline.value.feature_flags & FEATURE_OLED);
     profileDraft.value = savedProfileBaseline.value
       ? clone(savedProfileBaseline.value)
       : profileDraft.value;
