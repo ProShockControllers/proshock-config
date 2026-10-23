@@ -32,7 +32,14 @@
             <template v-else-if="active === 'six'">
               <p>FPC4 is reserved for optional accessories.</p>
               <label class="accessory-setting"><span>Accessory</span><select aria-label="6-pin accessory" :value="oledEnabled ? 'oled' : 'none'" :disabled="!connected || disabled || !configInfo?.oled_supported" @change="$emit('oled', $event.target.value === 'oled')"><option value="none">None</option><option value="oled">OLED</option><option value="adc" disabled>External ADC · coming later</option></select></label>
-              <label v-if="oledEnabled" class="accessory-setting"><span>Display content</span><select aria-label="OLED display content" :disabled="!connected || disabled"><option>ProShock animation</option></select></label>
+              <template v-if="configInfo?.oled_modes_supported">
+                <label class="accessory-setting"><span>Display mode</span><select aria-label="OLED display mode" :value="oledEnabled ? oledContent + 1 : 0" :disabled="!connected || disabled" @change="selectOledMode(Number($event.target.value))"><option :value="0">Off</option><option :value="1">Default logo</option><option :value="2">Custom animation</option><option :value="3">Custom image</option><option :value="4">Button ripples</option></select></label>
+                <label class="accessory-setting"><span>Yellow area</span><select aria-label="OLED yellow area" :value="oledYellow" :disabled="!connected || disabled || !oledEnabled" @change="$emit('oled-yellow', Number($event.target.value))"><option :value="0">Status</option><option :value="1">Decorative bar</option><option :value="2">Hidden</option></select></label>
+                <OledMediaPreview v-if="oledEnabled && (oledContent === 1 || oledContent === 2)" :kind="oledContent" :disabled="!connected || disabled" :upload="oledUpload" @upload="$emit('oled-upload', $event)" @cancel="$emit('oled-cancel')" />
+                <p class="accessory-note">Status shows sampling rate, current Profile and ADC bit depth.</p>
+                <p v-if="oledEnabled && oledContent === 3" class="accessory-note">Left and right button presses trigger ripples on their own side.</p>
+              </template>
+              <label v-else-if="oledEnabled" class="accessory-setting"><span>Display content</span><select aria-label="OLED display content" disabled><option>ProShock animation</option></select></label>
               <p v-if="!configInfo?.oled_supported" class="accessory-note">Update firmware to enable OLED.</p>
               <p class="accessory-note">Apply and Save below to store changes.</p>
             </template>
@@ -63,11 +70,12 @@
 <script setup>
 import { computed, ref } from "vue";
 import Board3DViewer from "../components/Board3DViewer.vue";
+import OledMediaPreview from "../components/OledMediaPreview.vue";
 import MotionSettings from "../components/MotionSettings.vue";
 import HelpTip from "../components/HelpTip.vue";
 
-const props = defineProps({ ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledEnabled: Boolean });
-const emit = defineEmits(["oled", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
+const props = defineProps({ ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledUpload: Object, oledEnabled: Boolean, oledContent: { type: Number, default: 0 }, oledYellow: { type: Number, default: 0 } });
+const emit = defineEmits(["oled-upload", "oled-cancel", "oled", "oled-content", "oled-yellow", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
 const active = ref(null);
 const stage = ref(null);
 const leader = ref(null);
@@ -88,6 +96,13 @@ const leaderPath = computed(() => {
 });
 const directionSupported = computed(() => props.calibration?.calibration_version === 2);
 const triggers = [{ channel: 4, label: "L2" }, { channel: 5, label: "R2" }];
+
+/** @brief Keep Off reversible without discarding the last selected content. */
+function selectOledMode(mode) {
+  if (!props.connected || props.disabled || !props.configInfo?.oled_modes_supported || !Number.isInteger(mode) || mode < 0 || mode > 4) return;
+  if (mode) emit("oled-content", mode - 1);
+  emit("oled", mode !== 0);
+}
 
 /** @brief Select the supported onboard module while retaining its filter draft. */
 function selectBoardExpansion(value) {

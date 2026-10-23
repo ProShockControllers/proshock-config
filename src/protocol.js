@@ -88,6 +88,16 @@ export const FEATURE_ADC_DEPTH_MASK = 0x06;
 export const FEATURE_ADC_EXTERNAL = 0x08;
 export const FEATURE_OLED = 0x40;
 export const CAPABILITY_OLED = 0x10;
+export const CAPABILITY_OLED_MODES = 0x20;
+export const FEATURE_OLED_CONTENT_MASK = 0x300;
+export const FEATURE_OLED_YELLOW_MASK = 0xc00;
+/** @brief Encode OLED settings while retaining every unrelated or future flag. */
+export function oledSettingsFlags(flags, { enabled, content, yellow }) {
+  if (!Number.isInteger(content) || content < 0 || content > 3
+    || !Number.isInteger(yellow) || yellow < 0 || yellow > 2) throw new Error('Invalid OLED settings.');
+  return ((Number(flags) & ~(FEATURE_OLED | FEATURE_OLED_CONTENT_MASK | FEATURE_OLED_YELLOW_MASK))
+    | (enabled ? FEATURE_OLED : 0) | (content << 8) | (yellow << 10)) >>> 0;
+}
 export const CAPABILITY_ADC_DEPTH = 0x02;
 export const ADC_DEPTH_CODES = Object.freeze([12, 8, 10, 14]);
 export const ADC_DEPTH_OPTIONS = Object.freeze([8, 10, 12, 14, 16, 18]);
@@ -508,6 +518,9 @@ export function parseConfigInfo(payload) {
     ribbon_mode: (view.getUint32(24, true) & FEATURE_RIBBON_HML) ? 1 : 0,
     oled_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & CAPABILITY_OLED) !== 0,
     oled_enabled: (view.getUint32(24, true) & FEATURE_OLED) !== 0,
+    oled_modes_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & (CAPABILITY_OLED | CAPABILITY_OLED_MODES)) === (CAPABILITY_OLED | CAPABILITY_OLED_MODES),
+    oled_content: (view.getUint32(24, true) >>> 8) & 3,
+    oled_yellow: (view.getUint32(24, true) >>> 10) & 3,
     ribbon_mode_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & CAPABILITY_RIBBON_MODE) !== 0,
     adc_bits: ADC_DEPTH_CODES[(view.getUint32(24, true) >>> 1) & 3],
     adc_source: (view.getUint32(24, true) & FEATURE_ADC_EXTERNAL) ? 'external' : 'internal',

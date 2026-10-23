@@ -96,7 +96,9 @@
       :config-info="configInfo" :connected="connected"
       :disabled="busy || saveInProgress || calibrationOwnsHeaderActions"
       :motion="motionDraft" :motion-supported="motionSupported" :motion-telemetry="motionTelemetry"
-      :oled-enabled="oledEnabled" @oled="oledEnabled = $event"
+      :oled-enabled="oledEnabled" :oled-content="oledContent" :oled-yellow="oledYellow"
+      :oled-upload="oledUpload" @oled-upload="uploadOledMedia" @oled-cancel="cancelOledUpload"
+      @oled="oledEnabled = $event" @oled-content="oledContent = $event" @oled-yellow="oledYellow = $event"
       :motion-calibration="motionCalibration"
       @motion="setMotionDraft" @motion-refresh="refreshMotionStatus"
       @motion-calibrate="startMotionCalibration" @motion-cancel="cancelMotionCalibration"
@@ -172,6 +174,7 @@ import {
   exportProfile,
   importProfile as parseImportedProfile,
 } from "./services/import-export.js";
+import { uploadOledAsset } from "./services/oled-uploader.js";
 import { CommandScheduler } from "./services/command-scheduler.js";
 import { createLiveInputSnapshot } from "./live-input.js";
 import { validateResolver, resolverForVersion } from "./resolver-schema.js";
@@ -186,6 +189,7 @@ import {
   COMMAND,
   FEATURE_RIBBON_HML,
   FEATURE_OLED,
+  oledSettingsFlags,
   ADC_DEPTH_CODES,
   adcDepthFlags,
   CONFIG_STATUS_NAME,
@@ -277,6 +281,10 @@ const bootProfile = ref(0);
 const ribbonMode = ref(0);
 const adcBits = ref(12);
 const oledEnabled = ref(false);
+const oledContent = ref(0);
+const oledYellow = ref(0);
+const oledUpload = ref(null);
+let oledUploadAbort = null;
 const profileDraft = ref(null);
 const calibrationDraft = ref(null);
 const profileBackup = ref(null);
@@ -416,8 +424,9 @@ const draftFeatureFlags = computed(() => {
   let flags = ((Number(configInfo.value?.feature_flags || 0) & ~FEATURE_RIBBON_HML)
     | (ribbonMode.value === 1 ? FEATURE_RIBBON_HML : 0)) >>> 0;
   if (configInfo.value?.oled_supported) flags = (flags & ~FEATURE_OLED) | (oledEnabled.value ? FEATURE_OLED : 0);
+  if (configInfo.value?.oled_modes_supported) flags = oledSettingsFlags(flags, { enabled: oledEnabled.value, content: oledContent.value, yellow: oledYellow.value });
   // Legacy firmware keeps its unknown ADC flag bytes exactly as received.
-  return configInfo.value?.adc_depth_supported ? adcDepthFlags(flags, adcBits.value) : flags;
+  return configInfo.value?.adc_depth_supported ? adcDepthFlags(flags, adcBits.value) : flags >>> 0;
 });
 const globalChanged = computed(() => !!configInfo.value && (
   configInfo.value.boot_profile !== bootProfile.value
@@ -1296,6 +1305,7 @@ function stopSessionTimers() {
 }
 
 async function disconnectDevice() {
+  cancelOledUpload();
   if (!connected.value || disconnecting.value) return;
   disconnecting.value = true;
   stopCenterTimer();
@@ -1359,6 +1369,8 @@ async function refreshAll() {
     ribbonMode.value = (configInfo.value.feature_flags & FEATURE_RIBBON_HML) ? 1 : 0;
     adcBits.value = configInfo.value.adc_bits;
     oledEnabled.value = configInfo.value.oled_enabled;
+    oledContent.value = configInfo.value.oled_content;
+    oledYellow.value = configInfo.value.oled_yellow;
     profileDraft.value = await readProfile(selectedProfile.value);
     calibrationDraft.value = await readCalibration();
     profileBackup.value = clone(profileDraft.value);
@@ -1416,6 +1428,28 @@ function requestProfileSwitch(index) {
       );
     }
   }, { targetProfile: index });
+}
+
+/** @brief Cancel at the next command boundary; firmware keeps the prior committed asset. */
+function cancelOledUpload() { oledUploadAbort?.abort(); }
+
+/** @brief Store selected media, then stage its display mode for the normal Apply/Save flow. */
+async function uploadOledMedia(asset) {
+  if (!connected.value || busy.value || saveInProgress.value || !configInfo.value?.oled_modes_supported) return false;
+  const mediaKind = asset.kind;
+  return runBusyOperation(async () => {
+    oledUploadAbort = new AbortController();
+    oledUpload.value = { phase: "checking", completed: 0, total: asset.bytes.length };
+    try {
+      await uploadOledAsset(command, asset, { signal: oledUploadAbort.signal, onProgress: progress => { oledUpload.value = progress; } });
+      oledContent.value = mediaKind; oledEnabled.value = true;
+      notify("OLED media stored and verified. Apply and Save to select this display mode.");
+      return true;
+    } catch (error) {
+      oledUpload.value = { ...oledUpload.value, phase: "error", message: error.message };
+      log(error.message); notify(error.message); return false;
+    } finally { oledUploadAbort = null; }
+  });
 }
 
 /** @brief Apply pending configuration without treating later edits as applied. */
@@ -1537,6 +1571,8 @@ function restoreLocalBaselines() {
     ribbonMode.value = (configInfo.value.feature_flags & FEATURE_RIBBON_HML) ? 1 : 0;
     adcBits.value = configInfo.value.adc_bits;
     oledEnabled.value = configInfo.value.oled_enabled;
+    oledContent.value = configInfo.value.oled_content;
+    oledYellow.value = configInfo.value.oled_yellow;
   }
   resetCalibrationProgress();
 }
@@ -1594,6 +1630,8 @@ async function rollbackAppliedChanges() {
     ribbonMode.value = (savedGlobalBaseline.value.feature_flags & FEATURE_RIBBON_HML) ? 1 : 0;
     adcBits.value = ADC_DEPTH_CODES[(savedGlobalBaseline.value.feature_flags >>> 1) & 3];
     oledEnabled.value = !!(savedGlobalBaseline.value.feature_flags & FEATURE_OLED);
+    oledContent.value = (savedGlobalBaseline.value.feature_flags >>> 8) & 3;
+    oledYellow.value = (savedGlobalBaseline.value.feature_flags >>> 10) & 3;
     profileDraft.value = savedProfileBaseline.value
       ? clone(savedProfileBaseline.value)
       : profileDraft.value;
@@ -2195,6 +2233,7 @@ function handleHidDisconnect(event) {
   if (iapMode.value) {
     return;
   }
+  cancelOledUpload();
   connected.value = false;
   deviceLabel.value = "Disconnected";
   stopCenterTimer();

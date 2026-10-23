@@ -240,8 +240,42 @@ accepts these monotonic reduced-endpoint curves; older firmware cannot apply the
 
 ### OLED development firmware
 
-Accessory Center → 6-pin → OLED enables the SSD1315 ProShock animation.
-The content selector currently has only **ProShock animation**. Apply changes
+The extended OLED implementation is on `feat/oled`. Its Portal settings use
+the existing global Apply → Save flow. Capability byte 55 must advertise both
+`0x10` (OLED) and `0x20` (multiple modes) before the new controls are exposed.
+The matching firmware implements these modes and the `0x1A` media upload protocol;
+older controllers retain their original animation-only controls.
+
+The shared contract is:
+
+- Feature bit 6 retains OLED enable; clearing it selects Off.
+- Feature bits 8–9 select default logo (0), user animation (1), user image (2),
+  or button ripples (3). Disabling preserves the last content choice.
+- Feature bits 10–11 select yellow status (0), decoration (1), or hidden (2);
+  value 3 is reserved. Status shows sampling rate, active Profile and ADC depth.
+- Media covers only the lower 128 × 48 blue pixels: six page-major blocks of
+  128 bytes, with the low bit at the top of each eight-pixel page. Yellow pixels
+  are never part of a media payload.
+- Animation is at most 3 seconds at 15 fps (45 frames, 34,560 bytes). A still
+  image is 768 bytes. Browser conversion preserves aspect ratio with black bars,
+  uses a monochrome threshold, and checks the asset with CRC32/ISO-HDLC.
+- `oled-media.js` and `OledMediaPreview.vue` provide conversion and a yellow/blue
+  pixel preview in Accessory Center. `services/oled-uploader.js` sends 44-byte
+  chunks through the shared command scheduler, polls erase/write/verify progress,
+  supports cancellation, and checks committed metadata. Upload stores media;
+  Apply/Save selects its mode. Flash maintenance temporarily pauses gamepad and
+  keyboard reports. Keep the controller connected until verification completes.
+- Animation and still image each have independent A/B slots in extra flash;
+  interrupted replacement retains the previous committed media. USB reset or
+  ten seconds without transfer progress releases firmware maintenance. If the
+  final commit already completed, cancellation does not revert it.
+- Yellow status reports configured polling rate, active Profile and ADC bit
+  depth. Button mode uses physical input edges for independent left/right
+  ripples and a matching yellow accent. Existing profiles and calibration are
+  not changed by uploading media.
+
+On the original OLED firmware, Accessory Center → 6-pin → OLED enables the
+SSD1315 ProShock animation and the content selector has only **ProShock animation**. Apply changes
 RAM and Save persists the enable setting. Firmware capability byte 55 bit 4
 must be present; older firmware keeps its settings unchanged and the control
 is disabled. Enable is global feature bit 6 (`0x40`); no new persisted payload
