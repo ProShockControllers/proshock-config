@@ -250,9 +250,13 @@ The shared contract is:
 
 - Feature bit 6 retains OLED enable; clearing it selects Off.
 - Feature bits 8–9 select default logo (0), user animation (1), user image (2),
-  or button ripples (3). Disabling preserves the last content choice.
+  or devil eyes (3 on firmware advertising capability bit 6). Disabling preserves the last content choice.
 - Feature bits 10–11 select yellow status (0), decoration (1), or hidden (2);
-  value 3 is reserved. Status shows sampling rate, active Profile and ADC depth.
+  value 3 is reserved. In current devil-eyes firmware, decoration means yellow
+  eyebrows. Status shows sampling rate, active Profile and ADC depth.
+- Feature bit 12 (`0x1000`) stores Eye behavior: zero = right stick + L1/R1;
+  set = automatic. It joins global Apply/Save/rollback without changing schema
+  or profile sizes. Capability byte 55 bit 7 gates this new control.
 - Media covers only the lower 128 × 48 blue pixels: six page-major blocks of
   128 bytes, with the low bit at the top of each eight-pixel page. Yellow pixels
   are never part of a media payload.
@@ -269,10 +273,17 @@ The shared contract is:
   interrupted replacement retains the previous committed media. USB reset or
   ten seconds without transfer progress releases firmware maintenance. If the
   final commit already completed, cancellation does not revert it.
-- Yellow status reports configured polling rate, active Profile and ADC bit
-  depth. Button mode uses physical input edges for independent left/right
-  ripples and a matching yellow accent. Existing profiles and calibration are
-  not changed by uploading media.
+- Devil eyes now have rounded outer corners, a solid blue body and small black
+  pupils. In follow mode, both pupils share RX/RY with the same screen-space
+  sign; LX/LY is ignored. L1/R1 trigger single left/right blinks, with no repeat
+  while held. In automatic mode, a 12-second pose/blink sequence ignores all
+  controller input. Travel remains ±8/±4 pixels, clipped to each aperture.
+- Choosing devil eyes initially selects yellow eyebrows; status or hidden can
+  still be selected. Eyebrows stay lit rather than flashing. Capability bit 6
+  retains the “Devil eyes” label, and bit 7 identifies this current revision.
+  Older eyes firmware keeps its independent-stick description; older ripple
+  firmware keeps the “Button ripples” label. Unadvertised flag bits are retained.
+- Uploading media leaves profiles and calibration unchanged.
 
 On the original OLED firmware, Accessory Center → 6-pin → OLED enables the
 SSD1315 ProShock animation and the content selector has only **ProShock animation**. Apply changes
@@ -281,3 +292,8 @@ must be present; older firmware keeps its settings unchanged and the control
 is disabled. Enable is global feature bit 6 (`0x40`); no new persisted payload
 size or schema is required. This dev implementation uses four-wire SPI on
 PB13 (SCLK), PB14 (D/C), PB15 (SDIN), with CS grounded, not the Arduino demo's I²C transport.
+
+Factory defaults from firmware build 2026102402 enable automatic devil eyes and
+yellow eyebrows. The OLED test package also selects this combination in RAM on
+each boot, preserving unrelated settings and requiring explicit Save to persist
+changes. Apply can select right-stick + L1/R1 behavior for the current session.

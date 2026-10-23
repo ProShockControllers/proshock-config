@@ -718,3 +718,33 @@ test('failed OLED upload keeps the mode draft intact and releases the operation 
   assert.equal(run('oledUpload.value.phase'), 'error');
   assert.equal(run('busy.value'), false);
 });
+
+
+test('automatic eye behavior participates in Apply, Save and local rollback without losing later edits', async () => {
+  const run = harness();
+  run(`connected.value=true;configInfo.value={boot_profile:0,feature_flags:0x740,dirty:false,oled_supported:true,oled_modes_supported:true,oled_eye_behavior_supported:true};
+    oledEnabled.value=true;oledContent.value=3;oledYellow.value=1;oledAutomatic.value=true;
+    let storedFlags=0x740,dirty=0,finish;
+    command=async(id,payload)=>{
+      if(id===COMMAND.SET_GLOBAL_CONFIG){storedFlags=new DataView(payload.buffer).getUint32(8,true);dirty=1;await new Promise(resolve=>{finish=resolve});}
+      if(id===COMMAND.SAVE_CONFIG){dirty=0;return {payload:new Uint8Array(16)}}
+      const info=new Uint8Array(56);info[55]=0xf0;info[7]=dirty;new DataView(info.buffer).setUint32(24,storedFlags,true);return {payload:info};
+    };
+    pollAnalogSnapshot=async()=>{};`);
+  const applying = run('applyDraft()');
+  run('oledAutomatic.value=false;finish()');
+  assert.equal(await applying, true);
+  assert.equal(run('storedFlags'), 0x1740);
+  assert.equal(run('globalChanged.value'), true);
+  run('restoreLocalBaselines()');
+  assert.equal(run('oledAutomatic.value'), true);
+  assert.equal(await run('saveConfig()'), true);
+  assert.equal(run('savedGlobalBaseline.value.feature_flags'), 0x1740);
+});
+
+test('legacy firmware preserves the automatic flag without advertising a control', () => {
+  const run = harness();
+  run('configInfo.value={boot_profile:0,feature_flags:0x1000,oled_supported:true,oled_modes_supported:true};oledAutomatic.value=false');
+  assert.equal(run('draftFeatureFlags.value'), 0x1000);
+  assert.equal(run('globalChanged.value'), false);
+});

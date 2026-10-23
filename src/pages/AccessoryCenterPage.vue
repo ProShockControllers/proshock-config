@@ -33,11 +33,20 @@
               <p>FPC4 is reserved for optional accessories.</p>
               <label class="accessory-setting"><span>Accessory</span><select aria-label="6-pin accessory" :value="oledEnabled ? 'oled' : 'none'" :disabled="!connected || disabled || !configInfo?.oled_supported" @change="$emit('oled', $event.target.value === 'oled')"><option value="none">None</option><option value="oled">OLED</option><option value="adc" disabled>External ADC · coming later</option></select></label>
               <template v-if="configInfo?.oled_modes_supported">
-                <label class="accessory-setting"><span>Display mode</span><select aria-label="OLED display mode" :value="oledEnabled ? oledContent + 1 : 0" :disabled="!connected || disabled" @change="selectOledMode(Number($event.target.value))"><option :value="0">Off</option><option :value="1">Default logo</option><option :value="2">Custom animation</option><option :value="3">Custom image</option><option :value="4">Button ripples</option></select></label>
-                <label class="accessory-setting"><span>Yellow area</span><select aria-label="OLED yellow area" :value="oledYellow" :disabled="!connected || disabled || !oledEnabled" @change="$emit('oled-yellow', Number($event.target.value))"><option :value="0">Status</option><option :value="1">Decorative bar</option><option :value="2">Hidden</option></select></label>
+                <label class="accessory-setting"><span>Display mode</span><select aria-label="OLED display mode" :value="oledEnabled ? oledContent + 1 : 0" :disabled="!connected || disabled" @change="selectOledMode(Number($event.target.value))"><option :value="0">Off</option><option :value="1">Default logo</option><option :value="2">Custom animation</option><option :value="3">Custom image</option><option :value="4">{{ configInfo?.oled_eyes_supported ? 'Devil eyes' : 'Button ripples' }}</option></select></label>
+                <label class="accessory-setting"><span>Yellow area</span><select aria-label="OLED yellow area" :value="oledYellow" :disabled="!connected || disabled || !oledEnabled" @change="$emit('oled-yellow', Number($event.target.value))"><option :value="0">Status</option><option :value="1">{{ oledContent === 3 && configInfo?.oled_eye_behavior_supported ? 'Eyebrows' : 'Decorative bar' }}</option><option :value="2">Hidden</option></select></label>
                 <OledMediaPreview v-if="oledEnabled && (oledContent === 1 || oledContent === 2)" :kind="oledContent" :disabled="!connected || disabled" :upload="oledUpload" @upload="$emit('oled-upload', $event)" @cancel="$emit('oled-cancel')" />
                 <p class="accessory-note">Status shows sampling rate, current Profile and ADC bit depth.</p>
-                <p v-if="oledEnabled && oledContent === 3" class="accessory-note">Left and right button presses trigger ripples on their own side.</p>
+                <template v-if="oledEnabled && oledContent === 3">
+                  <template v-if="configInfo?.oled_eye_behavior_supported">
+                    <label class="accessory-setting"><span>Eye behavior</span><select aria-label="OLED eye behavior" :value="oledAutomatic ? 1 : 0" :disabled="!connected || disabled" @change="$emit('oled-automatic', $event.target.value === '1')"><option :value="0">Right stick + L1/R1</option><option :value="1">Automatic</option></select></label>
+                    <p v-if="oledAutomatic" class="accessory-note">Eyes look around and blink automatically. Controller input is ignored.</p>
+                    <p v-else class="accessory-note">Both eyes follow the right stick. L1 blinks the left eye; R1 blinks the right eye. The left stick does not move the eyes.</p>
+                    <p class="accessory-note">Choose Eyebrows in the yellow area for yellow brows and solid blue eyes with black pupils.</p>
+                  </template>
+                  <p v-else-if="configInfo?.oled_eyes_supported" class="accessory-note">Left stick moves the left eye; right stick moves the right eye. L1 blinks the left eye; R1 blinks the right eye.</p>
+                  <p v-else class="accessory-note">Left and right button presses trigger ripples on their own side.</p>
+                </template>
               </template>
               <label v-else-if="oledEnabled" class="accessory-setting"><span>Display content</span><select aria-label="OLED display content" disabled><option>ProShock animation</option></select></label>
               <p v-if="!configInfo?.oled_supported" class="accessory-note">Update firmware to enable OLED.</p>
@@ -74,8 +83,8 @@ import OledMediaPreview from "../components/OledMediaPreview.vue";
 import MotionSettings from "../components/MotionSettings.vue";
 import HelpTip from "../components/HelpTip.vue";
 
-const props = defineProps({ ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledUpload: Object, oledEnabled: Boolean, oledContent: { type: Number, default: 0 }, oledYellow: { type: Number, default: 0 } });
-const emit = defineEmits(["oled-upload", "oled-cancel", "oled", "oled-content", "oled-yellow", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
+const props = defineProps({ ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledUpload: Object, oledAutomatic: Boolean, oledEnabled: Boolean, oledContent: { type: Number, default: 0 }, oledYellow: { type: Number, default: 0 } });
+const emit = defineEmits(["oled-automatic", "oled-upload", "oled-cancel", "oled", "oled-content", "oled-yellow", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
 const active = ref(null);
 const stage = ref(null);
 const leader = ref(null);
@@ -101,6 +110,7 @@ const triggers = [{ channel: 4, label: "L2" }, { channel: 5, label: "R2" }];
 function selectOledMode(mode) {
   if (!props.connected || props.disabled || !props.configInfo?.oled_modes_supported || !Number.isInteger(mode) || mode < 0 || mode > 4) return;
   if (mode) emit("oled-content", mode - 1);
+  if (mode === 4 && props.configInfo?.oled_eye_behavior_supported) emit("oled-yellow", 1);
   emit("oled", mode !== 0);
 }
 

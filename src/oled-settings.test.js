@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseConfigInfo, adcDepthFlags, FEATURE_OLED, CAPABILITY_OLED, CAPABILITY_OLED_MODES, oledSettingsFlags } from './protocol.js';
+import { parseConfigInfo, adcDepthFlags, FEATURE_OLED, CAPABILITY_OLED, CAPABILITY_OLED_MODES, CAPABILITY_OLED_EYES, CAPABILITY_OLED_EYE_BEHAVIOR, FEATURE_OLED_AUTOMATIC, oledEyeBehaviorFlags, oledSettingsFlags } from './protocol.js';
 
 test('OLED capability gates old firmware and flag survives internal depth changes', () => {
   const payload = new Uint8Array(56);
@@ -47,4 +47,34 @@ test('advanced OLED controls require both capability bits and the full info resp
   }
   payload[55] = CAPABILITY_OLED | CAPABILITY_OLED_MODES;
   assert.equal(parseConfigInfo(payload.slice(0, 52)).oled_modes_supported, false);
+});
+
+
+test('devil eyes require their explicit capability; old mode 3 remains labelled ripples', () => {
+  const payload = new Uint8Array(56);
+  for (const flags of [0, CAPABILITY_OLED_EYES, CAPABILITY_OLED | CAPABILITY_OLED_MODES]) {
+    payload[55] = flags;
+    assert.equal(parseConfigInfo(payload).oled_eyes_supported, false);
+  }
+  payload[55] = CAPABILITY_OLED | CAPABILITY_OLED_MODES | CAPABILITY_OLED_EYES;
+  assert.equal(parseConfigInfo(payload).oled_eyes_supported, true);
+  assert.equal(parseConfigInfo(payload.slice(0, 52)).oled_eyes_supported, false);
+});
+
+
+test('automatic eyes use one preserved flag and require the full behavior capability', () => {
+  for (const automatic of [false, true]) {
+    const payload = new Uint8Array(56);payload[55] = 0xf0;
+    const flags = oledEyeBehaviorFlags(0x80000747, automatic);
+    new DataView(payload.buffer).setUint32(24, flags, true);
+    assert.equal(parseConfigInfo(payload).oled_automatic, automatic);
+    assert.equal(parseConfigInfo(payload).oled_eye_behavior_supported, true);
+    assert.equal((flags & ~FEATURE_OLED_AUTOMATIC) >>> 0, 0x80000747);
+    assert.equal(oledSettingsFlags(flags, {enabled:true, content:3, yellow:1}) & FEATURE_OLED_AUTOMATIC, automatic ? FEATURE_OLED_AUTOMATIC : 0);
+  }
+  for (const capability of [0, CAPABILITY_OLED_EYE_BEHAVIOR, 0x70]) {
+    const payload = new Uint8Array(56);payload[55] = capability;
+    assert.equal(parseConfigInfo(payload).oled_eye_behavior_supported, false);
+  }
+  assert.throws(() => oledEyeBehaviorFlags(0, 2));
 });

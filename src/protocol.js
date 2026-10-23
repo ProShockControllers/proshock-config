@@ -89,6 +89,14 @@ export const FEATURE_ADC_EXTERNAL = 0x08;
 export const FEATURE_OLED = 0x40;
 export const CAPABILITY_OLED = 0x10;
 export const CAPABILITY_OLED_MODES = 0x20;
+export const CAPABILITY_OLED_EYES = 0x40;
+export const CAPABILITY_OLED_EYE_BEHAVIOR = 0x80;
+export const FEATURE_OLED_AUTOMATIC = 0x1000;
+/** @brief Toggle automatic eyes while retaining every other persisted setting. */
+export function oledEyeBehaviorFlags(flags, automatic) {
+  if (typeof automatic !== 'boolean') throw new Error('Invalid eye behavior.');
+  return ((Number(flags) & ~FEATURE_OLED_AUTOMATIC) | (automatic ? FEATURE_OLED_AUTOMATIC : 0)) >>> 0;
+}
 export const FEATURE_OLED_CONTENT_MASK = 0x300;
 export const FEATURE_OLED_YELLOW_MASK = 0xc00;
 /** @brief Encode OLED settings while retaining every unrelated or future flag. */
@@ -519,6 +527,9 @@ export function parseConfigInfo(payload) {
     oled_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & CAPABILITY_OLED) !== 0,
     oled_enabled: (view.getUint32(24, true) & FEATURE_OLED) !== 0,
     oled_modes_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & (CAPABILITY_OLED | CAPABILITY_OLED_MODES)) === (CAPABILITY_OLED | CAPABILITY_OLED_MODES),
+    oled_eyes_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & (CAPABILITY_OLED | CAPABILITY_OLED_MODES | CAPABILITY_OLED_EYES)) === (CAPABILITY_OLED | CAPABILITY_OLED_MODES | CAPABILITY_OLED_EYES),
+    oled_eye_behavior_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & 0xf0) === 0xf0,
+    oled_automatic: (view.getUint32(24, true) & FEATURE_OLED_AUTOMATIC) !== 0,
     oled_content: (view.getUint32(24, true) >>> 8) & 3,
     oled_yellow: (view.getUint32(24, true) >>> 10) & 3,
     ribbon_mode_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & CAPABILITY_RIBBON_MODE) !== 0,
