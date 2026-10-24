@@ -97,6 +97,20 @@ export function oledEyeBehaviorFlags(flags, automatic) {
   if (typeof automatic !== 'boolean') throw new Error('Invalid eye behavior.');
   return ((Number(flags) & ~FEATURE_OLED_AUTOMATIC) | (automatic ? FEATURE_OLED_AUTOMATIC : 0)) >>> 0;
 }
+export const OLED_CONTRAST_MIN_BUILD = 2026102403;
+export const OLED_CONTRAST_DEFAULT = 255;
+export const FEATURE_OLED_CONTRAST_MASK = 0x00ff0000;
+export const FEATURE_OLED_CONTRAST_SET = 0x01000000;
+/** @brief Decode legacy unset contrast as full brightness, including explicit zero. */
+export function oledContrastFromFlags(flags) {
+  return flags & FEATURE_OLED_CONTRAST_SET ? (flags >>> 16) & 255 : OLED_CONTRAST_DEFAULT;
+}
+/** @brief Preserve unknown bits and avoid dirtying an unchanged legacy configuration. */
+export function oledContrastFlags(flags, contrast) {
+  if (!Number.isInteger(contrast) || contrast < 0 || contrast > 255) throw new Error('Invalid OLED contrast.');
+  if (contrast === oledContrastFromFlags(flags)) return flags >>> 0;
+  return ((flags & ~FEATURE_OLED_CONTRAST_MASK) | FEATURE_OLED_CONTRAST_SET | (contrast << 16)) >>> 0;
+}
 export const FEATURE_OLED_CONTENT_MASK = 0x300;
 export const FEATURE_OLED_YELLOW_MASK = 0xc00;
 /** @brief Encode OLED settings while retaining every unrelated or future flag. */
@@ -530,6 +544,7 @@ export function parseConfigInfo(payload) {
     oled_eyes_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & (CAPABILITY_OLED | CAPABILITY_OLED_MODES | CAPABILITY_OLED_EYES)) === (CAPABILITY_OLED | CAPABILITY_OLED_MODES | CAPABILITY_OLED_EYES),
     oled_eye_behavior_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & 0xf0) === 0xf0,
     oled_automatic: (view.getUint32(24, true) & FEATURE_OLED_AUTOMATIC) !== 0,
+    oled_contrast: oledContrastFromFlags(view.getUint32(24, true)),
     oled_content: (view.getUint32(24, true) >>> 8) & 3,
     oled_yellow: (view.getUint32(24, true) >>> 10) & 3,
     ribbon_mode_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & CAPABILITY_RIBBON_MODE) !== 0,

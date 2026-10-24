@@ -748,3 +748,29 @@ test('legacy firmware preserves the automatic flag without advertising a control
   assert.equal(run('draftFeatureFlags.value'), 0x1000);
   assert.equal(run('globalChanged.value'), false);
 });
+
+
+test('contrast gates old builds, applies, saves and rolls back without changing eye mode', async () => {
+  const run=harness();
+  run(`connected.value=true;firmwareBuildVersion.value=2026102402;
+    configInfo.value={boot_profile:0,feature_flags:0x80000746,oled_supported:true,oled_modes_supported:true,oled_eye_behavior_supported:true};
+    oledEnabled.value=true;oledContent.value=3;oledYellow.value=1;adcBits.value=14;oledContrast.value=42;`);
+  assert.equal(run('oledContrastSupported.value'),false);
+  assert.equal(run('draftFeatureFlags.value'),0x80000746);
+  run(`firmwareBuildVersion.value=2026102403;let flags=0x80000746,dirty=0;
+    command=async(id,payload)=>{
+      if(id===COMMAND.SET_GLOBAL_CONFIG){flags=new DataView(payload.buffer).getUint32(8,true);dirty=1;}
+      if(id===COMMAND.SAVE_CONFIG){dirty=0;return {payload:new Uint8Array(16)}}
+      const info=new Uint8Array(56);info[55]=0xf0;info[7]=dirty;new DataView(info.buffer).setUint32(24,flags,true);return {payload:info};
+    };pollAnalogSnapshot=async()=>{};`);
+  assert.equal(await run('applyDraft()'),true);
+  assert.equal(run('flags'),0x812a0746);
+  assert.equal(await run('saveConfig()'),true);
+  assert.equal(run('savedGlobalBaseline.value.feature_flags'),0x812a0746);
+  run('oledContrast.value=99;restoreLocalBaselines()');
+  assert.equal(run('oledContrast.value'),42);
+  run('oledContrast.value=0');
+  assert.equal(await run('applyDraft()'),true);
+  assert.equal(await run('rollbackAppliedChanges()'),true);
+  assert.equal(run('oledContrast.value'),42);
+});

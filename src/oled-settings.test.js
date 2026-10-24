@@ -78,3 +78,18 @@ test('automatic eyes use one preserved flag and require the full behavior capabi
   }
   assert.throws(() => oledEyeBehaviorFlags(0, 2));
 });
+
+
+test('contrast preserves unknown flags, legacy defaults and all 256 byte values', async () => {
+  const {oledContrastFlags,oledContrastFromFlags}=await import('./protocol.js');
+  assert.equal(oledContrastFromFlags(0x80000746),255);
+  assert.equal(oledContrastFlags(0x80000746,255),0x80000746);
+  for(let value=0;value<256;value++) {
+    const flags=oledContrastFlags(0x80000746,value);
+    assert.equal(oledContrastFromFlags(flags),value);
+    assert.equal((flags&~0x01ff0000)>>>0,0x80000746);
+    const bytes=new Uint8Array(56);new DataView(bytes.buffer).setUint32(24,flags,true);
+    assert.equal(parseConfigInfo(bytes).oled_contrast,value);
+  }
+  for(const bad of [-1,256,NaN,1.5,'128'])assert.throws(()=>oledContrastFlags(0,bad));
+});

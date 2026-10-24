@@ -20,6 +20,8 @@ registerLocale("zh-CN", "中文", {
   "Custom animation": "自定义动画",
   "Custom image": "自定义图片",
   "Eyebrows": "眉毛",
+  "OLED contrast": "OLED 对比度",
+  "Lower contrast reduces brightness. Apply to preview; Save to keep after restart.": "调低对比度可降低亮度。应用后预览，保存后重启保留。",
   "Eye behavior": "眼睛行为",
   "OLED eye behavior": "OLED 眼睛行为",
   "Right stick + L1/R1": "右摇杆跟随 + L1/R1 眨眼",

@@ -35,6 +35,10 @@
               <template v-if="configInfo?.oled_modes_supported">
                 <label class="accessory-setting"><span>Display mode</span><select aria-label="OLED display mode" :value="oledEnabled ? oledContent + 1 : 0" :disabled="!connected || disabled" @change="selectOledMode(Number($event.target.value))"><option :value="0">Off</option><option :value="1">Default logo</option><option :value="2">Custom animation</option><option :value="3">Custom image</option><option :value="4">{{ configInfo?.oled_eyes_supported ? 'Devil eyes' : 'Button ripples' }}</option></select></label>
                 <label class="accessory-setting"><span>Yellow area</span><select aria-label="OLED yellow area" :value="oledYellow" :disabled="!connected || disabled || !oledEnabled" @change="$emit('oled-yellow', Number($event.target.value))"><option :value="0">Status</option><option :value="1">{{ oledContent === 3 && configInfo?.oled_eye_behavior_supported ? 'Eyebrows' : 'Decorative bar' }}</option><option :value="2">Hidden</option></select></label>
+                <template v-if="oledContrastSupported">
+                  <label class="accessory-setting"><span>OLED contrast</span><input aria-label="OLED contrast" type="range" min="0" max="255" step="1" :value="oledContrast" :disabled="!connected || disabled || !oledEnabled" @input="$emit('oled-contrast', Number($event.target.value))" /><output>{{ oledContrast }} / 255</output></label>
+                  <p class="accessory-note">Lower contrast reduces brightness. Apply to preview; Save to keep after restart.</p>
+                </template>
                 <OledMediaPreview v-if="oledEnabled && (oledContent === 1 || oledContent === 2)" :kind="oledContent" :disabled="!connected || disabled" :upload="oledUpload" @upload="$emit('oled-upload', $event)" @cancel="$emit('oled-cancel')" />
                 <p class="accessory-note">Status shows sampling rate, current Profile and ADC bit depth.</p>
                 <template v-if="oledEnabled && oledContent === 3">
@@ -83,8 +87,8 @@ import OledMediaPreview from "../components/OledMediaPreview.vue";
 import MotionSettings from "../components/MotionSettings.vue";
 import HelpTip from "../components/HelpTip.vue";
 
-const props = defineProps({ ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledUpload: Object, oledAutomatic: Boolean, oledEnabled: Boolean, oledContent: { type: Number, default: 0 }, oledYellow: { type: Number, default: 0 } });
-const emit = defineEmits(["oled-automatic", "oled-upload", "oled-cancel", "oled", "oled-content", "oled-yellow", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
+const props = defineProps({ ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledUpload: Object, oledContrastSupported: Boolean, oledContrast: { type: Number, default: 255 }, oledAutomatic: Boolean, oledEnabled: Boolean, oledContent: { type: Number, default: 0 }, oledYellow: { type: Number, default: 0 } });
+const emit = defineEmits(["oled-contrast", "oled-automatic", "oled-upload", "oled-cancel", "oled", "oled-content", "oled-yellow", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
 const active = ref(null);
 const stage = ref(null);
 const leader = ref(null);

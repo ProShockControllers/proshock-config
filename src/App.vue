@@ -96,9 +96,9 @@
       :config-info="configInfo" :connected="connected"
       :disabled="busy || saveInProgress || calibrationOwnsHeaderActions"
       :motion="motionDraft" :motion-supported="motionSupported" :motion-telemetry="motionTelemetry"
-      :oled-enabled="oledEnabled" :oled-content="oledContent" :oled-yellow="oledYellow" :oled-automatic="oledAutomatic"
+      :oled-enabled="oledEnabled" :oled-content="oledContent" :oled-yellow="oledYellow" :oled-automatic="oledAutomatic" :oled-contrast="oledContrast" :oled-contrast-supported="oledContrastSupported"
       :oled-upload="oledUpload" @oled-upload="uploadOledMedia" @oled-cancel="cancelOledUpload"
-      @oled="oledEnabled = $event" @oled-content="oledContent = $event" @oled-yellow="oledYellow = $event" @oled-automatic="oledAutomatic = $event"
+      @oled="oledEnabled = $event" @oled-content="oledContent = $event" @oled-yellow="oledYellow = $event" @oled-automatic="oledAutomatic = $event" @oled-contrast="oledContrast = $event"
       :motion-calibration="motionCalibration"
       @motion="setMotionDraft" @motion-refresh="refreshMotionStatus"
       @motion-calibrate="startMotionCalibration" @motion-cancel="cancelMotionCalibration"
@@ -191,6 +191,7 @@ import {
   FEATURE_OLED,
   oledSettingsFlags,
   oledEyeBehaviorFlags,
+  oledContrastFlags, oledContrastFromFlags, OLED_CONTRAST_MIN_BUILD, OLED_CONTRAST_DEFAULT,
   FEATURE_OLED_AUTOMATIC,
   ADC_DEPTH_CODES,
   adcDepthFlags,
@@ -286,6 +287,8 @@ const oledEnabled = ref(false);
 const oledContent = ref(0);
 const oledYellow = ref(0);
 const oledAutomatic = ref(false);
+const oledContrast = ref(OLED_CONTRAST_DEFAULT);
+const oledContrastSupported = computed(() => !!configInfo.value?.oled_supported && firmwareBuildVersion.value >= OLED_CONTRAST_MIN_BUILD);
 const oledUpload = ref(null);
 let oledUploadAbort = null;
 const profileDraft = ref(null);
@@ -429,6 +432,7 @@ const draftFeatureFlags = computed(() => {
   if (configInfo.value?.oled_supported) flags = (flags & ~FEATURE_OLED) | (oledEnabled.value ? FEATURE_OLED : 0);
   if (configInfo.value?.oled_modes_supported) flags = oledSettingsFlags(flags, { enabled: oledEnabled.value, content: oledContent.value, yellow: oledYellow.value });
   if (configInfo.value?.oled_eye_behavior_supported) flags = oledEyeBehaviorFlags(flags, oledAutomatic.value);
+  if (oledContrastSupported.value) flags = oledContrastFlags(flags, oledContrast.value);
   // Legacy firmware keeps its unknown ADC flag bytes exactly as received.
   return configInfo.value?.adc_depth_supported ? adcDepthFlags(flags, adcBits.value) : flags >>> 0;
 });
@@ -1376,6 +1380,7 @@ async function refreshAll() {
     oledContent.value = configInfo.value.oled_content;
     oledYellow.value = configInfo.value.oled_yellow;
     oledAutomatic.value = configInfo.value.oled_automatic;
+    oledContrast.value = oledContrastFromFlags(configInfo.value.feature_flags);
     profileDraft.value = await readProfile(selectedProfile.value);
     calibrationDraft.value = await readCalibration();
     profileBackup.value = clone(profileDraft.value);
@@ -1579,6 +1584,7 @@ function restoreLocalBaselines() {
     oledContent.value = configInfo.value.oled_content;
     oledYellow.value = configInfo.value.oled_yellow;
     oledAutomatic.value = configInfo.value.oled_automatic;
+    oledContrast.value = oledContrastFromFlags(configInfo.value.feature_flags);
   }
   resetCalibrationProgress();
 }
@@ -1639,6 +1645,7 @@ async function rollbackAppliedChanges() {
     oledContent.value = (savedGlobalBaseline.value.feature_flags >>> 8) & 3;
     oledYellow.value = (savedGlobalBaseline.value.feature_flags >>> 10) & 3;
     oledAutomatic.value = !!(savedGlobalBaseline.value.feature_flags & FEATURE_OLED_AUTOMATIC);
+    oledContrast.value = oledContrastFromFlags(savedGlobalBaseline.value.feature_flags);
     profileDraft.value = savedProfileBaseline.value
       ? clone(savedProfileBaseline.value)
       : profileDraft.value;

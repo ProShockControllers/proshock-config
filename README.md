@@ -293,7 +293,14 @@ is disabled. Enable is global feature bit 6 (`0x40`); no new persisted payload
 size or schema is required. This dev implementation uses four-wire SPI on
 PB13 (SCLK), PB14 (D/C), PB15 (SDIN), with CS grounded, not the Arduino demo's I²C transport.
 
-Factory defaults from firmware build 2026102402 enable automatic devil eyes and
-yellow eyebrows. The OLED test package also selects this combination in RAM on
-each boot, preserving unrelated settings and requiring explicit Save to persist
-changes. Apply can select right-stick + L1/R1 behavior for the current session.
+Firmware **0.7.0b / build 2026102403** adds an OLED contrast slider (0–255,
+default 255) in Accessory Center. Zero is minimum contrast, not display off.
+Apply previews changes; Save persists them through normal configuration storage.
+The control is hidden on older firmware. Reserved global feature bits 16–23
+hold contrast, bit 24 marks an explicit value; unrelated and unknown flags are
+preserved. Unchanged legacy defaults do not mark the Portal draft dirty.
+The previous test-only automatic-eyes boot override is removed: saved OLED mode,
+eye behavior and contrast are used at boot; factory defaults leave OLED off.
+Firmware performs bounded transfer-fault recovery and periodic settings refresh;
+this does not guarantee recovery from hardware power faults or SPI bit slip.
+The package filename uses 0.7.0b; IAP's numeric manifest displays 0.7.0.
