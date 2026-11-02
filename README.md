@@ -304,3 +304,18 @@ eye behavior and contrast are used at boot; factory defaults leave OLED off.
 Firmware performs bounded transfer-fault recovery and periodic settings refresh;
 this does not guarantee recovery from hardware power faults or SPI bit slip.
 The package filename uses 0.7.0b; IAP's numeric manifest displays 0.7.0.
+
+
+OLED media conversion now offers a local image crop editor. The initial crop is
+centered at **8:3 (128:48)**, with drag/position controls, 1–4× crop zoom and
+original/1:1/16:9 alternatives. Turning crop off fits the complete image with
+black bars. Videos continue to fit their complete frames and retain the 3-second,
+15-fps/45-frame limit.
+
+Both media types offer target-resolution unsharp masking (0–200%, neutral 0%)
+and monochrome threshold/tolerance (0–255, default 128). Lower thresholds light
+more nonblack pixels; higher values retain brighter details. Processing stays
+local to the browser. Video is decoded once into at most 45 small RGBA frames;
+slider changes reuse the cache. Preview and upload use the exact same packed
+bytes and CRC. Edits block upload until regeneration finishes; file/type changes
+cancel obsolete decoding and release retained pixels. No asset protocol change.

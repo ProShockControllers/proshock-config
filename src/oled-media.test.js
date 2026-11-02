@@ -26,3 +26,53 @@ test('15 fps conversion enforces three seconds and a maximum of 45 frames', () =
 test('asset CRC matches the published CRC32 check vector', () => {
   assert.equal(oledCrc32(new TextEncoder().encode('123456789')), 0xcbf43926);
 });
+
+test('crop defaults to blue-area aspect and remains inside portrait/landscape bounds', async () => {
+  const { oledImageCrop } = await import('./oled-media.js');
+  assert.deepEqual(oledImageCrop(800,600),{x:0,y:150,width:800,height:300});
+  for(const [w,h] of [[100,1000],[1200,100],[128,48]]) for(const zoom of [1,2,4]) for(const x of [0,.5,1]) for(const y of [0,.5,1]) {
+    const r=oledImageCrop(w,h,{zoom,x,y});
+    assert(Math.abs(r.width/r.height-8/3)<1e-10);
+    assert(r.x>=0 && r.y>=0 && r.x+r.width<=w+.001 && r.y+r.height<=h+.001);
+  }
+  assert.deepEqual(oledImageCrop(800,600,{aspect:1}),{x:100,y:0,width:600,height:600});
+  for(const options of [{zoom:0},{zoom:5},{aspect:0},{x:-1},{y:2},{zoom:NaN}])assert.throws(()=>oledImageCrop(800,600,options));
+});
+
+test('threshold changes pixel occupancy and sharpening restores a dim edge without lighting transparency', () => {
+  const rgba=new Uint8Array(128*48*4);
+  for(let i=0;i<128*48;i++)rgba.set([100,100,100,255],i*4);
+  const center=24*128+64;rgba.set([125,125,125,255],center*4);
+  const on=(bytes,x,y)=>!!(bytes[(y>>3)*128+x]&(1<<(y&7)));
+  assert.equal(on(packOledFrame(rgba,128,0),64,24),false);
+  assert.equal(on(packOledFrame(rgba,128,1),64,24),true);
+  assert.equal(on(packOledFrame(rgba,128,1),63,24),false);
+  assert.equal(on(packOledFrame(rgba,90,0),63,24),true);
+  rgba.set([255,255,255,0],center*4);
+  assert.equal(on(packOledFrame(rgba,0,2),64,24),false);
+  assert.deepEqual(packOledFrame(new Uint8Array(rgba.length),0,2),new Uint8Array(768));
+  for(const strength of [-1,2.1,NaN])assert.throws(()=>packOledFrame(rgba,128,strength));
+  for(const threshold of [-1,256,NaN])assert.throws(()=>packOledFrame(rgba,threshold));
+});
+
+test('cached decoder crops with source coordinates and releases its bitmap after editing', async () => {
+  const {loadOledMedia}=await import('./oled-media.js');
+  const priorDocument=globalThis.document,priorBitmap=globalThis.createImageBitmap;
+  const calls=[];let closes=0,decodes=0;
+  const rgba=new Uint8Array(128*48*4).fill(255);
+  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},drawImage(...args){calls.push(args)},getImageData:()=>({data:rgba})})})};
+  globalThis.createImageBitmap=async()=>{decodes++;return {width:800,height:600,close(){closes++}}};
+  try {
+    const source=await loadOledMedia({size:10},2);
+    const crop={x:0,y:150,width:800,height:300};
+    const a=source.render({crop,threshold:128,sharpness:1});
+    assert.deepEqual(calls[0].slice(1),[0,150,800,300,0,0,128,48]);
+    assert.equal(a.bytes.length,768);assert.equal(a.crc,oledCrc32(a.bytes));
+    source.render({crop,threshold:220});assert.equal(decodes,1);
+    assert.throws(()=>source.render({crop:{...crop,x:800}}));
+    source.close();assert.equal(closes,1);assert.throws(()=>source.render());
+    const abort=new AbortController();abort.abort();
+    await assert.rejects(loadOledMedia({size:10},2,{signal:abort.signal}));
+    assert.equal(closes,2);
+  }finally{globalThis.document=priorDocument;globalThis.createImageBitmap=priorBitmap;}
+});
