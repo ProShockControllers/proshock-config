@@ -45,7 +45,7 @@
       :boot-profile="bootProfile" :ribbon-mode="ribbonMode" :adc-bits="adcBits" :raw="latestRaw" :snapshot="liveInputSnapshot"
       :calibration="calibrationDraft || defaultCalibration" :config-info="configInfo"
       :connected="connected" :read-digital-input="getDigitalInput"
-      :usb-backend="usbBackend" :backend-disabled="busy || hasUnsaved || saveInProgress || calibrationOwnsHeaderActions" @usb-backend="switchUsbBackend"
+      :usb-backend="usbBackend" :backend-persistent="!!configInfo?.boot_backend_supported" :backend-disabled="busy || hasUnsaved || saveInProgress || calibrationOwnsHeaderActions" @usb-backend="switchUsbBackend"
       :direction-disabled="busy || saveInProgress || calibrationOwnsHeaderActions" @direction="setAnalogDirection"
       @section="requestGo('configurator', $event)" @profile-color="setProfileColor"
       @pollrate="pollrateHz = $event" @boot-profile="bootProfile = $event" @ribbon-mode="setRibbonMode" @adc-bits="setAdcBits"
@@ -1292,7 +1292,7 @@ async function switchUsbBackend(mode) {
   client.transitioning = true;
   try {
     await scheduler.enqueue(async () => {
-      await selectUsbBackend(client, mode);
+      await selectUsbBackend(client, mode, !!configInfo.value?.boot_backend_supported);
       await client.close();
     }, 1);
     connected.value = false;

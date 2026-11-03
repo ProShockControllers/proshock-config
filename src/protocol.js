@@ -90,6 +90,8 @@ export const FEATURE_RIBBON_HML = 0x00000001;
 export const CAPABILITY_RIBBON_MODE = 0x01;
 export const FEATURE_ADC_DEPTH_MASK = 0x06;
 export const FEATURE_ADC_EXTERNAL = 0x08;
+export const FEATURE_BOOT_XINPUT = 0x10;
+export const CAPABILITY_BOOT_BACKEND = 0x04;
 export const CAPABILITY_ADC_DEPTH = 0x02;
 export const ADC_DEPTH_CODES = Object.freeze([12, 8, 10, 14]);
 export const ADC_DEPTH_OPTIONS = Object.freeze([8, 10, 12, 14, 16, 18]);
@@ -514,6 +516,8 @@ export function parseConfigInfo(payload) {
     sequence: view.getUint32(16, true),
     pollrate_hz: view.getUint32(20, true),
     feature_flags: view.getUint32(24, true),
+    boot_backend: (view.getUint32(24, true) & FEATURE_BOOT_XINPUT) ? 1 : 0,
+    boot_backend_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & CAPABILITY_BOOT_BACKEND) !== 0,
     ribbon_mode: (view.getUint32(24, true) & FEATURE_RIBBON_HML) ? 1 : 0,
     ribbon_mode_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & CAPABILITY_RIBBON_MODE) !== 0,
     adc_bits: ADC_DEPTH_CODES[(view.getUint32(24, true) >>> 1) & 3],

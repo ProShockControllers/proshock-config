@@ -294,3 +294,10 @@ require schema 12 / Resolver v2; gyro-toggle mappings also require build
 13. Unsupported controls are disabled and incompatible imported drafts are
 rejected before sending a Profile write. Compatibility is covered by automated
 protocol/UI tests; controller hardware validation remains separate.
+
+## 开机手柄模式（dev/xinput）
+
+在设备设置中选择 DS4 或 Xbox 后，仍需通过普通设备选择框手动重新连接。
+固件声明 GET_CONFIG_INFO byte 55 bit 2 能力时，模式选择同时修改 RAM 中
+feature_flags 的 bit 4；重新连接后点击页面的 Save，断电重启才会保持所选模式。
+选择本身不写闪存；旧固件仍只做临时切换并显示对应说明。

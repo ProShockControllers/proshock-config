@@ -12,9 +12,9 @@ export async function readUsbBackend(client) {
 }
 
 /** @brief Require acknowledgment before closing a handle for USB re-enumeration. */
-export async function selectUsbBackend(client, mode) {
+export async function selectUsbBackend(client, mode, remember = false) {
   if (mode !== 0 && mode !== 1) throw new Error("Invalid USB mode.");
-  const reply = await client.sendCommand(COMMAND.USB_BACKEND, new Uint8Array([mode]));
+  const reply = await client.sendCommand(COMMAND.USB_BACKEND, new Uint8Array(remember ? [mode, 1] : [mode]));
   if (reply.status !== 0 || reply.payload.length !== 2
       || reply.payload[0] > 1 || reply.payload[1] !== mode) {
     throw new Error("USB mode switch was not acknowledged.");

@@ -17,3 +17,11 @@ test("mode selection validates target and acknowledgement before reconnect",asyn
   await assert.rejects(selectUsbBackend(client(7,[]),1));
   await assert.rejects(selectUsbBackend(client(0,[0,0]),2));
 });
+
+test("remembered selection explicitly applies boot preference without sending Save", async () => {
+  const sent = [];
+  await selectUsbBackend({sendCommand: async(c,p) => {
+    sent.push([c, [...p]]); return {status:0,payload:new Uint8Array([0,1])};
+  }}, 1, true);
+  assert.deepEqual(sent, [[0x21, [1,1]]]);
+});

@@ -14,7 +14,8 @@
       </section>
       <section class="system-group"><h2>Device settings</h2>
         <div class="system-pollrate"><label for="usb-mode">Controller mode</label><select id="usb-mode" :value="usbBackend ?? 0" :disabled="!connected || backendDisabled || usbBackend === null" @change="$emit('usb-backend', Number($event.target.value))"><option :value="0">PlayStation (DS4)</option><option :value="1">Xbox (XInput)</option></select></div>
-        <p class="support-note">Switching mode reconnects USB. Reconnect in Portal afterward. Power cycling returns to DS4.</p>
+        <p v-if="backendPersistent" class="support-note">Switching mode reconnects USB. Reconnect, then click Save to use this mode after restart.</p>
+        <p v-else class="support-note">Switching mode reconnects USB. Reconnect in Portal afterward. Power cycling returns to DS4.</p>
         <p v-if="connected && usbBackend === null" class="support-note">Update firmware to enable mode switching.</p>
         <p v-else-if="backendDisabled" class="support-note">Save or discard pending settings before switching mode.</p>
         <div class="system-pollrate"><div class="help-label"><label for="boot-profile">Boot profile</label><HelpTip id="R04" /></div><select id="boot-profile" :value="bootProfile" @change="$emit('boot-profile', Number($event.target.value))"><option v-for="index in 4" :key="index" :value="index - 1">Slot {{ index }}</option></select></div>
@@ -149,7 +150,7 @@ import ButtonDebounceControl from "../components/ButtonDebounceControl.vue";
 import HelpTip from "../components/HelpTip.vue";
 
 const props = defineProps({
-  firmwareBuildVersion: Number, usbBackend: { type: Number, default: null }, backendDisabled: Boolean,
+  firmwareBuildVersion: Number, usbBackend: { type: Number, default: null }, backendDisabled: Boolean, backendPersistent: Boolean,
   section: String, selectedProfile: Number, profile: Object,
   baselineProfile: Object, pollrateHz: String, bootProfile: Number, ribbonMode: Number, adcBits: Number, raw: Object,
   snapshot: Object, calibration: Object, configInfo: Object,

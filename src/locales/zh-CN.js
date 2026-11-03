@@ -5,6 +5,7 @@ registerLocale("zh-CN", "中文", {
   "Switching mode reconnects USB. Reconnect in Portal afterward. Power cycling returns to DS4.": "切换模式会重新枚举 USB，随后请在 Portal 中重新连接。断电后恢复 DS4。",
   "Update firmware to enable mode switching.": "请更新固件以启用模式切换。",
   "Save or discard pending settings before switching mode.": "切换模式前请保存或放弃待保存设置。",
+  "Switching mode reconnects USB. Reconnect, then click Save to use this mode after restart.": "切换模式会重新枚举 USB。重新连接后点击保存，重启后即可保持此模式。",
   "USB mode changed. Reconnect the controller to continue.": "USB 模式已切换，请重新连接手柄以继续。",
 
   "Drag to preview following points. Release above the original next point to rescale them; drag back to keep them unchanged. The first point controls anti-deadzone gain.": "拖动时预览后续节点；松手时高于原下一节点才按比例更新，拖回则保留后续原值。首节点控制反死区增益。",
