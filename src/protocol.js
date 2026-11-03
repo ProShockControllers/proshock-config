@@ -1,7 +1,7 @@
 export const CONFIG_FILTERS = [{
   vendorId: 0x054c,
   productId: 0x09cc,
-}];
+}, { vendorId: 0x045e, productId: 0x028e, usagePage: 0xff00, usage: 1 }];
 
 export const CONFIG_REPORT_ID = 0xf0;
 
@@ -34,6 +34,7 @@ export const COMMAND = {
   SET_PROFILE_COLOR: 0x13,
   GET_BUILD_INFO: 0x14,
   ENTER_IAP: 0x20,
+  USB_BACKEND: 0x21,
 };
 
 export const ENTER_IAP_PAYLOAD = new Uint8Array([

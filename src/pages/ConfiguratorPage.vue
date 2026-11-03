@@ -13,6 +13,10 @@
         <ButtonDebounceControl :model-value="profile?.button_debounce_samples" @update:model-value="$emit('button-debounce', $event)" @validity="$emit('debounce-validity', $event)" />
       </section>
       <section class="system-group"><h2>Device settings</h2>
+        <div class="system-pollrate"><label for="usb-mode">Controller mode</label><select id="usb-mode" :value="usbBackend ?? 0" :disabled="!connected || backendDisabled || usbBackend === null" @change="$emit('usb-backend', Number($event.target.value))"><option :value="0">PlayStation (DS4)</option><option :value="1">Xbox (XInput)</option></select></div>
+        <p class="support-note">Switching mode reconnects USB. Reconnect in Portal afterward. Power cycling returns to DS4.</p>
+        <p v-if="connected && usbBackend === null" class="support-note">Update firmware to enable mode switching.</p>
+        <p v-else-if="backendDisabled" class="support-note">Save or discard pending settings before switching mode.</p>
         <div class="system-pollrate"><div class="help-label"><label for="boot-profile">Boot profile</label><HelpTip id="R04" /></div><select id="boot-profile" :value="bootProfile" @change="$emit('boot-profile', Number($event.target.value))"><option v-for="index in 4" :key="index" :value="index - 1">Slot {{ index }}</option></select></div>
         <div class="system-pollrate"><div class="help-label"><label for="ribbon-mode">Ribbon mode</label><HelpTip id="R05" /></div><div><select id="ribbon-mode" :value="ribbonMode" :disabled="directionDisabled || (connected && !configInfo?.ribbon_mode_supported)" @change="$emit('ribbon-mode', Number($event.target.value))"><option :value="0">Original</option><option :value="1">HML</option></select></div></div>
       </section>
@@ -145,13 +149,13 @@ import ButtonDebounceControl from "../components/ButtonDebounceControl.vue";
 import HelpTip from "../components/HelpTip.vue";
 
 const props = defineProps({
-  firmwareBuildVersion: Number,
+  firmwareBuildVersion: Number, usbBackend: { type: Number, default: null }, backendDisabled: Boolean,
   section: String, selectedProfile: Number, profile: Object,
   baselineProfile: Object, pollrateHz: String, bootProfile: Number, ribbonMode: Number, adcBits: Number, raw: Object,
   snapshot: Object, calibration: Object, configInfo: Object,
   directionDisabled: Boolean, connected: Boolean, readDigitalInput: Function, canTest: Boolean,
 });
-defineEmits(["adc-bits", "ribbon-mode", "direction", "section", "profile-color", "pollrate", "boot-profile", "response", "resolver", "button-debounce", "stick-shape", "stick-rc", "debounce-validity", "reset-curves", "copy-curve", "calibrate"]);
+defineEmits(["usb-backend", "adc-bits", "ribbon-mode", "direction", "section", "profile-color", "pollrate", "boot-profile", "response", "resolver", "button-debounce", "stick-shape", "stick-rc", "debounce-validity", "reset-curves", "copy-curve", "calibrate"]);
 const previewAxisInvert = computed(() => analogAxisInvert(props.calibration, props.configInfo?.axis_invert));
 const tabs = [
   { id: "system", label: "System" }, { id: "sticks", label: "Sticks" },

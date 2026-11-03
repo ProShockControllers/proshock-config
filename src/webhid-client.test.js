@@ -16,6 +16,7 @@ import {
 function mockDevice(collections, opened = false) {
   return {
     collections,
+    vendorId: 0x054c, productId: 0x09cc,
     opened,
     async open() { this.opened = true; },
     async close() { this.opened = false; },
@@ -48,7 +49,7 @@ test("only a controller declaring Feature Report 0xF0 is configurable", () => {
   assert.deepEqual(CONFIG_FILTERS, [{
     vendorId: 0x054c,
     productId: 0x09cc,
-  }]);
+  }, { vendorId: 0x045e, productId: 0x028e, usagePage: 0xff00, usage: 1 }]);
 });
 
 test("connect always opens the WebHID device selector", async () => {
@@ -180,4 +181,17 @@ test("stale responses are drained before the current transaction is retried", as
   assert.deepEqual(sent.map(({ packet }) => packet.transactionId), [1, 1]);
   assert.equal(response.transactionId, 1);
   assert.deepEqual(Array.from(response.payload), [0x66]);
+});
+
+
+test("unfiltered chooser opens only Xbox vendor F0, excluding keyboard and unrelated HID", async () => {
+  const xbox = mockDevice([{usagePage:0xff00, usage:1, featureReports:[{reportId:0xf0}]}]);
+  xbox.vendorId=0x045e; xbox.productId=0x028e;
+  const unrelated={...xbox,vendorId:0x1234};
+  const old=globalThis.navigator;
+  Object.defineProperty(globalThis,"navigator",{configurable:true,value:{hid:{async requestDevice({filters}) {
+    assert.deepEqual(filters,[]); return [unrelated, mockDevice([]), xbox];
+  }}}});
+  try { const c=new WebHidClient(); assert.equal(await c.connect({allDevices:true}),xbox); await c.close(); }
+  finally {Object.defineProperty(globalThis,"navigator",{configurable:true,value:old});}
 });

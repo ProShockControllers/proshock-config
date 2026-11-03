@@ -59,17 +59,22 @@ export class WebHidClient {
     return !!this.pending;
   }
 
-  async connect() {
+  async connect({ allDevices = false } = {}) {
     if (!("hid" in navigator)) {
       throw new Error("This browser does not support WebHID.");
     }
 
-    const devices = await navigator.hid.requestDevice({ filters: CONFIG_FILTERS });
+    const devices = await navigator.hid.requestDevice({ filters: allDevices ? [] : CONFIG_FILTERS });
     if (!devices.length) {
       return null;
     }
 
-    const selected = devices.find(hasConfigFeatureReport);
+    const candidates = devices.filter((device) =>
+      ((device.vendorId === 0x054c && device.productId === 0x09cc)
+        || (device.vendorId === 0x045e && device.productId === 0x028e))
+      && hasConfigFeatureReport(device));
+    if (candidates.length > 1) throw new Error("Select exactly one ProShock configuration interface.");
+    const selected = candidates[0];
     if (!selected) {
       throw new Error("The selected controller does not expose configuration Feature Report 0xF0.");
     }

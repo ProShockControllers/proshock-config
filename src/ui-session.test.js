@@ -20,6 +20,7 @@ function harness({ timers = [], storage = new Map() } = {}) {
     device = device;
     get connected() { return this.device?.opened; }
     async connect() { return this.device; }
+    async sendCommand() { return {status:2,payload:new Uint8Array()}; }
     async close() { this.device = null; }
   }
   const context = vm.createContext({
@@ -764,4 +765,28 @@ test('0.5.3 rejects newer profile features before sending any write', async () =
     await assert.rejects(run('writeProfileValue(profileDraft.value, 0)'), error);
     assert.equal(run('writes'), 0);
   }
+});
+
+
+test('USB backend change waits for acknowledgment and then releases the connection gate', async () => {
+  const run=harness();
+  run(`page.value="configurator"; connected.value=true; usbBackend.value=0; let finishSwitch;
+    client.sendCommand=(cmd,payload)=>{if(cmd!==0x21 || payload[0]!==1)throw Error('wrong command');return new Promise(resolve=>{finishSwitch=resolve})};`);
+  const pending=run('switchUsbBackend(1)');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(run('connected.value'),true);
+  run('finishSwitch({status:0,payload:new Uint8Array([0,1])})');
+  await pending;
+  assert.equal(run('connected.value'),false);
+  assert.equal(run('client.device'),null);
+  assert.equal(run('usbBackend.value'),null);
+  assert.equal(run('connectionBlocked.value'),true);
+});
+
+test('failed USB switch keeps the active connection and mode',async()=>{
+  const run=harness();
+  run('connected.value=true; usbBackend.value=0; client.sendCommand=async()=>({status:7,payload:new Uint8Array()})');
+  await run('switchUsbBackend(1)');
+  assert.equal(run('connected.value'),true);
+  assert.equal(run('usbBackend.value'),0);
 });

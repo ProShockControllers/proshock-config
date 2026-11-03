@@ -45,6 +45,7 @@
       :boot-profile="bootProfile" :ribbon-mode="ribbonMode" :adc-bits="adcBits" :raw="latestRaw" :snapshot="liveInputSnapshot"
       :calibration="calibrationDraft || defaultCalibration" :config-info="configInfo"
       :connected="connected" :read-digital-input="getDigitalInput"
+      :usb-backend="usbBackend" :backend-disabled="busy || hasUnsaved || saveInProgress || calibrationOwnsHeaderActions" @usb-backend="switchUsbBackend"
       :direction-disabled="busy || saveInProgress || calibrationOwnsHeaderActions" @direction="setAnalogDirection"
       @section="requestGo('configurator', $event)" @profile-color="setProfileColor"
       @pollrate="pollrateHz = $event" @boot-profile="bootProfile = $event" @ribbon-mode="setRibbonMode" @adc-bits="setAdcBits"
@@ -136,7 +137,7 @@
     <div v-if="toast" class="toast" role="status">{{ toast }}</div>
     </div>
     <ConnectionGate v-if="connectionBlocked" :firmware="page === 'firmware'" :busy="busy || iapGate.busy" :error="page === 'firmware' ? (hasUnsaved ? 'Return Home and reconnect to save or discard pending configuration before entering IAP.' : iapGate.error) : connectionError" :blocked="page === 'firmware' && hasUnsaved" :development="developmentPreview" :conflict="connectionConflict"
-      @connect="page === 'firmware' ? firmwarePage?.connect() : connectFlow()"
+      @connect="page === 'firmware' ? firmwarePage?.connect() : connectFlow($event)"
       @home="returnHomeFromGate" @dismiss="devGateDismissed = true"
       @export="downloadProfile" @reload="reloadConnectedDevice" />
   </main>
@@ -152,6 +153,7 @@ import {
   deriveLeaveGuardKind,
   shouldGuardNavigation,
 } from "./app-shell-state.js";
+import { readUsbBackend, selectUsbBackend } from "./services/usb-backend.js";
 import { isConnectionBlocked } from "./connection-gate.js";
 import ConnectionGate from "./components/ConnectionGate.vue";
 import AnalogDirectionEditor from "./components/AnalogDirectionEditor.vue";
@@ -264,6 +266,7 @@ const disconnecting = ref(false);
 const iapMode = ref(false);
 const deviceLabel = ref("Disconnected");
 const configInfo = ref(null);
+const usbBackend = ref(null);
 const firmwareBuildVersion = ref(null);
 const motionDraft = ref(null);
 const motionBackup = ref(null);
@@ -1232,14 +1235,14 @@ function captureSavedBaselines(available = true) {
 }
 
 /** Open a device, validate its configuration, then release the connection gate. */
-async function connectFlow() {
+async function connectFlow(allDevices = false) {
   if (busy.value) return;
   connectionError.value = "";
   connectionConflict.value = false;
   const preserve = hasUnsaved.value && !!configInfo.value;
   try {
     beginBusy();
-    const device = await client.connect();
+    const device = await client.connect({ allDevices: allDevices === true });
     if (!device) return;
     digitalInputCommandSupported = null;
     if (preserve) {
@@ -1265,6 +1268,7 @@ async function connectFlow() {
     } else if (!await refreshAll()) {
       throw new Error("Could not load device settings. Please reconnect.");
     }
+    usbBackend.value = await scheduler.enqueue(() => readUsbBackend(client), 1);
     retainedDevice = device;
     connected.value = true;
     devGateDismissed.value = false;
@@ -1278,6 +1282,34 @@ async function connectFlow() {
     if (!connectionConflict.value) await client.close().catch(() => {});
   } finally { endBusy(); }
 }
+/** @brief Switch the volatile USB protocol after draining scheduled work. */
+async function switchUsbBackend(mode) {
+  mode = Number(mode);
+  if (!connected.value || busy.value || hasUnsaved.value || usbBackend.value === null
+      || mode === usbBackend.value || calibrationOwnsHeaderActions.value) return;
+  beginBusy();
+  stopSessionTimers();
+  client.transitioning = true;
+  try {
+    await scheduler.enqueue(async () => {
+      await selectUsbBackend(client, mode);
+      await client.close();
+    }, 1);
+    connected.value = false;
+    usbBackend.value = null;
+    analogSnapshot.value = null;
+    latestRaw.value = null;
+    deviceLabel.value = "Disconnected";
+    devGateDismissed.value = false;
+    connectionError.value = "USB mode changed. Reconnect the controller to continue.";
+    notify(connectionError.value);
+  } catch (error) {
+    notify(error.message);
+    if (client.connected) startSnapshotPolling();
+    else connected.value = false;
+  } finally { client.transitioning = false; endBusy(); }
+}
+
 /** Resolve an explicit reconnect conflict by replacing local drafts with device data. */
 async function reloadConnectedDevice() {
   if (busy.value || !client.connected) return;
