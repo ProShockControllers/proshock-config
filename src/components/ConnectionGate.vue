@@ -9,7 +9,6 @@
       <p v-if="error" class="gate-error" role="alert">{{ error }}</p>
       <div class="gate-actions">
         <button ref="primary" type="button" class="primary" :disabled="busy || blocked" @click="$emit('connect')">{{ firmware ? "Select IAP device" : "Connect controller" }}</button>
-        <button v-if="!firmware" type="button" :disabled="busy || blocked" @click="$emit('connect', true)">Can’t see Xbox? Show all devices</button>
         <button type="button" :disabled="busy" @click="$emit('home')">Return Home</button>
       </div>
       <div v-if="conflict" class="gate-conflict">

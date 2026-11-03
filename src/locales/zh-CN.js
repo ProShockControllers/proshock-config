@@ -6,7 +6,6 @@ registerLocale("zh-CN", "中文", {
   "Update firmware to enable mode switching.": "请更新固件以启用模式切换。",
   "Save or discard pending settings before switching mode.": "切换模式前请保存或放弃待保存设置。",
   "USB mode changed. Reconnect the controller to continue.": "USB 模式已切换，请重新连接手柄以继续。",
-  "Can’t see Xbox? Show all devices": "找不到 Xbox？显示全部设备",
 
   "Drag to preview following points. Release above the original next point to rescale them; drag back to keep them unchanged. The first point controls anti-deadzone gain.": "拖动时预览后续节点；松手时高于原下一节点才按比例更新，拖回则保留后续原值。首节点控制反死区增益。",
   "Curve nodes must be monotonic and within 0–100%, and deadzones must leave a usable range.": "曲线节点须单调且位于 0～100% 范围内，内外死区之间须保留有效输入范围。",

@@ -137,7 +137,7 @@
     <div v-if="toast" class="toast" role="status">{{ toast }}</div>
     </div>
     <ConnectionGate v-if="connectionBlocked" :firmware="page === 'firmware'" :busy="busy || iapGate.busy" :error="page === 'firmware' ? (hasUnsaved ? 'Return Home and reconnect to save or discard pending configuration before entering IAP.' : iapGate.error) : connectionError" :blocked="page === 'firmware' && hasUnsaved" :development="developmentPreview" :conflict="connectionConflict"
-      @connect="page === 'firmware' ? firmwarePage?.connect() : connectFlow($event)"
+      @connect="page === 'firmware' ? firmwarePage?.connect() : connectFlow()"
       @home="returnHomeFromGate" @dismiss="devGateDismissed = true"
       @export="downloadProfile" @reload="reloadConnectedDevice" />
   </main>
@@ -1235,14 +1235,14 @@ function captureSavedBaselines(available = true) {
 }
 
 /** Open a device, validate its configuration, then release the connection gate. */
-async function connectFlow(allDevices = false) {
+async function connectFlow() {
   if (busy.value) return;
   connectionError.value = "";
   connectionConflict.value = false;
   const preserve = hasUnsaved.value && !!configInfo.value;
   try {
     beginBusy();
-    const device = await client.connect({ allDevices: allDevices === true });
+    const device = await client.connect();
     if (!device) return;
     digitalInputCommandSupported = null;
     if (preserve) {
