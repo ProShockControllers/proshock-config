@@ -297,7 +297,7 @@ protocol/UI tests; controller hardware validation remains separate.
 
 ## 开机手柄模式（dev/xinput）
 
-在设备设置中选择 DS4 或 Xbox 后，仍需通过普通设备选择框手动重新连接。
-固件声明 GET_CONFIG_INFO byte 55 bit 2 能力时，模式选择同时修改 RAM 中
-feature_flags 的 bit 4；重新连接后点击页面的 Save，断电重启才会保持所选模式。
-选择本身不写闪存；旧固件仍只做临时切换并显示对应说明。
+选择 Xbox 或 PS4 后，在弹窗中选择保存之前的改动、丢弃之前的改动，或取消。
+前两项完成后重启 USB 连接。手动重新选择手柄后，支持开机模式配置的固件会询问
+是否把当前模式用于下次开机。暂不保存仅使用这次的模式。连接前已存在的 RAM
+改动无法通过现有协议读取其闪存原值，此时页面会说明为何无法丢弃。

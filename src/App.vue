@@ -45,7 +45,7 @@
       :boot-profile="bootProfile" :ribbon-mode="ribbonMode" :adc-bits="adcBits" :raw="latestRaw" :snapshot="liveInputSnapshot"
       :calibration="calibrationDraft || defaultCalibration" :config-info="configInfo"
       :connected="connected" :read-digital-input="getDigitalInput"
-      :usb-backend="usbBackend" :has-draft="hasDraft" :backend-persistent="!!configInfo?.boot_backend_supported" :backend-disabled="busy || hasUnsaved || saveInProgress || calibrationOwnsHeaderActions" @usb-backend="switchUsbBackend" @apply-boot-mode="applyCurrentBootMode"
+      :usb-backend="usbBackend" :has-draft="hasDraft" :backend-persistent="!!configInfo?.boot_backend_supported" :backend-disabled="busy || modeDialogBusy || saveInProgress || calibrationOwnsHeaderActions" @usb-backend="requestModeSwitch" @apply-boot-mode="applyCurrentBootMode"
       :direction-disabled="busy || saveInProgress || calibrationOwnsHeaderActions" @direction="setAnalogDirection"
       @section="requestGo('configurator', $event)" @profile-color="setProfileColor"
       @pollrate="pollrateHz = $event" @boot-profile="bootProfile = $event" @ribbon-mode="setRibbonMode" @adc-bits="setAdcBits"
@@ -117,6 +117,11 @@
     <SettingsApplyFooter v-if="settingsFooterVisible" :state="settingsActionState" :state-label="stateLabel"
       :profile="page === 'calibration' ? undefined : selectedProfile" @primary-action="handleHeaderAction" />
     <CalibrationSafetyDialog v-if="calibrationSafetyOpen" @cancel="closeCalibrationSafety" @continue="confirmCalibrationSafety" />
+    <UsbModeDialog v-if="connected && modeDialog" :mode="modeDialog.mode" :startup="modeDialog.startup"
+      :busy="modeDialogBusy || busy || saveInProgress" :unsaved="hasUnsaved"
+      :savable="modeDialog.startup || !hasDraft || canApply"
+      :discardable="canDiscardBeforeSwitch" :error="modeDialogError"
+      @cancel="closeModeDialog" @discard="confirmModeSwitch(false)" @save="modeDialog.startup ? confirmStartupMode() : confirmModeSwitch(true)" />
     <UnsavedChangesDialog
       v-if="leaveGuardOpen"
       :kind="leaveGuardKind"
@@ -161,6 +166,7 @@ import { analogAxisInvert, changeAnalogDirection } from "./analog-direction.js";
 import ManualBoundsEditor from "./components/ManualBoundsEditor.vue";
 import AppHeader from "./components/AppHeader.vue";
 import SettingsApplyFooter from "./components/SettingsApplyFooter.vue";
+import UsbModeDialog from "./components/UsbModeDialog.vue";
 import UnsavedChangesDialog from "./components/UnsavedChangesDialog.vue";
 import AboutPage from "./pages/AboutPage.vue";
 import HomePage from "./pages/HomePage.vue";
@@ -267,6 +273,13 @@ const iapMode = ref(false);
 const deviceLabel = ref("Disconnected");
 const configInfo = ref(null);
 const usbBackend = ref(null);
+const modeDialog = ref(null);
+const modeDialogBusy = ref(false);
+const modeDialogError = ref("");
+const reconnectKey = "proshock.usb-switch.v1";
+let expectedReconnect = null;
+try { expectedReconnect = JSON.parse(window.sessionStorage.getItem(reconnectKey)); } catch { /* In-memory fallback. */ }
+
 const firmwareBuildVersion = ref(null);
 const motionDraft = ref(null);
 const motionBackup = ref(null);
@@ -525,6 +538,8 @@ const canDiscardAndLeave = computed(() => {
   return !appliedRollbackRequired.value
     || (connected.value && savedBaselineAvailable.value);
 });
+const canDiscardBeforeSwitch = computed(() => !configInfo.value?.dirty
+  || (savedBaselineAvailable.value && appliedRollbackRequired.value));
 const discardReason = computed(() => {
   if (canDiscardAndLeave.value) {
     return "";
@@ -1273,6 +1288,7 @@ async function connectFlow() {
     connected.value = true;
     devGateDismissed.value = false;
     deviceLabel.value = `${device.productName || "ProShock 4"} · WebHID`;
+    offerStartupMode();
     startSnapshotPolling();
   } catch (error) {
     stopSessionTimers();
@@ -1282,6 +1298,78 @@ async function connectFlow() {
     if (!connectionConflict.value) await client.close().catch(() => {});
   } finally { endBusy(); }
 }
+/** Keep only a reconnect hint in this tab; all mode and Save decisions use device readback. */
+function rememberReconnect(hint) {
+  expectedReconnect = hint;
+  try {
+    if (hint) window.sessionStorage.setItem(reconnectKey, JSON.stringify(hint));
+    else window.sessionStorage.removeItem(reconnectKey);
+  } catch { /* The manual reconnect still works within this page. */ }
+}
+
+function requestModeSwitch(mode) {
+  if (!connected.value || busy.value || modeDialogBusy.value || saveInProgress.value
+      || calibrationOwnsHeaderActions.value || usbBackend.value === null
+      || (mode !== 0 && mode !== 1) || mode === usbBackend.value) return;
+  modeDialogError.value = "";
+  modeDialog.value = { mode, startup: false };
+}
+
+function closeModeDialog() {
+  if (modeDialogBusy.value) return;
+  if (modeDialog.value?.startup) rememberReconnect(null);
+  modeDialog.value = null;
+  modeDialogError.value = "";
+}
+
+async function confirmModeSwitch(save) {
+  const dialog = modeDialog.value;
+  if (!dialog || dialog.startup || !connected.value || busy.value || modeDialogBusy.value) return;
+  modeDialogBusy.value = true;
+  modeDialogError.value = "";
+  try {
+    if (save) {
+      if (hasDraft.value && !await applyDraft()) throw new Error("Could not apply settings. Mode was not switched.");
+      if (configInfo.value?.dirty && !await saveConfig()) throw new Error("Could not save settings. Mode was not switched.");
+    } else {
+      if (!canDiscardBeforeSwitch.value) return;
+      restoreLocalBaselines();
+      if (configInfo.value?.dirty && !await rollbackAppliedChanges()) throw new Error("Could not discard settings. Mode was not switched.");
+    }
+    if (hasUnsaved.value || !await switchUsbBackend(dialog.mode)) throw new Error("USB mode switch was not acknowledged.");
+    modeDialog.value = null;
+  } catch (error) { modeDialogError.value = error.message; }
+  finally { modeDialogBusy.value = false; }
+}
+
+function offerStartupMode() {
+  const hint = expectedReconnect;
+  if (!hint || hint.mode !== usbBackend.value) return;
+  if (hint.sequence !== configInfo.value?.sequence
+      || hint.build !== firmwareBuildVersion.value || !configInfo.value.boot_backend_supported
+      || configInfo.value.dirty) {
+    rememberReconnect(null);
+    return;
+  }
+  modeDialogError.value = "";
+  modeDialog.value = { mode: hint.mode, startup: true };
+}
+
+/** Only an explicit second confirmation may persist the new protocol. */
+async function confirmStartupMode() {
+  if (!modeDialog.value?.startup || modeDialogBusy.value || busy.value || !connected.value
+      || usbBackend.value !== modeDialog.value.mode || hasDraft.value) return;
+  modeDialogBusy.value = true;
+  try {
+    if (configInfo.value.boot_backend !== usbBackend.value && !await applyCurrentBootMode())
+      throw new Error("Controller did not apply the startup mode.");
+    if (configInfo.value.dirty && !await saveConfig()) throw new Error("Could not verify the saved startup mode.");
+    rememberReconnect(null);
+    modeDialog.value = null;
+  } catch (error) { modeDialogError.value = error.message; }
+  finally { modeDialogBusy.value = false; }
+}
+
 /** @brief Switch the volatile USB protocol after draining scheduled work. */
 async function switchUsbBackend(mode) {
   mode = Number(mode);
@@ -1292,7 +1380,8 @@ async function switchUsbBackend(mode) {
   client.transitioning = true;
   try {
     await scheduler.enqueue(async () => {
-      await selectUsbBackend(client, mode, !!configInfo.value?.boot_backend_supported);
+      await selectUsbBackend(client, mode);
+      rememberReconnect({ mode, sequence: configInfo.value?.sequence, build: firmwareBuildVersion.value });
       await client.close();
     }, 1);
     connected.value = false;
@@ -1303,6 +1392,7 @@ async function switchUsbBackend(mode) {
     devGateDismissed.value = false;
     connectionError.value = "USB mode changed. Reconnect the controller to continue.";
     notify(connectionError.value);
+    return true;
   } catch (error) {
     notify(error.message);
     if (client.connected) startSnapshotPolling();
@@ -1322,7 +1412,9 @@ async function applyCurrentBootMode() {
     const info = parseConfigInfo((await command(COMMAND.GET_CONFIG_INFO)).payload);
     configInfo.value = info;
     if (info.boot_backend !== mode || !info.dirty) throw new Error("Controller did not apply the startup mode.");
-    notify("Startup mode applied. Click Save.");
+    appliedChangeKinds.value = { ...appliedChangeKinds.value, global: true };
+    if (!modeDialog.value?.startup) notify("Startup mode applied. Click Save.");
+    return true;
   } catch (error) {
     log(error.message);
     notify(error.message);
@@ -1335,12 +1427,14 @@ async function reloadConnectedDevice() {
   beginBusy();
   try {
     if (!await refreshAll()) throw new Error("Could not load device settings. Please reconnect.");
+    usbBackend.value = await scheduler.enqueue(() => readUsbBackend(client), 1);
     retainedDevice = client.device;
     connected.value = true;
     connectionConflict.value = false;
     connectionError.value = "";
     devGateDismissed.value = false;
     deviceLabel.value = `${client.device.productName || "ProShock 4"} · WebHID`;
+    offerStartupMode();
     startSnapshotPolling();
   } catch (error) { connectionError.value = error.message; }
   finally { endBusy(); }
@@ -2294,6 +2388,7 @@ function handleHidDisconnect(event) {
   if (iapMode.value) {
     return;
   }
+  modeDialog.value = null;
   connected.value = false;
   deviceLabel.value = "Disconnected";
   stopCenterTimer();

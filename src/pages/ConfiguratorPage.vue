@@ -13,16 +13,15 @@
         <ButtonDebounceControl :model-value="profile?.button_debounce_samples" @update:model-value="$emit('button-debounce', $event)" @validity="$emit('debounce-validity', $event)" />
       </section>
       <section class="system-group"><h2>Device settings</h2>
-        <div class="system-pollrate"><label for="usb-mode">Controller mode</label><select id="usb-mode" :value="usbBackend ?? 0" :disabled="!connected || backendDisabled || usbBackend === null" @change="$emit('usb-backend', Number($event.target.value))"><option :value="0">PlayStation (DS4)</option><option :value="1">Xbox (XInput)</option></select></div>
+        <div class="system-pollrate"><label for="usb-mode">Controller mode</label><select id="usb-mode" :value="usbBackend ?? -1" :disabled="!connected || backendDisabled || usbBackend === null" @change="requestMode($event.target)"><option v-if="usbBackend === null" :value="-1" disabled>—</option><option :value="0">PlayStation (DS4)</option><option :value="1">Xbox (XInput)</option></select></div>
         <div v-if="connected && backendPersistent" class="system-pollrate">
           <span>Startup mode</span><strong>{{ configInfo.boot_backend ? "Xbox (XInput)" : "PlayStation (DS4)" }}</strong>
           <button v-if="usbBackend !== null && usbBackend !== configInfo.boot_backend" type="button"
             :disabled="directionDisabled || hasDraft" @click="$emit('apply-boot-mode')">Use current mode at startup</button>
         </div>
-        <p v-if="backendPersistent" class="support-note">Switching mode reconnects USB. Reconnect, then click Save to use this mode after restart.</p>
+        <p v-if="backendPersistent" class="support-note">After switching, reconnect to choose whether to save the new startup mode.</p>
         <p v-else class="support-note">Switching mode reconnects USB. Reconnect in Portal afterward. Power cycling returns to DS4.</p>
         <p v-if="connected && usbBackend === null" class="support-note">Update firmware to enable mode switching.</p>
-        <p v-else-if="backendDisabled" class="support-note">Save or discard pending settings before switching mode.</p>
         <div class="system-pollrate"><div class="help-label"><label for="boot-profile">Boot profile</label><HelpTip id="R04" /></div><select id="boot-profile" :value="bootProfile" @change="$emit('boot-profile', Number($event.target.value))"><option v-for="index in 4" :key="index" :value="index - 1">Slot {{ index }}</option></select></div>
         <div class="system-pollrate"><div class="help-label"><label for="ribbon-mode">Ribbon mode</label><HelpTip id="R05" /></div><div><select id="ribbon-mode" :value="ribbonMode" :disabled="directionDisabled || (connected && !configInfo?.ribbon_mode_supported)" @change="$emit('ribbon-mode', Number($event.target.value))"><option :value="0">Original</option><option :value="1">HML</option></select></div></div>
       </section>
@@ -161,7 +160,12 @@ const props = defineProps({
   snapshot: Object, calibration: Object, configInfo: Object,
   directionDisabled: Boolean, connected: Boolean, readDigitalInput: Function, canTest: Boolean,
 });
-defineEmits(["apply-boot-mode", "usb-backend", "adc-bits", "ribbon-mode", "direction", "section", "profile-color", "pollrate", "boot-profile", "response", "resolver", "button-debounce", "stick-shape", "stick-rc", "debounce-validity", "reset-curves", "copy-curve", "calibrate"]);
+const emit = defineEmits(["apply-boot-mode", "usb-backend", "adc-bits", "ribbon-mode", "direction", "section", "profile-color", "pollrate", "boot-profile", "response", "resolver", "button-debounce", "stick-shape", "stick-rc", "debounce-validity", "reset-curves", "copy-curve", "calibrate"]);
+function requestMode(select) {
+  const target = Number(select.value);
+  select.value = String(props.usbBackend);
+  emit("usb-backend", target);
+}
 const previewAxisInvert = computed(() => analogAxisInvert(props.calibration, props.configInfo?.axis_invert));
 const tabs = [
   { id: "system", label: "System" }, { id: "sticks", label: "Sticks" },

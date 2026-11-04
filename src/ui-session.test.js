@@ -791,32 +791,53 @@ test('failed USB switch keeps the active connection and mode',async()=>{
   assert.equal(run('usbBackend.value'),0);
 });
 
-test('persistent USB selection requests RAM preference and reconnect exposes explicit Save', async () => {
-  const run = harness();
-  run(`connected.value=true; usbBackend.value=0; configInfo.value={boot_profile:0,feature_flags:0,dirty:0,boot_backend_supported:true};
-    let selection; client.sendCommand=async(cmd,payload)=>{selection=[cmd,...payload];return {status:0,payload:new Uint8Array([0,1])}};`);
-  await run('switchUsbBackend(1)');
-  assert.deepEqual(Array.from(run('selection')), [0x21,1,1]);
-  // Fresh GET_CONFIG_INFO after the user's manual reconnect carries the dirty boot bit.
-  run(`const info = new Uint8Array(56); info[7]=1; info[55]=4;
-    new DataView(info.buffer).setUint32(24,0x10,true);
-    configInfo.value=parseConfigInfo(info); connected.value=true; usbBackend.value=1;
-    bootProfile.value=0; captureSavedBaselines(false);`);
-  assert.equal(run('configInfo.value.boot_backend'),1);
-  assert.equal(run('configInfo.value.boot_backend_supported'),true);
-  assert.equal(run('canSave.value'),true);
-  assert.equal(run('hasDraft.value'),false);
-  run(`let saveCalls=0; command=async(id)=>{
-    if(id===COMMAND.SAVE_CONFIG) {
-      saveCalls++; const ack=new Uint8Array(16); ack[7]=1; ack[12]=1; return {payload:ack};
-    }
-    const savedInfo=new Uint8Array(info); savedInfo[7]=0; savedInfo[14]=1; savedInfo[16]=1; return {payload:savedInfo};
-  }; pollAnalogSnapshot=async()=>{};`);
-  assert.equal(await run('saveConfig()'),true);
-  assert.equal(run('saveCalls'),1);
-  assert.equal(run('configInfo.value.boot_backend'),1);
-  assert.equal(run('savedGlobalBaseline.value.feature_flags'),0x10);
-  assert.equal(run('canSave.value'),false);
+test('switch confirmation separates previous edits, temporary mode, and the startup decision in both directions', async () => {
+  for (const target of [0, 1]) {
+    const run = harness();
+    run(`connected.value=true; usbBackend.value=${1-target};
+      configInfo.value={boot_profile:0,feature_flags:0,dirty:0,boot_backend_supported:true,sequence:5};
+      let sent=[]; client.sendCommand=async(cmd,p)=>{sent.push([...p]); return {status:0,payload:new Uint8Array([${1-target},${target}])}};
+      requestModeSwitch(${target}); closeModeDialog();`);
+    assert.equal(run('sent.length'),0);
+    run(`requestModeSwitch(${target})`);
+    await run('confirmModeSwitch(true)');
+    assert.equal(run('JSON.stringify(sent)'),JSON.stringify([[target]]));
+    assert.equal(run('connected.value'),false);
+    run(`connected.value=true; usbBackend.value=${target}; offerStartupMode()`);
+    assert.equal(run('modeDialog.value.startup'),true);
+    run('closeModeDialog()');
+    assert.equal(run('expectedReconnect'),null);
+    assert.equal(run('sent.length'),1);
+  }
+});
+
+test('previous drafts are explicitly saved or discarded before USB restarts; save failure keeps the connection', async () => {
+  for (const choice of ['save','discard','fail']) {
+    const run=harness();
+    run(`connected.value=true; usbBackend.value=0; configInfo.value={boot_profile:0,feature_flags:0,dirty:0};
+      profileDraft.value.color_rgb=[7,8,9]; let order=[];
+      applyDraft=async()=>{order.push('apply'); profileBackup.value=clone(profileDraft.value);configInfo.value.dirty=1;return true;};
+      saveConfig=async()=>{order.push('save');configInfo.value.dirty=${choice==='fail'?1:0};return ${choice!=='fail'};};
+      client.sendCommand=async()=>{order.push('switch');return {status:0,payload:new Uint8Array([0,1])}};
+      requestModeSwitch(1)`);
+    await run(`confirmModeSwitch(${choice!=='discard'})`);
+    assert.deepEqual(Array.from(run('order')),choice==='fail'?['apply','save']:choice==='save'?['apply','save','switch']:['switch']);
+    assert.equal(run('connected.value'),choice==='fail');
+    if(choice==='discard') assert.equal(run('profileChanged.value'),false);
+  }
+});
+
+test('reconnect offer requires the selected target and verifies an explicitly accepted startup save',async()=>{
+  const run=harness();
+  run(`connected.value=true; usbBackend.value=1; configInfo.value={boot_profile:0,feature_flags:0,boot_backend:0,boot_backend_supported:true,dirty:0,sequence:7};
+    rememberReconnect({mode:0,sequence:7,build:null});offerStartupMode();`);
+  assert.equal(run('modeDialog.value'),null);
+  run(`rememberReconnect({mode:1,sequence:7,build:null});offerStartupMode(); let writes=[];
+    applyCurrentBootMode=async()=>{writes.push('apply');configInfo.value.boot_backend=1;configInfo.value.dirty=1;return true};
+    saveConfig=async()=>{writes.push('save');return true};`);
+  await run('confirmStartupMode()');
+  assert.deepEqual(Array.from(run('writes')),['apply','save']);
+  assert.equal(run('expectedReconnect'),null);
 });
 
 test('a temporary Xbox session can apply its own boot mode without detaching or saving', async () => {
