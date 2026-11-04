@@ -45,7 +45,7 @@
       :boot-profile="bootProfile" :ribbon-mode="ribbonMode" :adc-bits="adcBits" :raw="latestRaw" :snapshot="liveInputSnapshot"
       :calibration="calibrationDraft || defaultCalibration" :config-info="configInfo"
       :connected="connected" :read-digital-input="getDigitalInput"
-      :usb-backend="usbBackend" :backend-persistent="!!configInfo?.boot_backend_supported" :backend-disabled="busy || hasUnsaved || saveInProgress || calibrationOwnsHeaderActions" @usb-backend="switchUsbBackend"
+      :usb-backend="usbBackend" :has-draft="hasDraft" :backend-persistent="!!configInfo?.boot_backend_supported" :backend-disabled="busy || hasUnsaved || saveInProgress || calibrationOwnsHeaderActions" @usb-backend="switchUsbBackend" @apply-boot-mode="applyCurrentBootMode"
       :direction-disabled="busy || saveInProgress || calibrationOwnsHeaderActions" @direction="setAnalogDirection"
       @section="requestGo('configurator', $event)" @profile-color="setProfileColor"
       @pollrate="pollrateHz = $event" @boot-profile="bootProfile = $event" @ribbon-mode="setRibbonMode" @adc-bits="setAdcBits"
@@ -1042,7 +1042,7 @@ function downloadDiagnostics() {
   downloadJson("proshock-diagnostics.json", {
     exported_at: new Date().toISOString(),
     browser: { user_agent: navigator.userAgent, webhid: "hid" in navigator, secure_context: window.isSecureContext },
-    device: { label: deviceLabel.value, connected: connected.value },
+    device: { label: deviceLabel.value, connected: connected.value, usb_backend: usbBackend.value },
     config_metadata: configInfo.value,
     firmware_build_version: firmwareBuildVersion.value,
     analog_calibration: calibrationDraft.value,
@@ -1310,6 +1310,25 @@ async function switchUsbBackend(mode) {
   } finally { client.transitioning = false; endBusy(); }
 }
 
+/** Apply the active protocol as the boot preference without detaching USB. */
+async function applyCurrentBootMode() {
+  const mode = usbBackend.value;
+  if (!connected.value || busy.value || saveInProgress.value || hasDraft.value
+      || calibrationOwnsHeaderActions.value || mode === null
+      || !configInfo.value?.boot_backend_supported || mode === configInfo.value.boot_backend) return;
+  beginBusy();
+  try {
+    await scheduler.enqueue(() => selectUsbBackend(client, mode, true), 1);
+    const info = parseConfigInfo((await command(COMMAND.GET_CONFIG_INFO)).payload);
+    configInfo.value = info;
+    if (info.boot_backend !== mode || !info.dirty) throw new Error("Controller did not apply the startup mode.");
+    notify("Startup mode applied. Click Save.");
+  } catch (error) {
+    log(error.message);
+    notify(error.message);
+  } finally { endBusy(); }
+}
+
 /** Resolve an explicit reconnect conflict by replacing local drafts with device data. */
 async function reloadConnectedDevice() {
   if (busy.value || !client.connected) return;
@@ -1502,14 +1521,31 @@ async function applyDraft() {
 /** @brief Persist applied RAM settings while preserving unsent browser drafts. */
 async function saveConfig() {
   if (!canSave.value) return false;
+  const before = configInfo.value;
   saveInProgress.value = true;
   try {
     const packet = await command(COMMAND.SAVE_CONFIG);
     lastStatus.value = parseStatus(packet.payload);
     const infoPacket = await command(COMMAND.GET_CONFIG_INFO);
-    configInfo.value = parseConfigInfo(infoPacket.payload);
+    const after = parseConfigInfo(infoPacket.payload);
+    configInfo.value = after;
+    const ack = lastStatus.value;
+    if (ack.save_status || after.save_status || ack.dirty || after.dirty
+        || after.save_requested || after.save_active) throw new Error("Controller still reports an incomplete save.");
+    if (before.boot_backend_supported) {
+      const nextSequence = (before.sequence + 1) >>> 0;
+      const nextSlot = before.active_slot === 1 ? 2 : 1;
+      log(`Save readback: USB=${usbBackend.value}, boot=${before.boot_backend}->${after.boot_backend}, slot=${before.active_slot}->${after.active_slot}, sequence=${before.sequence}->${after.sequence}.`);
+      if (!after.boot_backend_supported || after.boot_backend !== before.boot_backend
+          || ack.sequence !== nextSequence || after.sequence !== nextSequence
+          || ack.active_slot !== nextSlot || after.active_slot !== nextSlot) {
+        throw new Error("Save could not be verified. Check startup mode and flash sequence in Diagnostics.");
+      }
+    }
     captureSavedBaselines(true);
-    notify("Configuration saved and verified.");
+    notify(before.boot_backend_supported
+      ? (after.boot_backend ? "Saved. Startup mode: Xbox." : "Saved. Startup mode: PS4.")
+      : "Configuration saved and verified.");
     return true;
   } catch (error) {
     log(error.message);

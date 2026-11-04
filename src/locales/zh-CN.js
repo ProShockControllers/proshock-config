@@ -1,6 +1,14 @@
 import { registerLocale } from "../i18n.js";
 
 registerLocale("zh-CN", "中文", {
+  "Startup mode": "开机模式",
+  "Use current mode at startup": "将当前模式设为开机模式",
+  "Controller did not apply the startup mode.": "手柄未应用开机模式，请检查设备连接。",
+  "Startup mode applied. Click Save.": "开机模式已应用到手柄，请点击保存。",
+  "Controller still reports an incomplete save.": "手柄报告配置尚未保存完成。",
+  "Save could not be verified. Check startup mode and flash sequence in Diagnostics.": "保存校验未通过。请核对开机模式，并在诊断页查看闪存序号。",
+  "Saved. Startup mode: Xbox.": "保存成功，开机模式为 Xbox。",
+  "Saved. Startup mode: PS4.": "保存成功，开机模式为 PS4。",
   "Controller mode": "手柄模式",
   "Switching mode reconnects USB. Reconnect in Portal afterward. Power cycling returns to DS4.": "切换模式会重新枚举 USB，随后请在 Portal 中重新连接。断电后恢复 DS4。",
   "Update firmware to enable mode switching.": "请更新固件以启用模式切换。",

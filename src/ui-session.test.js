@@ -807,12 +807,41 @@ test('persistent USB selection requests RAM preference and reconnect exposes exp
   assert.equal(run('canSave.value'),true);
   assert.equal(run('hasDraft.value'),false);
   run(`let saveCalls=0; command=async(id)=>{
-    if(id===COMMAND.SAVE_CONFIG) {saveCalls++; return {payload:new Uint8Array(16)}}
-    const savedInfo=new Uint8Array(info); savedInfo[7]=0; return {payload:savedInfo};
+    if(id===COMMAND.SAVE_CONFIG) {
+      saveCalls++; const ack=new Uint8Array(16); ack[7]=1; ack[12]=1; return {payload:ack};
+    }
+    const savedInfo=new Uint8Array(info); savedInfo[7]=0; savedInfo[14]=1; savedInfo[16]=1; return {payload:savedInfo};
   }; pollAnalogSnapshot=async()=>{};`);
   assert.equal(await run('saveConfig()'),true);
   assert.equal(run('saveCalls'),1);
   assert.equal(run('configInfo.value.boot_backend'),1);
   assert.equal(run('savedGlobalBaseline.value.feature_flags'),0x10);
   assert.equal(run('canSave.value'),false);
+});
+
+test('a temporary Xbox session can apply its own boot mode without detaching or saving', async () => {
+  const run = harness();
+  run(`const info=new Uint8Array(56); info[55]=7; configInfo.value=parseConfigInfo(info);
+    connected.value=true; usbBackend.value=1; bootProfile.value=0;
+    let requests=[]; client.sendCommand=async(id,p)=>{
+      requests.push([id,...p]); return {status:0,payload:new Uint8Array([1,1])};
+    };
+    command=async(id)=>{requests.push([id]); info[7]=1;info[24]=16;return {payload:info}};`);
+  await run('applyCurrentBootMode()');
+  assert.equal(run('connected.value && client.connected'),true);
+  assert.equal(run('JSON.stringify(requests)'),JSON.stringify([[0x21,1,1],[6]]));
+  assert.equal(run('configInfo.value.boot_backend'),1);
+  assert.equal(run('canSave.value'),true);
+});
+
+test('an OK Save reply cannot verify a wrong boot mode, stale flash generation, or dirty readback', async () => {
+  for (const mutation of ['info[24]=0', 'info[16]=7', 'info[14]=1', 'ack[12]=7', 'info[7]=1']) {
+    const run = harness();
+    run(`const info=new Uint8Array(56); info[7]=1; info[55]=7; info[24]=16; info[16]=7; info[14]=1;
+      configInfo.value=parseConfigInfo(info); connected.value=true; usbBackend.value=1; bootProfile.value=0;
+      const ack=new Uint8Array(16); ack[7]=2; ack[12]=8; info[7]=0; info[16]=8; info[14]=2;
+      ${mutation}; command=async(id)=>({payload:id===COMMAND.SAVE_CONFIG?ack:info});`);
+    assert.equal(await run('saveConfig()'),false,mutation);
+    assert.doesNotMatch(run('toast.value'),/^Saved|saved and verified/);
+  }
 });
