@@ -1,42 +1,46 @@
 <template>
   <section class="oled-media">
-    <label class="oled-file"><span>{{ kind === 1 ? 'Video · up to 3 seconds / 15 fps' : 'Custom image' }}</span><input type="file" :accept="kind === 1 ? 'video/*' : 'image/*'" :disabled="disabled" @change="selectFile"></label>
-    <p class="oled-hint">Only the blue 128 × 48 area is used. The yellow area is controlled separately.</p>
-    <template v-if="source">
-      <fieldset v-if="kind === 2" class="oled-controls" :disabled="disabled">
-        <legend>Image crop</legend>
-        <label class="oled-toggle"><input v-model="cropping" type="checkbox">Crop image</label>
-        <template v-if="cropping">
-          <label><span>Crop aspect ratio</span><select v-model="aspect"><option value="blue">Blue area · 8:3</option><option value="original">Original image</option><option value="square">Square · 1:1</option><option value="wide">Wide · 16:9</option></select></label>
-          <div class="oled-crop-stage"><canvas ref="cropCanvas" aria-label="Image crop preview" :aria-disabled="disabled" @pointerdown="startDrag" @pointermove="moveDrag" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="drag = null"></canvas></div>
-          <p class="oled-hint">Drag the crop frame to reposition, or use the position controls.</p>
-          <label><span>Crop zoom</span><input v-model.number="zoom" type="range" min="1" max="4" step="0.05"><output>{{ zoom.toFixed(2) }}×</output></label>
-          <label><span>Horizontal position</span><input v-model.number="positionX" type="range" min="0" max="1" step="0.01" :disabled="disabled || crop.width >= source.width"><output>{{ Math.round(positionX * 100) }}%</output></label>
-          <label><span>Vertical position</span><input v-model.number="positionY" type="range" min="0" max="1" step="0.01" :disabled="disabled || crop.height >= source.height"><output>{{ Math.round(positionY * 100) }}%</output></label>
-          <button type="button" @click="resetCrop">Reset crop</button>
-        </template>
-      </fieldset>
-      <fieldset class="oled-controls" :disabled="disabled">
-        <legend>Monochrome adjustments</legend>
-        <label><span>Sharpening</span><input v-model.number="sharpness" type="range" min="0" max="2" step="0.05"><output>{{ Math.round(sharpness * 100) }}%</output></label>
-        <label><span>Threshold / tolerance</span><input v-model.number="threshold" type="range" min="0" max="255" step="1"><output>{{ threshold }}</output></label>
-        <p class="oled-hint">Lower threshold lights more pixels; higher threshold keeps only brighter details. Sharpening emphasizes edges.</p>
-        <button type="button" @click="resetAdjustments">Reset adjustments</button>
-      </fieldset>
-    </template>
-    <div class="oled-panel"><div class="oled-yellow" aria-hidden="true"></div><canvas ref="canvas" width="128" height="48" aria-label="Monochrome OLED media preview"></canvas></div>
-    <p v-if="converting" role="status">Converting media…</p>
-    <p v-else-if="asset" class="oled-hint">{{ asset.frames }} {{ asset.frames === 1 ? 'frame' : 'frames' }} · {{ (asset.bytes.length / 1024).toFixed(2) }} KiB</p>
-    <p v-if="filename" class="oled-hint oled-filename" data-i18n-ignore>{{ filename }}</p>
-    <p v-if="error" role="alert">{{ error }}</p>
-    <button type="button" :disabled="disabled || converting || !asset" @click="submit">Upload to controller</button>
-    <template v-if="upload && requested">
-      <progress :value="upload.completed" :max="upload.total || 1" aria-label="OLED upload progress"></progress>
-      <p role="status">{{ phaseLabels[upload.phase] || upload.phase }}</p>
-      <p v-if="upload.message" role="alert">{{ upload.message }}</p>
-      <button v-if="!['complete', 'error'].includes(upload.phase)" type="button" @click="$emit('cancel')">Cancel upload</button>
-    </template>
-    <p class="oled-hint">Uploading stores this media on the controller. Reporting pauses during flash writes.</p>
+    <div class="oled-preview-column">
+      <div class="oled-panel"><div class="oled-yellow" aria-hidden="true"></div><canvas ref="canvas" width="128" height="48" aria-label="Monochrome OLED media preview"></canvas></div>
+      <p v-if="converting" role="status">Converting media…</p>
+      <p v-else-if="asset" class="oled-hint">{{ asset.frames }} {{ asset.frames === 1 ? 'frame' : 'frames' }} · {{ (asset.bytes.length / 1024).toFixed(2) }} KiB</p>
+      <p v-if="filename" class="oled-hint oled-filename" data-i18n-ignore>{{ filename }}</p>
+    </div>
+    <div class="oled-settings-column">
+      <label class="oled-file"><span>{{ kind === 1 ? 'Video · up to 3 seconds / 15 fps' : 'Custom image' }}</span><input type="file" :accept="kind === 1 ? 'video/*' : 'image/*'" :disabled="disabled" @change="selectFile"></label>
+      <p class="oled-hint">Only the blue 128 × 48 area is used. The yellow area is controlled separately.</p>
+      <template v-if="source">
+        <fieldset v-if="kind === 2" class="oled-controls" :disabled="disabled">
+          <legend>Image crop</legend>
+          <label class="oled-toggle"><input v-model="cropping" type="checkbox">Crop image</label>
+          <template v-if="cropping">
+            <label><span>Crop aspect ratio</span><select v-model="aspect"><option value="blue">Blue area · 8:3</option><option value="original">Original image</option><option value="square">Square · 1:1</option><option value="wide">Wide · 16:9</option></select></label>
+            <div class="oled-crop-stage"><canvas ref="cropCanvas" aria-label="Image crop preview" :aria-disabled="disabled" @pointerdown="startDrag" @pointermove="moveDrag" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="drag = null"></canvas></div>
+            <p class="oled-hint">Drag the crop frame to reposition, or use the position controls.</p>
+            <label><span>Crop zoom</span><input v-model.number="zoom" type="range" min="1" max="4" step="0.05"><output>{{ zoom.toFixed(2) }}×</output></label>
+            <label><span>Horizontal position</span><input v-model.number="positionX" type="range" min="0" max="1" step="0.01" :disabled="disabled || crop.width >= source.width"><output>{{ Math.round(positionX * 100) }}%</output></label>
+            <label><span>Vertical position</span><input v-model.number="positionY" type="range" min="0" max="1" step="0.01" :disabled="disabled || crop.height >= source.height"><output>{{ Math.round(positionY * 100) }}%</output></label>
+            <button type="button" @click="resetCrop">Reset crop</button>
+          </template>
+        </fieldset>
+        <fieldset class="oled-controls" :disabled="disabled">
+          <legend>Monochrome adjustments</legend>
+          <label><span>Sharpening</span><input v-model.number="sharpness" type="range" min="0" max="2" step="0.05"><output>{{ Math.round(sharpness * 100) }}%</output></label>
+          <label><span>Threshold / tolerance</span><input v-model.number="threshold" type="range" min="0" max="255" step="1"><output>{{ threshold }}</output></label>
+          <p class="oled-hint">Lower threshold lights more pixels; higher threshold keeps only brighter details. Sharpening emphasizes edges.</p>
+          <button type="button" @click="resetAdjustments">Reset adjustments</button>
+        </fieldset>
+      </template>
+      <p v-if="error" role="alert">{{ error }}</p>
+      <button type="button" :disabled="disabled || converting || !asset" @click="submit">Upload to controller</button>
+      <template v-if="upload && requested">
+        <progress :value="upload.completed" :max="upload.total || 1" aria-label="OLED upload progress"></progress>
+        <p role="status">{{ phaseLabels[upload.phase] || upload.phase }}</p>
+        <p v-if="upload.message" role="alert">{{ upload.message }}</p>
+        <button v-if="!['complete', 'error'].includes(upload.phase)" type="button" @click="$emit('cancel')">Cancel upload</button>
+      </template>
+      <p class="oled-hint">Uploading stores this media on the controller. Reporting pauses during flash writes.</p>
+    </div>
   </section>
 </template>
 
@@ -169,7 +173,13 @@ onBeforeUnmount(reset);
 </script>
 
 <style scoped>
-.oled-media { display: grid; gap: 10px; margin-top: 16px; min-width: 0; }
+.oled-media { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 16px; min-width: 0; }
+.oled-preview-column, .oled-settings-column { min-width: 0; display: grid; align-content: start; gap: 10px; }
+@container accessory-content (min-width: 540px) {
+  .oled-media { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 20px; }
+  .oled-preview-column { grid-column: 1; grid-row: 1; position: sticky; top: 0; align-self: start; }
+  .oled-settings-column { grid-column: 2; grid-row: 1; }
+}
 .oled-file { display: grid; gap: 8px; font-size: 11px; }
 .oled-file input { width: 100%; font-size: 11px; }
 .oled-panel { padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #03080b; }

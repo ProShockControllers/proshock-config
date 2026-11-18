@@ -239,7 +239,7 @@ registerLocale("zh-CN", "中文", {
   "Explore the board and configure each connected accessory.": "查看主板接口并设置已连接的附件。",
   "3D BOARD VIEW": "3D 主板视图",
   "Board connections": "板载接口",
-  "6-pin expansion": "6 针扩展接口",
+  "Screen and Touchpad": "屏幕和触摸板",
   "16-pin ribbon": "16 针排线",
   "Bluetooth module": "蓝牙模块",
   "Expansion buttons": "扩展按键接口",
