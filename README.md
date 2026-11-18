@@ -309,7 +309,7 @@ The package filename uses 0.7.0b; IAP's numeric manifest displays 0.7.0.
 OLED media conversion now offers a local image crop editor. The initial crop is
 centered at **8:3 (128:48)**, with drag/position controls, 1–4× crop zoom and
 original/1:1/16:9 alternatives. Turning crop off fits the complete image with
-black bars. Videos continue to fit their complete frames and retain the 3-second,
+black bars. Videos fit their complete frames by default. Enable **Crop video** to position one crop on the first frame and apply it to every animation frame. Videos retain the 3-second,
 15-fps/45-frame limit.
 
 Both media types offer target-resolution unsharp masking (0–200%, neutral 0%)

@@ -19,12 +19,12 @@
       <label v-if="!walle" class="oled-file"><span>{{ kind === 1 ? 'Video · up to 3 seconds / 15 fps' : 'Custom image' }}</span><input type="file" :accept="kind === 1 ? 'video/*' : 'image/*'" :disabled="disabled" @change="selectFile"></label>
       <p class="oled-hint">Only the blue 128 × 48 area is used. The yellow area is controlled separately.</p>
       <template v-if="source">
-        <fieldset v-if="kind === 2" class="oled-controls" :disabled="disabled">
-          <legend>Image crop</legend>
-          <label class="oled-toggle"><input v-model="cropping" type="checkbox">Crop image</label>
+        <fieldset class="oled-controls" :disabled="disabled">
+          <legend>{{ kind === 1 ? 'Video crop' : 'Image crop' }}</legend>
+          <label class="oled-toggle"><input v-model="cropping" type="checkbox">{{ kind === 1 ? 'Crop video' : 'Crop image' }}</label>
           <template v-if="cropping">
-            <label><span>Crop aspect ratio</span><select v-model="aspect"><option v-if="walle" value="wordmark">Wallé Customs</option><option value="blue">Blue area · 8:3</option><option value="original">Original image</option><option value="square">Square · 1:1</option><option value="wide">Wide · 16:9</option></select></label>
-            <div class="oled-crop-stage"><canvas ref="cropCanvas" aria-label="Image crop preview" :aria-disabled="disabled" @pointerdown="startDrag" @pointermove="moveDrag" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="drag = null"></canvas></div>
+            <label><span>Crop aspect ratio</span><select v-model="aspect"><option v-if="walle" value="wordmark">Wallé Customs</option><option value="blue">Blue area · 8:3</option><option value="original">{{ kind === 1 ? 'Original video' : 'Original image' }}</option><option value="square">Square · 1:1</option><option value="wide">Wide · 16:9</option></select></label>
+            <div class="oled-crop-stage"><canvas ref="cropCanvas" :aria-label="kind === 1 ? 'Video crop preview' : 'Image crop preview'" :aria-disabled="disabled" @pointerdown="startDrag" @pointermove="moveDrag" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="drag = null"></canvas></div>
             <p class="oled-hint">Drag the crop frame to reposition, or use the position controls.</p>
             <label><span>Crop zoom</span><input v-model.number="zoom" type="range" min="1" max="4" step="0.05"><output>{{ zoom.toFixed(2) }}×</output></label>
             <label><span>Horizontal position</span><input v-model.number="positionX" type="range" min="0" max="1" step="0.01" :disabled="disabled || crop.width >= source.width"><output>{{ Math.round(positionX * 100) }}%</output></label>
@@ -60,7 +60,7 @@ const converting = ref(false), error = ref(''), filename = ref(''), requested = 
 const cropping = ref(true), aspect = ref('blue'), zoom = ref(1), positionX = ref(0.5), positionY = ref(0.5);
 const threshold = ref(128), sharpness = ref(0);
 const crop = computed(() => {
-  if (!source.value || props.kind !== 2 || !cropping.value) return null;
+  if (!source.value || !cropping.value) return null;
   const ratios = { wordmark: 1354 / 576, blue: 8 / 3, original: source.value.width / source.value.height, square: 1, wide: 16 / 9 };
   return oledImageCrop(source.value.width, source.value.height, { aspect: ratios[aspect.value], zoom: zoom.value, x: positionX.value, y: positionY.value });
 });
@@ -107,7 +107,7 @@ function reset() {
   clearInterval(timer); clearTimeout(adjustmentTimer); source.value?.close(); source.value = null;
   asset.value = null; frame = 0; drag = null;
   converting.value = false; error.value = ''; filename.value = ''; requested.value = false;
-  cropping.value = true; resetCrop(); resetAdjustments(); drawFrame();
+  cropping.value = props.kind === 2; resetCrop(); resetAdjustments(); drawFrame();
 }
 
 /** @brief Debounce edits and block upload until preview and packed bytes are regenerated together. */

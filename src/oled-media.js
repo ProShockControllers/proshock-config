@@ -93,7 +93,11 @@ export async function loadOledMedia(file, kind, { signal } = {}) {
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) throw new Error('Canvas is unavailable.');
   let video, bitmap, url;
-  let frames = [];
+  const frames = [];
+  const releaseFrames = () => {
+    for (const frame of frames) frame.bitmap.close();
+    frames.length = 0;
+  };
   let width, height, closed = false;
   const releaseBitmap = () => {
     if (bitmap?.close) bitmap.close();
@@ -126,28 +130,47 @@ export async function loadOledMedia(file, kind, { signal } = {}) {
       video.muted = true; video.preload = 'auto'; video.playsInline = true;
       await mediaEvent(video, 'loadeddata', () => { video.src = url; video.load(); }, signal);
       width = video.videoWidth; height = video.videoHeight;
+      // Keep uncropped sources for reframing, capped at 512 px per side.
+      const scale = Math.min(1, 512 / Math.max(width, height));
+      const resizeWidth = Math.max(1, Math.round(width * scale));
+      const resizeHeight = Math.max(1, Math.round(height * scale));
       for (const time of oledVideoTimes(video.duration)) {
         signal?.throwIfAborted();
         if (video.currentTime !== time) await mediaEvent(video, 'seeked', () => { video.currentTime = time; }, signal);
-        frames.push(capture(video, width, height));
+        const fitted = capture(video, width, height);
+        const sample = await createImageBitmap(video, { resizeWidth, resizeHeight, resizeQuality: 'high' });
+        frames.push({ bitmap: sample, fitted });
       }
     }
     signal?.throwIfAborted();
     if (!width || !height) throw new Error('Media has no image dimensions.');
     return {
-      kind, width, height, bitmap,
+      kind, width, height, bitmap: bitmap || frames[0].bitmap,
       /** @brief Reprocess cached pixels; the returned bytes drive both preview and upload. */
       render({ threshold = 128, sharpness = 0, invert = false, dither = false, crop = null } = {}) {
         if (closed) throw new Error('Media has been released.');
-        const rgba = kind === 2 ? [capture(bitmap, width, height, crop)] : frames;
-        const bytes = new Uint8Array(rgba.length * OLED_FRAME_BYTES);
-        rgba.forEach((frame, index) => bytes.set(packOledFrame(frame, threshold, sharpness, { invert, dither }), index * OLED_FRAME_BYTES));
-        return { kind, frames: rgba.length, fps: kind === 1 ? OLED_FPS : 0, bytes, crc: oledCrc32(bytes) };
+        const count = kind === 2 ? 1 : frames.length;
+        const bytes = new Uint8Array(count * OLED_FRAME_BYTES);
+        let sampleCrop;
+        if (kind === 1 && crop) {
+          const sx = frames[0].bitmap.width / width, sy = frames[0].bitmap.height / height;
+          sampleCrop = { x: crop.x * sx, y: crop.y * sy, width: crop.width * sx, height: crop.height * sy };
+        }
+        for (let i = 0; i < count; i++) {
+          let rgba;
+          if (kind === 2) rgba = capture(bitmap, width, height, crop);
+          else if (sampleCrop) {
+            const sample = frames[i].bitmap;
+            rgba = capture(sample, sample.width, sample.height, sampleCrop);
+          } else rgba = frames[i].fitted;
+          bytes.set(packOledFrame(rgba, threshold, sharpness, { invert, dither }), i * OLED_FRAME_BYTES);
+        }
+        return { kind, frames: count, fps: kind === 1 ? OLED_FPS : 0, bytes, crc: oledCrc32(bytes) };
       },
       /** @brief Release retained decoder pixels after replacement or unmount. */
-      close() { closed = true; releaseBitmap(); frames = []; },
+      close() { closed = true; releaseBitmap(); releaseFrames(); },
     };
-  } catch (error) { releaseBitmap(); throw error; }
+  } catch (error) { releaseBitmap(); releaseFrames(); throw error; }
   finally {
     if (video) { video.pause(); video.removeAttribute('src'); video.load(); }
     if (url) URL.revokeObjectURL(url);
