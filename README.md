@@ -301,3 +301,85 @@ protocol/UI tests; controller hardware validation remains separate.
 前两项完成后重启 USB 连接。手动重新选择手柄后，支持开机模式配置的固件会询问
 是否把当前模式用于下次开机。暂不保存仅使用这次的模式。连接前已存在的 RAM
 改动无法通过现有协议读取其闪存原值，此时页面会说明为何无法丢弃。
+
+### OLED development firmware
+
+The extended OLED implementation is on `feat/oled`. Its Portal settings use
+the existing global Apply → Save flow. Capability byte 55 must advertise both
+`0x10` (OLED) and `0x20` (multiple modes) before the new controls are exposed.
+The matching firmware implements these modes and the `0x1A` media upload protocol;
+older controllers retain their original animation-only controls.
+
+The shared contract is:
+
+- Feature bit 6 retains OLED enable; clearing it selects Off.
+- Feature bits 8–9 select default logo (0), user animation (1), user image (2),
+  or devil eyes (3 on firmware advertising capability bit 6). Disabling preserves the last content choice.
+- Feature bits 10–11 select yellow status (0), decoration (1), or hidden (2);
+  value 3 is reserved. In current devil-eyes firmware, decoration means yellow
+  eyebrows. Status shows sampling rate, active Profile and ADC depth.
+- Feature bit 12 (`0x1000`) stores Eye behavior: zero = right stick + L1/R1;
+  set = automatic. It joins global Apply/Save/rollback without changing schema
+  or profile sizes. Capability byte 55 bit 7 gates this new control.
+- Media covers only the lower 128 × 48 blue pixels: six page-major blocks of
+  128 bytes, with the low bit at the top of each eight-pixel page. Yellow pixels
+  are never part of a media payload.
+- Animation is at most 3 seconds at 15 fps (45 frames, 34,560 bytes). A still
+  image is 768 bytes. Browser conversion preserves aspect ratio with black bars,
+  uses a monochrome threshold, and checks the asset with CRC32/ISO-HDLC.
+- `oled-media.js` and `OledMediaPreview.vue` provide conversion and a yellow/blue
+  pixel preview in Accessory Center. `services/oled-uploader.js` sends 44-byte
+  chunks through the shared command scheduler, polls erase/write/verify progress,
+  supports cancellation, and checks committed metadata. Upload stores media;
+  Apply/Save selects its mode. Flash maintenance temporarily pauses gamepad and
+  keyboard reports. Keep the controller connected until verification completes.
+- Animation and still image each have independent A/B slots in extra flash;
+  interrupted replacement retains the previous committed media. USB reset or
+  ten seconds without transfer progress releases firmware maintenance. If the
+  final commit already completed, cancellation does not revert it.
+- Devil eyes now have rounded outer corners, a solid blue body and small black
+  pupils. In follow mode, both pupils share RX/RY with the same screen-space
+  sign; LX/LY is ignored. L1/R1 trigger single left/right blinks, with no repeat
+  while held. In automatic mode, a 12-second pose/blink sequence ignores all
+  controller input. Travel remains ±8/±4 pixels, clipped to each aperture.
+- Choosing devil eyes initially selects yellow eyebrows; status or hidden can
+  still be selected. Eyebrows stay lit rather than flashing. Capability bit 6
+  retains the “Devil eyes” label, and bit 7 identifies this current revision.
+  Older eyes firmware keeps its independent-stick description; older ripple
+  firmware keeps the “Button ripples” label. Unadvertised flag bits are retained.
+- Uploading media leaves profiles and calibration unchanged.
+
+On the original OLED firmware, Accessory Center → 6-pin → OLED enables the
+SSD1315 ProShock animation and the content selector has only **ProShock animation**. Apply changes
+RAM and Save persists the enable setting. Firmware capability byte 55 bit 4
+must be present; older firmware keeps its settings unchanged and the control
+is disabled. Enable is global feature bit 6 (`0x40`); no new persisted payload
+size or schema is required. This dev implementation uses four-wire SPI on
+PB13 (SCLK), PB14 (D/C), PB15 (SDIN), with CS grounded, not the Arduino demo's I²C transport.
+
+Firmware **0.7.0b / build 2026102403** adds an OLED contrast slider (0–255,
+default 255) in Accessory Center. Zero is minimum contrast, not display off.
+Apply previews changes; Save persists them through normal configuration storage.
+The control is hidden on older firmware. Reserved global feature bits 16–23
+hold contrast, bit 24 marks an explicit value; unrelated and unknown flags are
+preserved. Unchanged legacy defaults do not mark the Portal draft dirty.
+The previous test-only automatic-eyes boot override is removed: saved OLED mode,
+eye behavior and contrast are used at boot; factory defaults leave OLED off.
+Firmware performs bounded transfer-fault recovery and periodic settings refresh;
+this does not guarantee recovery from hardware power faults or SPI bit slip.
+The package filename uses 0.7.0b; IAP's numeric manifest displays 0.7.0.
+
+
+OLED media conversion now offers a local image crop editor. The initial crop is
+centered at **8:3 (128:48)**, with drag/position controls, 1–4× crop zoom and
+original/1:1/16:9 alternatives. Turning crop off fits the complete image with
+black bars. Videos fit their complete frames by default. Enable **Crop video** to position one crop on the first frame and apply it to every animation frame. Videos retain the 3-second,
+15-fps/45-frame limit.
+
+Both media types offer target-resolution unsharp masking (0–200%, neutral 0%)
+and monochrome threshold/tolerance (0–255, default 128). Lower thresholds light
+more nonblack pixels; higher values retain brighter details. Processing stays
+local to the browser. Video is decoded once into at most 45 small RGBA frames;
+slider changes reuse the cache. Preview and upload use the exact same packed
+bytes and CRC. Edits block upload until regeneration finishes; file/type changes
+cancel obsolete decoding and release retained pixels. No asset protocol change.

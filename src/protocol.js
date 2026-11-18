@@ -92,6 +92,40 @@ export const FEATURE_ADC_DEPTH_MASK = 0x06;
 export const FEATURE_ADC_EXTERNAL = 0x08;
 export const FEATURE_BOOT_XINPUT = 0x10;
 export const CAPABILITY_BOOT_BACKEND = 0x04;
+export const FEATURE_OLED = 0x40;
+export const CAPABILITY_OLED = 0x10;
+export const CAPABILITY_OLED_MODES = 0x20;
+export const CAPABILITY_OLED_EYES = 0x40;
+export const CAPABILITY_OLED_EYE_BEHAVIOR = 0x80;
+export const FEATURE_OLED_AUTOMATIC = 0x1000;
+/** @brief Toggle automatic eyes while retaining every other persisted setting. */
+export function oledEyeBehaviorFlags(flags, automatic) {
+  if (typeof automatic !== 'boolean') throw new Error('Invalid eye behavior.');
+  return ((Number(flags) & ~FEATURE_OLED_AUTOMATIC) | (automatic ? FEATURE_OLED_AUTOMATIC : 0)) >>> 0;
+}
+export const OLED_CONTRAST_MIN_BUILD = 2026102403;
+export const OLED_CONTRAST_DEFAULT = 255;
+export const FEATURE_OLED_CONTRAST_MASK = 0x00ff0000;
+export const FEATURE_OLED_CONTRAST_SET = 0x01000000;
+/** @brief Decode legacy unset contrast as full brightness, including explicit zero. */
+export function oledContrastFromFlags(flags) {
+  return flags & FEATURE_OLED_CONTRAST_SET ? (flags >>> 16) & 255 : OLED_CONTRAST_DEFAULT;
+}
+/** @brief Preserve unknown bits and avoid dirtying an unchanged legacy configuration. */
+export function oledContrastFlags(flags, contrast) {
+  if (!Number.isInteger(contrast) || contrast < 0 || contrast > 255) throw new Error('Invalid OLED contrast.');
+  if (contrast === oledContrastFromFlags(flags)) return flags >>> 0;
+  return ((flags & ~FEATURE_OLED_CONTRAST_MASK) | FEATURE_OLED_CONTRAST_SET | (contrast << 16)) >>> 0;
+}
+export const FEATURE_OLED_CONTENT_MASK = 0x300;
+export const FEATURE_OLED_YELLOW_MASK = 0xc00;
+/** @brief Encode OLED settings while retaining every unrelated or future flag. */
+export function oledSettingsFlags(flags, { enabled, content, yellow }) {
+  if (!Number.isInteger(content) || content < 0 || content > 3
+    || !Number.isInteger(yellow) || yellow < 0 || yellow > 2) throw new Error('Invalid OLED settings.');
+  return ((Number(flags) & ~(FEATURE_OLED | FEATURE_OLED_CONTENT_MASK | FEATURE_OLED_YELLOW_MASK))
+    | (enabled ? FEATURE_OLED : 0) | (content << 8) | (yellow << 10)) >>> 0;
+}
 export const CAPABILITY_ADC_DEPTH = 0x02;
 export const ADC_DEPTH_CODES = Object.freeze([12, 8, 10, 14]);
 export const ADC_DEPTH_OPTIONS = Object.freeze([8, 10, 12, 14, 16, 18]);
@@ -519,6 +553,15 @@ export function parseConfigInfo(payload) {
     boot_backend: (view.getUint32(24, true) & FEATURE_BOOT_XINPUT) ? 1 : 0,
     boot_backend_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & CAPABILITY_BOOT_BACKEND) !== 0,
     ribbon_mode: (view.getUint32(24, true) & FEATURE_RIBBON_HML) ? 1 : 0,
+    oled_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & CAPABILITY_OLED) !== 0,
+    oled_enabled: (view.getUint32(24, true) & FEATURE_OLED) !== 0,
+    oled_modes_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & (CAPABILITY_OLED | CAPABILITY_OLED_MODES)) === (CAPABILITY_OLED | CAPABILITY_OLED_MODES),
+    oled_eyes_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & (CAPABILITY_OLED | CAPABILITY_OLED_MODES | CAPABILITY_OLED_EYES)) === (CAPABILITY_OLED | CAPABILITY_OLED_MODES | CAPABILITY_OLED_EYES),
+    oled_eye_behavior_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & 0xf0) === 0xf0,
+    oled_automatic: (view.getUint32(24, true) & FEATURE_OLED_AUTOMATIC) !== 0,
+    oled_contrast: oledContrastFromFlags(view.getUint32(24, true)),
+    oled_content: (view.getUint32(24, true) >>> 8) & 3,
+    oled_yellow: (view.getUint32(24, true) >>> 10) & 3,
     ribbon_mode_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & CAPABILITY_RIBBON_MODE) !== 0,
     adc_bits: ADC_DEPTH_CODES[(view.getUint32(24, true) >>> 1) & 3],
     adc_source: (view.getUint32(24, true) & FEATURE_ADC_EXTERNAL) ? 'external' : 'internal',
