@@ -1,7 +1,7 @@
 <template>
   <section class="oled-media">
     <div class="oled-preview-column">
-      <div class="oled-panel"><div class="oled-yellow" aria-hidden="true"></div><canvas ref="canvas" width="128" height="48" aria-label="Monochrome OLED media preview"></canvas></div>
+      <div class="oled-panel"><slot name="yellow"></slot><canvas ref="canvas" width="128" height="48" aria-label="Monochrome OLED media preview"></canvas></div>
       <p v-if="converting" role="status">Converting media…</p>
       <p v-else-if="asset" class="oled-hint">{{ asset.frames }} {{ asset.frames === 1 ? 'frame' : 'frames' }} · {{ (asset.bytes.length / 1024).toFixed(2) }} KiB</p>
       <p v-if="filename" class="oled-hint oled-filename" data-i18n-ignore>{{ filename }}</p>
@@ -206,7 +206,6 @@ onBeforeUnmount(reset);
 .oled-file { display: grid; gap: 8px; font-size: 11px; }
 .oled-file input { width: 100%; font-size: 11px; }
 .oled-panel { padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #03080b; }
-.oled-yellow { width: 100%; aspect-ratio: 8; background: #181300; border-bottom: 1px solid #493b00; }
 .oled-panel canvas { display: block; width: 100%; height: auto; aspect-ratio: 8/3; image-rendering: pixelated; }
 .oled-controls { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
 .oled-controls legend { font-size: 11px; color: var(--muted); padding: 0 5px; }

@@ -69,7 +69,16 @@ export class WebHidClient {
       return null;
     }
 
-    const selected = devices.find(hasConfigFeatureReport);
+    const candidates = devices.filter((device) =>
+      CONFIG_FILTERS.some(({ vendorId, productId }) =>
+        device.vendorId === vendorId && device.productId === productId)
+      // The test PID is shared; don't open unrelated development devices.
+      && (device.vendorId !== 0x1209 || device.productName === "ProShock XInput")
+      && (device.vendorId === 0x054c || device.collections?.some((collection) =>
+        collection.usagePage === 0xff00 && collection.usage === 1))
+      && hasConfigFeatureReport(device));
+    if (candidates.length > 1) throw new Error("Select exactly one ProShock configuration interface.");
+    const selected = candidates[0];
     if (!selected) {
       throw new Error("The selected controller does not expose configuration Feature Report 0xF0.");
     }

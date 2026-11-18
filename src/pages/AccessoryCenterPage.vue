@@ -38,7 +38,10 @@
                   <label class="accessory-setting"><span>OLED contrast</span><input aria-label="OLED contrast" type="range" min="0" max="255" step="1" :value="oledContrast" :disabled="!connected || disabled || !oledEnabled" @input="$emit('oled-contrast', Number($event.target.value))" /><output>{{ oledContrast }} / 255</output></label>
                   <p class="accessory-note">Lower contrast reduces brightness. Apply to preview; Save to keep after restart.</p>
                 </template>
-                <OledMediaPreview v-if="oledEnabled && (oledContent === 1 || oledContent === 2)" :key="walleMode ? 'walle' : oledContent" :walle="walleMode" :kind="oledContent" :disabled="!connected || disabled" :upload="oledUpload" @upload="$emit('oled-upload', $event)" @cancel="$emit('oled-cancel')" />
+                <OledMediaPreview v-if="oledEnabled && (oledContent === 1 || oledContent === 2)" :key="walleMode ? 'walle' : oledContent" :walle="walleMode" :kind="oledContent" :disabled="!connected || disabled" :upload="oledUpload" @upload="$emit('oled-upload', $event)" @cancel="$emit('oled-cancel')">
+                  <template #yellow><OledYellowPreview :mode="oledYellow" :content="oledContent" :rate="pollrate" :bits="adcBits" :profile="configInfo?.active_profile ?? 0" /></template>
+                </OledMediaPreview>
+                <div v-else-if="oledEnabled" class="strip-preview"><OledYellowPreview :mode="oledYellow" :content="oledContent" :rate="pollrate" :bits="adcBits" :profile="configInfo?.active_profile ?? 0" /></div>
                 <p class="accessory-note">Status shows sampling rate, current Profile and ADC bit depth.</p>
                 <template v-if="oledEnabled && oledContent === 3">
                   <template v-if="configInfo?.oled_eye_behavior_supported">
@@ -79,11 +82,12 @@
 
 <script setup>
 import { computed, nextTick, ref } from "vue";
+import OledYellowPreview from "../components/OledYellowPreview.vue";
 import OledMediaPreview from "../components/OledMediaPreview.vue";
 import MotionSettings from "../components/MotionSettings.vue";
 import HelpTip from "../components/HelpTip.vue";
 
-const props = defineProps({ ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledUpload: Object, oledContrastSupported: Boolean, oledContrast: { type: Number, default: 255 }, oledAutomatic: Boolean, oledEnabled: Boolean, oledContent: { type: Number, default: 0 }, oledYellow: { type: Number, default: 0 } });
+const props = defineProps({ pollrate: Number, adcBits: Number, ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledUpload: Object, oledContrastSupported: Boolean, oledContrast: { type: Number, default: 255 }, oledAutomatic: Boolean, oledEnabled: Boolean, oledContent: { type: Number, default: 0 }, oledYellow: { type: Number, default: 0 } });
 const emit = defineEmits(["oled-contrast", "oled-automatic", "oled-upload", "oled-cancel", "oled", "oled-content", "oled-yellow", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
 const active = ref(null);
 const walleMode = ref(false);
@@ -156,6 +160,7 @@ function isInverted(channel) {
 .board-pin[aria-pressed=true] { background: var(--accent); color: #101720; z-index: 1; }
 .accessory-detail { box-sizing: border-box; position: absolute; inset: 0 0 0 auto; width: 58%; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: clamp(18px, 3vw, 40px); border-left: 1px solid var(--border); background: #141e28; }
 .accessory-detail-content { container: accessory-content / inline-size; }
+.strip-preview { max-width: 384px; margin-top: 18px; }
 .accessory-detail-top button { font-size: 20px; }
 .accessory-detail-top { display: flex; justify-content: space-between; color: var(--accent); font: 10px var(--font-mono); letter-spacing: .08em; }
 .accessory-detail h2 { margin: 25px 0 10px; font-size: 24px; line-height: 1.16; letter-spacing: -.04em; }

@@ -16,6 +16,7 @@ import {
 function mockDevice(collections, opened = false) {
   return {
     collections,
+    vendorId: 0x054c, productId: 0x09cc,
     opened,
     async open() { this.opened = true; },
     async close() { this.opened = false; },
@@ -48,7 +49,8 @@ test("only a controller declaring Feature Report 0xF0 is configurable", () => {
   assert.deepEqual(CONFIG_FILTERS, [{
     vendorId: 0x054c,
     productId: 0x09cc,
-  }]);
+  }, { vendorId: 0x1209, productId: 0x0001 },
+  { vendorId: 0x045e, productId: 0x028e }]);
 });
 
 test("connect always opens the WebHID device selector", async () => {
@@ -180,4 +182,34 @@ test("stale responses are drained before the current transaction is retried", as
   assert.deepEqual(sent.map(({ packet }) => packet.transactionId), [1, 1]);
   assert.equal(response.transactionId, 1);
   assert.deepEqual(Array.from(response.payload), [0x66]);
+});
+
+
+for (const [vendorId, productId] of [[0x1209, 1], [0x045e, 0x028e]]) {
+  test(`normal chooser opens vendor F0 for ${vendorId.toString(16)}, excluding other collections`, async () => {
+    const xbox = mockDevice([{usagePage:0xff00, usage:1, featureReports:[{reportId:0xf0}]}]);
+    Object.assign(xbox, {vendorId, productId, productName: "ProShock XInput"});
+    const unrelated = {...xbox, vendorId:0x1234};
+    const wrongName = {...xbox, vendorId:0x1209, productId:1, productName:"Other test project"};
+    const gamepad = {...xbox, collections:[{usagePage:1, usage:5, featureReports:[{reportId:0xf0}]}]};
+    const old = globalThis.navigator;
+    Object.defineProperty(globalThis,"navigator",{configurable:true,value:{hid:{async requestDevice({filters}) {
+      assert.deepEqual(filters,CONFIG_FILTERS);
+      return [unrelated, wrongName, gamepad, mockDevice([]), xbox];
+    }}}});
+    try { const c=new WebHidClient(); assert.equal(await c.connect(),xbox); await c.close(); }
+    finally {Object.defineProperty(globalThis,"navigator",{configurable:true,value:old});}
+  });
+}
+
+test("chooser refuses multiple configuration interfaces without opening either", async () => {
+  const config = mockDevice([{featureReports:[{reportId:0xf0}]}]);
+  const old = globalThis.navigator;
+  Object.defineProperty(globalThis,"navigator",{configurable:true,value:{hid:{async requestDevice() {
+    return [config, {...config}];
+  }}}});
+  try {
+    await assert.rejects(new WebHidClient().connect(), /exactly one/);
+    assert.equal(config.opened, false);
+  } finally {Object.defineProperty(globalThis,"navigator",{configurable:true,value:old});}
 });

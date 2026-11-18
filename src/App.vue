@@ -92,6 +92,7 @@
     />
     <AccessoryCenterPage
       v-else-if="page === 'accessories'"
+      :pollrate="Number(pollrateHz)" :adc-bits="adcBits"
       :ribbon-mode="ribbonMode" :calibration="calibrationDraft || defaultCalibration"
       :config-info="configInfo" :connected="connected"
       :disabled="busy || saveInProgress || calibrationOwnsHeaderActions"

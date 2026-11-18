@@ -1,7 +1,10 @@
-export const CONFIG_FILTERS = [{
-  vendorId: 0x054c,
-  productId: 0x09cc,
-}];
+// 1209:0001 is a shared pid.codes identity for private tests, not production.
+// Include the previous test identity so existing diagnostic firmware can migrate.
+export const CONFIG_FILTERS = [
+  { vendorId: 0x054c, productId: 0x09cc },
+  { vendorId: 0x1209, productId: 0x0001 },
+  { vendorId: 0x045e, productId: 0x028e },
+];
 
 export const CONFIG_REPORT_ID = 0xf0;
 
