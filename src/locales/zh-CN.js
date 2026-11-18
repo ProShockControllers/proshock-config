@@ -1,6 +1,9 @@
 import { registerLocale } from "../i18n.js";
 
 registerLocale("zh-CN", "中文", {
+  "Image presets": "图片预设",
+  "Invert colors": "反色",
+  "Grayscale dithering": "灰阶抖动",
   "OLED display mode": "OLED 显示模式",
   "OLED yellow area": "OLED 黄色区域",
   "Monochrome OLED media preview": "OLED 单色素材预览",

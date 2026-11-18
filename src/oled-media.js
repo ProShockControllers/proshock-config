@@ -13,8 +13,10 @@ export function oledImageCrop(width, height, { aspect = OLED_WIDTH / OLED_HEIGHT
   return { x: (width - w) * x, y: (height - h) * y, width: w, height: h };
 }
 
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
 /** @brief Sharpen target-resolution luminance, then pack the exact monochrome preview bytes. */
-export function packOledFrame(rgba, threshold = 128, sharpness = 0) {
+export function packOledFrame(rgba, threshold = 128, sharpness = 0, { invert = false, dither = false } = {}) {
   if (rgba.length !== OLED_WIDTH * OLED_HEIGHT * 4) throw new Error('Expected a 128 × 48 image.');
   if (!Number.isFinite(threshold) || threshold < 0 || threshold > 255) throw new Error('Invalid monochrome threshold.');
   if (!Number.isFinite(sharpness) || sharpness < 0 || sharpness > 2) throw new Error('Invalid sharpening amount.');
@@ -22,7 +24,8 @@ export function packOledFrame(rgba, threshold = 128, sharpness = 0) {
   const luma = new Float32Array(OLED_WIDTH * OLED_HEIGHT);
   for (let i = 0; i < luma.length; i++) {
     const j = i * 4;
-    luma[i] = (rgba[j] * 54 + rgba[j + 1] * 183 + rgba[j + 2] * 19) * rgba[j + 3] / (256 * 255);
+    const luminance = (rgba[j] * 54 + rgba[j + 1] * 183 + rgba[j + 2] * 19) / 256;
+    luma[i] = (invert ? 255 - luminance : luminance) * rgba[j + 3] / 255;
   }
   for (let y = 0; y < OLED_HEIGHT; y++) for (let x = 0; x < OLED_WIDTH; x++) {
     const i = y * OLED_WIDTH + x;
@@ -36,7 +39,9 @@ export function packOledFrame(rgba, threshold = 128, sharpness = 0) {
       }
       value = Math.max(0, Math.min(255, value + sharpness * (value - blur / 16)));
     }
-    if (rgba[i * 4 + 3] && value > 0 && value >= threshold) packed[(y >> 3) * OLED_WIDTH + x] |= 1 << (y & 7);
+    const offset = dither ? (BAYER[(y % 4) * 4 + x % 4] - 7.5) * 16 : 0;
+    const cutoff = Math.min(255, Math.max(1, threshold + offset));
+    if (rgba[i * 4 + 3] && value > 0 && value >= (dither ? cutoff : threshold)) packed[(y >> 3) * OLED_WIDTH + x] |= 1 << (y & 7);
   }
   return packed;
 }
@@ -100,7 +105,7 @@ export async function loadOledMedia(file, kind, { signal } = {}) {
     const r = crop || { x: 0, y: 0, width: w, height: h };
     if (![r.x, r.y, r.width, r.height].every(Number.isFinite) || r.x < 0 || r.y < 0 || r.width <= 0 || r.height <= 0 || r.x + r.width > w + 0.001 || r.y + r.height > h + 0.001) throw new Error('Invalid image crop.');
     const scale = Math.min(OLED_WIDTH / r.width, OLED_HEIGHT / r.height);
-    context.fillStyle = '#000'; context.fillRect(0, 0, OLED_WIDTH, OLED_HEIGHT);
+    context.clearRect(0, 0, OLED_WIDTH, OLED_HEIGHT);
     context.imageSmoothingEnabled = true; context.imageSmoothingQuality = 'high';
     context.drawImage(source, r.x, r.y, r.width, r.height, (OLED_WIDTH - r.width * scale) / 2, (OLED_HEIGHT - r.height * scale) / 2, r.width * scale, r.height * scale);
     return context.getImageData(0, 0, OLED_WIDTH, OLED_HEIGHT).data;
@@ -132,11 +137,11 @@ export async function loadOledMedia(file, kind, { signal } = {}) {
     return {
       kind, width, height, bitmap,
       /** @brief Reprocess cached pixels; the returned bytes drive both preview and upload. */
-      render({ threshold = 128, sharpness = 0, crop = null } = {}) {
+      render({ threshold = 128, sharpness = 0, invert = false, dither = false, crop = null } = {}) {
         if (closed) throw new Error('Media has been released.');
         const rgba = kind === 2 ? [capture(bitmap, width, height, crop)] : frames;
         const bytes = new Uint8Array(rgba.length * OLED_FRAME_BYTES);
-        rgba.forEach((frame, index) => bytes.set(packOledFrame(frame, threshold, sharpness), index * OLED_FRAME_BYTES));
+        rgba.forEach((frame, index) => bytes.set(packOledFrame(frame, threshold, sharpness, { invert, dither }), index * OLED_FRAME_BYTES));
         return { kind, frames: rgba.length, fps: kind === 1 ? OLED_FPS : 0, bytes, crc: oledCrc32(bytes) };
       },
       /** @brief Release retained decoder pixels after replacement or unmount. */

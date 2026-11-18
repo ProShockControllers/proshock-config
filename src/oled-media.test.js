@@ -60,7 +60,7 @@ test('cached decoder crops with source coordinates and releases its bitmap after
   const priorDocument=globalThis.document,priorBitmap=globalThis.createImageBitmap;
   const calls=[];let closes=0,decodes=0;
   const rgba=new Uint8Array(128*48*4).fill(255);
-  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},drawImage(...args){calls.push(args)},getImageData:()=>({data:rgba})})})};
+  globalThis.document={createElement:()=>({getContext:()=>({clearRect(){},drawImage(...args){calls.push(args)},getImageData:()=>({data:rgba})})})};
   globalThis.createImageBitmap=async()=>{decodes++;return {width:800,height:600,close(){closes++}}};
   try {
     const source=await loadOledMedia({size:10},2);
@@ -75,4 +75,14 @@ test('cached decoder crops with source coordinates and releases its bitmap after
     await assert.rejects(loadOledMedia({size:10},2,{signal:abort.signal}));
     assert.equal(closes,2);
   }finally{globalThis.document=priorDocument;globalThis.createImageBitmap=priorBitmap;}
+});
+
+test('inversion leaves transparent padding off and ordered dithering reproduces mid-gray', () => {
+  const rgba = new Uint8Array(128 * 48 * 4);
+  rgba.set([0, 0, 0, 255]);
+  assert.equal(packOledFrame(rgba, 128, 0, { invert: true })[0], 1);
+  for (let i = 0; i < rgba.length; i += 4) rgba.set([128, 128, 128, 255], i);
+  const bytes = packOledFrame(rgba, 128, 0, { dither: true });
+  const lit = [...bytes].reduce((sum, byte) => sum + byte.toString(2).replaceAll('0', '').length, 0);
+  assert.equal(lit, 128 * 48 / 2);
 });

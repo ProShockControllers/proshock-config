@@ -5,32 +5,6 @@
       <p v-if="converting" role="status">Converting media…</p>
       <p v-else-if="asset" class="oled-hint">{{ asset.frames }} {{ asset.frames === 1 ? 'frame' : 'frames' }} · {{ (asset.bytes.length / 1024).toFixed(2) }} KiB</p>
       <p v-if="filename" class="oled-hint oled-filename" data-i18n-ignore>{{ filename }}</p>
-    </div>
-    <div class="oled-settings-column">
-      <label class="oled-file"><span>{{ kind === 1 ? 'Video · up to 3 seconds / 15 fps' : 'Custom image' }}</span><input type="file" :accept="kind === 1 ? 'video/*' : 'image/*'" :disabled="disabled" @change="selectFile"></label>
-      <p class="oled-hint">Only the blue 128 × 48 area is used. The yellow area is controlled separately.</p>
-      <template v-if="source">
-        <fieldset v-if="kind === 2" class="oled-controls" :disabled="disabled">
-          <legend>Image crop</legend>
-          <label class="oled-toggle"><input v-model="cropping" type="checkbox">Crop image</label>
-          <template v-if="cropping">
-            <label><span>Crop aspect ratio</span><select v-model="aspect"><option value="blue">Blue area · 8:3</option><option value="original">Original image</option><option value="square">Square · 1:1</option><option value="wide">Wide · 16:9</option></select></label>
-            <div class="oled-crop-stage"><canvas ref="cropCanvas" aria-label="Image crop preview" :aria-disabled="disabled" @pointerdown="startDrag" @pointermove="moveDrag" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="drag = null"></canvas></div>
-            <p class="oled-hint">Drag the crop frame to reposition, or use the position controls.</p>
-            <label><span>Crop zoom</span><input v-model.number="zoom" type="range" min="1" max="4" step="0.05"><output>{{ zoom.toFixed(2) }}×</output></label>
-            <label><span>Horizontal position</span><input v-model.number="positionX" type="range" min="0" max="1" step="0.01" :disabled="disabled || crop.width >= source.width"><output>{{ Math.round(positionX * 100) }}%</output></label>
-            <label><span>Vertical position</span><input v-model.number="positionY" type="range" min="0" max="1" step="0.01" :disabled="disabled || crop.height >= source.height"><output>{{ Math.round(positionY * 100) }}%</output></label>
-            <button type="button" @click="resetCrop">Reset crop</button>
-          </template>
-        </fieldset>
-        <fieldset class="oled-controls" :disabled="disabled">
-          <legend>Monochrome adjustments</legend>
-          <label><span>Sharpening</span><input v-model.number="sharpness" type="range" min="0" max="2" step="0.05"><output>{{ Math.round(sharpness * 100) }}%</output></label>
-          <label><span>Threshold / tolerance</span><input v-model.number="threshold" type="range" min="0" max="255" step="1"><output>{{ threshold }}</output></label>
-          <p class="oled-hint">Lower threshold lights more pixels; higher threshold keeps only brighter details. Sharpening emphasizes edges.</p>
-          <button type="button" @click="resetAdjustments">Reset adjustments</button>
-        </fieldset>
-      </template>
       <p v-if="error" role="alert">{{ error }}</p>
       <button type="button" :disabled="disabled || converting || !asset" @click="submit">Upload to controller</button>
       <template v-if="upload && requested">
@@ -41,15 +15,45 @@
       </template>
       <p class="oled-hint">Uploading stores this media on the controller. Reporting pauses during flash writes.</p>
     </div>
+    <div class="oled-settings-column">
+      <label v-if="!walle" class="oled-file"><span>{{ kind === 1 ? 'Video · up to 3 seconds / 15 fps' : 'Custom image' }}</span><input type="file" :accept="kind === 1 ? 'video/*' : 'image/*'" :disabled="disabled" @change="selectFile"></label>
+      <p class="oled-hint">Only the blue 128 × 48 area is used. The yellow area is controlled separately.</p>
+      <template v-if="source">
+        <fieldset v-if="kind === 2" class="oled-controls" :disabled="disabled">
+          <legend>Image crop</legend>
+          <label class="oled-toggle"><input v-model="cropping" type="checkbox">Crop image</label>
+          <template v-if="cropping">
+            <label><span>Crop aspect ratio</span><select v-model="aspect"><option v-if="walle" value="wordmark">Wallé Customs</option><option value="blue">Blue area · 8:3</option><option value="original">Original image</option><option value="square">Square · 1:1</option><option value="wide">Wide · 16:9</option></select></label>
+            <div class="oled-crop-stage"><canvas ref="cropCanvas" aria-label="Image crop preview" :aria-disabled="disabled" @pointerdown="startDrag" @pointermove="moveDrag" @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="drag = null"></canvas></div>
+            <p class="oled-hint">Drag the crop frame to reposition, or use the position controls.</p>
+            <label><span>Crop zoom</span><input v-model.number="zoom" type="range" min="1" max="4" step="0.05"><output>{{ zoom.toFixed(2) }}×</output></label>
+            <label><span>Horizontal position</span><input v-model.number="positionX" type="range" min="0" max="1" step="0.01" :disabled="disabled || crop.width >= source.width"><output>{{ Math.round(positionX * 100) }}%</output></label>
+            <label><span>Vertical position</span><input v-model.number="positionY" type="range" min="0" max="1" step="0.01" :disabled="disabled || crop.height >= source.height"><output>{{ Math.round(positionY * 100) }}%</output></label>
+            <button type="button" @click="resetCrop">Reset crop</button>
+          </template>
+        </fieldset>
+        <fieldset class="oled-controls" :disabled="disabled">
+          <legend>Monochrome adjustments</legend>
+          <label class="oled-toggle"><input v-model="invert" type="checkbox">Invert colors</label>
+          <label class="oled-toggle"><input v-model="dither" type="checkbox">Grayscale dithering</label>
+          <label><span>Sharpening</span><input v-model.number="sharpness" type="range" min="0" max="2" step="0.05"><output>{{ Math.round(sharpness * 100) }}%</output></label>
+          <label><span>Threshold / tolerance</span><input v-model.number="threshold" type="range" min="0" max="255" step="1"><output>{{ threshold }}</output></label>
+          <p class="oled-hint">Lower threshold lights more pixels; higher threshold keeps only brighter details. Sharpening emphasizes edges.</p>
+          <button type="button" @click="resetAdjustments">Reset adjustments</button>
+        </fieldset>
+      </template>
+    </div>
   </section>
 </template>
 
 <script setup>
 import { ref, shallowRef, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { loadOledMedia, oledImageCrop, OLED_FPS, OLED_FRAME_BYTES } from '../oled-media.js';
-const props = defineProps({ kind: { type: Number, required: true }, disabled: Boolean, upload: Object });
+const props = defineProps({ kind: { type: Number, required: true }, disabled: Boolean, walle: Boolean, upload: Object });
 const emit = defineEmits(['upload', 'cancel']);
 const phaseLabels = { checking: 'Checking stored media…', erasing: 'Preparing media storage…', uploading: 'Uploading media…', verifying: 'Verifying media…', complete: 'Media stored and verified.', error: 'Upload stopped.' };
+import walleOriginal from '../assets/walle-customs-original.png';
+const invert = ref(false), dither = ref(false);
 const canvas = ref(null), cropCanvas = ref(null);
 const source = shallowRef(null), asset = shallowRef(null);
 const converting = ref(false), error = ref(''), filename = ref(''), requested = ref(false);
@@ -57,7 +61,7 @@ const cropping = ref(true), aspect = ref('blue'), zoom = ref(1), positionX = ref
 const threshold = ref(128), sharpness = ref(0);
 const crop = computed(() => {
   if (!source.value || props.kind !== 2 || !cropping.value) return null;
-  const ratios = { blue: 8 / 3, original: source.value.width / source.value.height, square: 1, wide: 16 / 9 };
+  const ratios = { wordmark: 1354 / 576, blue: 8 / 3, original: source.value.width / source.value.height, square: 1, wide: 16 / 9 };
   return oledImageCrop(source.value.width, source.value.height, { aspect: ratios[aspect.value], zoom: zoom.value, x: positionX.value, y: positionY.value });
 });
 let generation = 0, timer, adjustmentTimer, abortController, drag = null;
@@ -95,7 +99,7 @@ function drawCrop() {
 /** @brief Restore the centered blue-area crop without altering tonal adjustments. */
 function resetCrop() { aspect.value = 'blue'; zoom.value = 1; positionX.value = positionY.value = 0.5; }
 /** @brief Restore neutral processing; crop position stays intact. */
-function resetAdjustments() { threshold.value = 128; sharpness.value = 0; }
+function resetAdjustments() { threshold.value = 128; sharpness.value = 0; invert.value = false; dither.value = false; }
 
 /** @brief Cancel obsolete decode work and release retained pixels on type/file changes. */
 function reset() {
@@ -115,7 +119,7 @@ function scheduleConversion() {
   adjustmentTimer = setTimeout(() => {
     if (current !== generation || !source.value) return;
     try {
-      asset.value = source.value.render({ threshold: threshold.value, sharpness: sharpness.value, crop: crop.value });
+      asset.value = source.value.render({ threshold: threshold.value, sharpness: sharpness.value, invert: invert.value, dither: dither.value, crop: crop.value });
       error.value = ''; frame = 0; drawFrame();
       if (asset.value.frames > 1) timer = setInterval(drawFrame, 1000 / OLED_FPS);
     } catch (failure) { asset.value = null; error.value = failure.message; drawFrame(); }
@@ -132,10 +136,29 @@ function submit() {
 /** @brief Decode locally once, ignoring and closing results from an obsolete selection. */
 async function selectFile(event) {
   const file = event.target.files?.[0]; event.target.value = '';
-  if (!file || props.disabled) return;
+  await loadFile(file);
+}
+
+/** @brief Load the original wordmark into the same local editor as a user image. */
+async function loadFile(file, wordmark = false) {
+  if (!wordmark && (!file || props.disabled)) return;
   reset(); const current = generation;
-  abortController = new AbortController(); converting.value = true; filename.value = file.name;
+  if (wordmark) {
+    aspect.value = 'wordmark';
+    positionY.value = 0.68;
+    invert.value = true;
+    threshold.value = 80;
+    sharpness.value = 0.35;
+  }
+  abortController = new AbortController(); converting.value = true;
   try {
+    if (wordmark) {
+      const response = await fetch(walleOriginal, { signal: abortController.signal });
+      if (!response.ok) throw new Error('Could not load the Wallé Customs image.');
+      file = new File([await response.blob()], 'Wallé Customs.png', { type: 'image/png' });
+      if (generation !== current) return;
+    }
+    filename.value = file.name;
     const decoded = await loadOledMedia(file, props.kind, { signal: abortController.signal });
     if (current !== generation) { decoded.close(); return; }
     source.value = decoded; scheduleConversion();
@@ -166,9 +189,9 @@ function endDrag(event) {
   if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   drag = null;
 }
-watch([cropping, aspect, zoom, positionX, positionY, threshold, sharpness], scheduleConversion, { flush: 'sync' });
+watch([cropping, aspect, zoom, positionX, positionY, threshold, sharpness, invert, dither], scheduleConversion, { flush: 'sync' });
 watch(() => props.kind, reset);
-onMounted(drawFrame);
+onMounted(() => { drawFrame(); if (props.walle) loadFile(null, true); });
 onBeforeUnmount(reset);
 </script>
 

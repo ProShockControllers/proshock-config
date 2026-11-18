@@ -8,12 +8,13 @@ const source=fs.readFileSync(new URL('./components/OledMediaPreview.vue',import.
 /** @brief Exercise the real component with deterministic decoders and debounce timers. */
 function harness() {
  const props=Vue.reactive({kind:2,disabled:false,upload:null}),jobs=new Map(),pending=[],events=[];let id=0,teardown;
- const context=vm.createContext({...Vue,...media,AbortController,
+ const context=vm.createContext({...Vue,...media,AbortController,File,
+  walleOriginal:'original.png',fetch:async()=>({ok:true,blob:async()=>new Blob()}),
   defineProps:()=>props,defineEmits:()=>((...args)=>events.push(args)),onMounted:()=>{},onBeforeUnmount:fn=>{teardown=fn},
   setTimeout:fn=>{jobs.set(++id,fn);return id},clearTimeout:key=>jobs.delete(key),setInterval:()=>++id,clearInterval:()=>{},
   loadOledMedia:(file,kind,opts)=>new Promise(resolve=>pending.push({resolve,file,kind,opts})),
  });
- const scope=Vue.effectScope();const api=scope.run(()=>vm.runInContext(source+'\n({selectFile,submit,reset,threshold,sharpness,crop,asset,converting,source})',context));
+ const scope=Vue.effectScope();const api=scope.run(()=>vm.runInContext(source+'\n({loadFile,selectFile,submit,reset,threshold,sharpness,crop,asset,converting,source})',context));
  return {props,api,pending,events,flush(){const list=[...jobs.values()];jobs.clear();list.forEach(fn=>fn())},close(){teardown();scope.stop()}};
 }
 /** @brief Fake an adjustable source, recording crop and processing options. */
@@ -43,5 +44,17 @@ test('replacement and mode switches release obsolete media without overwriting t
  h.pending[0].resolve(old);await a;
  assert.equal(old.closes,1);assert.equal(h.api.asset.value,asset);
  h.props.kind=1;await Vue.nextTick();assert.equal(latest.closes,1);assert.equal(h.api.asset.value,null);
+ h.close();
+});
+
+test('Wallé preset stages an inverted, cropped image without uploading', async () => {
+ const h=harness(), image=decoded();
+ const selecting=h.api.loadFile(null,true);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(h.pending[0].file.name,'Wallé Customs.png');
+ h.pending[0].resolve(image); await selecting; h.flush();
+ assert.equal(image.calls[0].invert,true);
+ assert.equal(image.calls[0].crop.width/image.calls[0].crop.height,1354/576);
+ assert.equal(h.events.length,0);
  h.close();
 });

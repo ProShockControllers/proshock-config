@@ -32,13 +32,13 @@
               <p>FPC4 is reserved for optional accessories.</p>
               <label class="accessory-setting"><span>Accessory</span><select aria-label="6-pin accessory" :value="oledEnabled ? 'oled' : 'none'" :disabled="!connected || disabled || !configInfo?.oled_supported" @change="$emit('oled', $event.target.value === 'oled')"><option value="none">None</option><option value="oled">OLED</option><option value="adc" disabled>External ADC · coming later</option></select></label>
               <template v-if="configInfo?.oled_modes_supported">
-                <label class="accessory-setting"><span>Display mode</span><select aria-label="OLED display mode" :value="oledEnabled ? oledContent + 1 : 0" :disabled="!connected || disabled" @change="selectOledMode(Number($event.target.value))"><option :value="0">Off</option><option :value="1">Default logo</option><option :value="2">Custom animation</option><option :value="3">Custom image</option><option :value="4">{{ configInfo?.oled_eyes_supported ? 'Devil eyes' : 'Button ripples' }}</option></select></label>
+                <label class="accessory-setting"><span>Display mode</span><select aria-label="OLED display mode" :value="oledEnabled && oledContent === 2 && walleMode ? 5 : oledEnabled ? oledContent + 1 : 0" :disabled="!connected || disabled" @change="selectOledMode(Number($event.target.value))"><option :value="0">Off</option><option :value="1">ProShock</option><option :value="5">Wallé Customs</option><option :value="2">Custom animation</option><option :value="3">Custom image</option><option :value="4">{{ configInfo?.oled_eyes_supported ? 'Devil eyes' : 'Button ripples' }}</option></select></label>
                 <label class="accessory-setting"><span>Yellow area</span><select aria-label="OLED yellow area" :value="oledYellow" :disabled="!connected || disabled || !oledEnabled" @change="$emit('oled-yellow', Number($event.target.value))"><option :value="0">Status</option><option :value="1">{{ oledContent === 3 && configInfo?.oled_eye_behavior_supported ? 'Eyebrows' : 'Decorative bar' }}</option><option :value="2">Hidden</option></select></label>
                 <template v-if="oledContrastSupported">
                   <label class="accessory-setting"><span>OLED contrast</span><input aria-label="OLED contrast" type="range" min="0" max="255" step="1" :value="oledContrast" :disabled="!connected || disabled || !oledEnabled" @input="$emit('oled-contrast', Number($event.target.value))" /><output>{{ oledContrast }} / 255</output></label>
                   <p class="accessory-note">Lower contrast reduces brightness. Apply to preview; Save to keep after restart.</p>
                 </template>
-                <OledMediaPreview v-if="oledEnabled && (oledContent === 1 || oledContent === 2)" :kind="oledContent" :disabled="!connected || disabled" :upload="oledUpload" @upload="$emit('oled-upload', $event)" @cancel="$emit('oled-cancel')" />
+                <OledMediaPreview v-if="oledEnabled && (oledContent === 1 || oledContent === 2)" :key="walleMode ? 'walle' : oledContent" :walle="walleMode" :kind="oledContent" :disabled="!connected || disabled" :upload="oledUpload" @upload="$emit('oled-upload', $event)" @cancel="$emit('oled-cancel')" />
                 <p class="accessory-note">Status shows sampling rate, current Profile and ADC bit depth.</p>
                 <template v-if="oledEnabled && oledContent === 3">
                   <template v-if="configInfo?.oled_eye_behavior_supported">
@@ -86,6 +86,7 @@ import HelpTip from "../components/HelpTip.vue";
 const props = defineProps({ ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledUpload: Object, oledContrastSupported: Boolean, oledContrast: { type: Number, default: 255 }, oledAutomatic: Boolean, oledEnabled: Boolean, oledContent: { type: Number, default: 0 }, oledYellow: { type: Number, default: 0 } });
 const emit = defineEmits(["oled-contrast", "oled-automatic", "oled-upload", "oled-cancel", "oled", "oled-content", "oled-yellow", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
 const active = ref(null);
+const walleMode = ref(false);
 const title = ref(null);
 let opener;
 const interfaces = [
@@ -101,8 +102,9 @@ const triggers = [{ channel: 4, label: "L2" }, { channel: 5, label: "R2" }];
 
 /** @brief Keep Off reversible without discarding the last selected content. */
 function selectOledMode(mode) {
-  if (!props.connected || props.disabled || !props.configInfo?.oled_modes_supported || !Number.isInteger(mode) || mode < 0 || mode > 4) return;
-  if (mode) emit("oled-content", mode - 1);
+  if (!props.connected || props.disabled || !props.configInfo?.oled_modes_supported || !Number.isInteger(mode) || mode < 0 || mode > 5) return;
+  walleMode.value = mode === 5;
+  if (mode) emit("oled-content", mode === 5 ? 2 : mode - 1);
   if (mode === 4 && props.configInfo?.oled_eye_behavior_supported) emit("oled-yellow", 1);
   emit("oled", mode !== 0);
 }
