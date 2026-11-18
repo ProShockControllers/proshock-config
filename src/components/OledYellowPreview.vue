@@ -6,12 +6,12 @@
 import { ref, watchEffect } from 'vue';
 import { yellowColumn } from '../oled-yellow.js';
 
-const props = defineProps({ mode: Number, content: Number, rate: Number, bits: Number, profile: Number });
+const props = defineProps({ styleId: Number, mode: Number, content: Number, rate: Number, bits: Number, profile: Number });
 const canvas = ref(null);
 watchEffect(onCleanup => {
   const context = canvas.value?.getContext('2d');
   if (!context) return;
-  const { mode, content, rate, bits, profile } = props;
+  const { mode, content, rate, bits, profile, styleId } = props;
   const text = String(rate).padStart(4, '0') + 'HZ P' + (profile + 1) + ' ' + bits + 'BIT';
   const start = performance.now();
   const pixels = context.createImageData(128, 16);
@@ -19,7 +19,7 @@ watchEffect(onCleanup => {
     if (document.hidden) return;
     const tick = Math.floor((performance.now() - start) * 0.015);
     for (let x = 0; x < 128; x++) {
-      const column = yellowColumn(x, mode, content, tick, text, profile);
+      const column = yellowColumn(x, mode, content, tick, text, profile, styleId);
       for (let y = 0; y < 16; y++) {
         const i = (128 * y + x) * 4;
         const lit = column & (1 << y);
