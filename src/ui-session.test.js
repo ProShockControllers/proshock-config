@@ -42,6 +42,35 @@ function harness({ timers = [], storage = new Map() } = {}) {
   return code => vm.runInContext(code, context);
 }
 
+test('Pro locks the ADC source while depth stays editable and stored A preference stays intact', () => {
+  const run = harness();
+  run(`connected.value=true; firmwareBuildVersion.value=2026112201;
+    hardwareInfo.value={revision:'B'};
+    configInfo.value={feature_flags:0x10,adc_external_supported:true,adc_depth_supported:true};
+    setAdcSource('internal'); setExternalBits(20);`);
+  assert.equal(run('adcSource.value'), 'external');
+  assert.equal(run('externalBits.value'), 20);
+  assert.equal(run('draftFeatureFlags.value & 0x18'), 0x10);
+  assert.equal(run('externalAdcBits(draftFeatureFlags.value)'), 20);
+  run('setOledEnabled(true)'); assert.equal(run('oledEnabled.value'), true);
+});
+
+test('A retains switchable external source and excludes its shared accessories', () => {
+  const run = harness();
+  run(`connected.value=true; firmwareBuildVersion.value=2026112201;
+    hardwareInfo.value={revision:'A'};
+    configInfo.value={feature_flags:0,adc_external_supported:true,adc_depth_supported:true};
+    setAdcSource('external');`);
+  assert.equal(run('adcSource.value'), 'external');
+  assert.equal(run('draftFeatureFlags.value & 8'), 8);
+  run('setOledEnabled(true)'); assert.equal(run('oledEnabled.value'), false);
+  run('setAdcSource("internal"); setOledEnabled(true)');
+  assert.equal(run('oledEnabled.value'), true);
+  run('setAdcSource("external")'); assert.equal(run('adcSource.value'), 'internal');
+  run('firmwareBuildVersion.value=2026101701; externalBits.value=18; setExternalBits(20)');
+  assert.equal(run('externalBits.value'), 18);
+});
+
 test('ribbon mode applies a global flag, preserves other flags and leaves profiles/calibration alone', async () => {
   const run = harness();
   run('connected.value = true; page.value = "configurator"; configInfo.value = {boot_profile:0, feature_flags:0x80000000, ribbon_mode_supported:true}; let originalProfile = JSON.stringify(profileDraft.value); let originalCalibration = JSON.stringify(calibrationDraft.value); let sentFlags; command = async (id,payload) => {sentFlags = new DataView(payload.buffer).getUint32(8,true); const info = new Uint8Array(56); new DataView(info.buffer).setUint32(24,sentFlags,true); info[55] = 1; return {payload:info}}; pollAnalogSnapshot = async () => {}; setRibbonMode(1)');

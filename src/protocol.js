@@ -37,6 +37,8 @@ export const COMMAND = {
   SET_PROFILE_COLOR: 0x13,
   GET_BUILD_INFO: 0x14,
   GET_HARDWARE_INFO: 0x22,
+  GET_EXTERNAL_ADC: 0x17,
+  PROBE_EXTERNAL_ADC: 0x18,
   ENTER_IAP: 0x20,
   USB_BACKEND: 0x21,
 };
@@ -566,6 +568,7 @@ export function parseConfigInfo(payload) {
     ribbon_mode_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & CAPABILITY_RIBBON_MODE) !== 0,
     adc_bits: ADC_DEPTH_CODES[(view.getUint32(24, true) >>> 1) & 3],
     adc_source: (view.getUint32(24, true) & FEATURE_ADC_EXTERNAL) ? 'external' : 'internal',
+    adc_external_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & 0x08) !== 0,
     adc_depth_supported: payload.byteLength >= CONFIG_INFO_SIZE && (payload[55] & CAPABILITY_ADC_DEPTH) !== 0,
     axis_invert_mask: payload.byteLength >= CONFIG_INFO_SIZE ? payload[52] & 0x0f : null,
     axis_invert: axisInvert,
@@ -750,4 +753,31 @@ export function parseHardwareInfoResponse(packet) {
     throw new Error('Malformed hardware info');
   }
   return {revision: ['Unknown', 'A', 'B'][p[1]], reported: true, detection_status: p[2], high_samples: p[3]};
+}
+
+export const EXTERNAL_ADC_PRESETS = Object.freeze([
+  { bits:14, code:1, rate:32000 }, { bits:16, code:2, rate:21333 },
+  { bits:18, code:0, rate:16000 }, { bits:20, code:3, rate:8000 },
+]);
+/** @brief Preserve internal precision and unrelated settings when selecting an external rate. */
+export function externalAdcFlags(flags, bits) {
+  const preset = EXTERNAL_ADC_PRESETS.find(p => p.bits === bits);
+  if (!preset) throw new Error('Unsupported external ADC preset.');
+  return ((Number(flags) & ~0x06000000) | (preset.code << 25)) >>> 0;
+}
+/** @brief Gate the new flag layout separately from the obsolete feat/adc capability bits. */
+export function externalAdcSupported(info, build) {
+  return !!info?.adc_external_supported && Number(build) >= 2026112201;
+}
+/** @brief Decode external preset while preserving the independent internal depth. */
+export function externalAdcBits(flags) { return [18, 14, 16, 20][(Number(flags) >>> 25) & 3]; }
+export function parseExternalAdc(payload) {
+  if (payload.byteLength !== 56 || payload[0] !== 1) throw new Error('Invalid external ADC diagnostics.');
+  const v = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+  return { version: payload[0], state: payload[1], error: payload[2], requested: !!payload[3],
+    bits: payload[4], mode: payload[5], response: v.getUint16(6, true),
+    samples: v.getUint32(8,true), crcErrors: v.getUint32(12,true), timeouts: v.getUint32(16,true),
+    statusErrors: v.getUint32(20,true), overruns: v.getUint32(24,true), ageUs: v.getUint32(28,true),
+    raw: [32,36,40,44].map(offset => v.getInt32(offset,true)), rate: v.getUint32(48,true),
+    presetBits: payload[55] || 18, step: payload[52], valid: !!payload[53] };
 }

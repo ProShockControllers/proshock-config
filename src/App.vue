@@ -42,7 +42,9 @@
       v-else-if="page === 'configurator' && !iapMode"
       :section="configuratorSection" :selected-profile="selectedProfile"
       :profile="profileDraft" :baseline-profile="profileBackup" :pollrate-hz="pollrateHz"
-      :boot-profile="bootProfile" :ribbon-mode="ribbonMode" :adc-bits="adcBits" :raw="latestRaw" :snapshot="liveInputSnapshot"
+      :boot-profile="bootProfile" :ribbon-mode="ribbonMode" :adc-bits="adcBits"
+      :adc-source="adcSource" :adc-forced="adcForced" :external-bits="externalBits" :external-supported="externalSupported" :external-telemetry="externalTelemetry"
+      @adc-source="setAdcSource" @external-bits="setExternalBits" @adc-retry="retryExternalAdc" :raw="latestRaw" :snapshot="liveInputSnapshot"
       :calibration="calibrationDraft || defaultCalibration" :config-info="configInfo"
       :connected="connected" :read-digital-input="getDigitalInput"
       :usb-backend="usbBackend" :has-draft="hasDraft" :backend-persistent="!!configInfo?.boot_backend_supported" :backend-disabled="busy || modeDialogBusy || saveInProgress || calibrationOwnsHeaderActions" @usb-backend="requestModeSwitch" @apply-boot-mode="applyCurrentBootMode"
@@ -96,14 +98,15 @@
     />
     <AccessoryCenterPage
       v-else-if="page === 'accessories'"
-      :pollrate="Number(pollrateHz)" :adc-bits="adcBits"
+      :pollrate="Number(pollrateHz)" :adc-bits="adcSource === 'external' ? externalBits : adcBits"
+      :adc-source="adcSource" :adc-forced="adcForced" :external-supported="externalSupported" @adc-source="setAdcSource"
       :ribbon-mode="ribbonMode" :calibration="calibrationDraft || defaultCalibration"
       :config-info="configInfo" :connected="connected"
       :disabled="busy || saveInProgress || calibrationOwnsHeaderActions"
       :motion="motionDraft" :motion-supported="motionSupported" :motion-telemetry="motionTelemetry"
       :oled-enabled="oledEnabled" :oled-content="oledContent" :oled-yellow="oledYellow" :strip-style="stripStyle" :strip-supported="stripSupported" @strip-style="stripStyle = $event" :oled-automatic="oledAutomatic" :oled-contrast="oledContrast" :oled-contrast-supported="oledContrastSupported"
       :oled-upload="oledUpload" @oled-upload="uploadOledMedia" @oled-cancel="cancelOledUpload"
-      @oled="oledEnabled = $event" @oled-content="oledContent = $event" @oled-yellow="oledYellow = $event" @oled-automatic="oledAutomatic = $event" @oled-contrast="oledContrast = $event"
+      @oled="setOledEnabled" @oled-content="oledContent = $event" @oled-yellow="oledYellow = $event" @oled-automatic="oledAutomatic = $event" @oled-contrast="oledContrast = $event"
       :motion-calibration="motionCalibration"
       @motion="setMotionDraft" @motion-refresh="refreshMotionStatus"
       @motion-calibrate="startMotionCalibration" @motion-cancel="cancelMotionCalibration"
@@ -208,6 +211,7 @@ import {
   oledContrastFlags, oledContrastFromFlags, OLED_CONTRAST_MIN_BUILD, OLED_CONTRAST_DEFAULT,
   FEATURE_OLED_AUTOMATIC,
   ADC_DEPTH_CODES,
+  FEATURE_ADC_EXTERNAL, externalAdcFlags, externalAdcBits, externalAdcSupported, EXTERNAL_ADC_PRESETS, parseExternalAdc,
   adcDepthFlags,
   CONFIG_STATUS_NAME,
   PROFILE_CHUNK_DATA_SIZE,
@@ -307,6 +311,13 @@ const selectedProfile = ref(0);
 const bootProfile = ref(0);
 const ribbonMode = ref(0);
 const adcBits = ref(12);
+const adcSourceDraft = ref('internal');
+const externalBits = ref(18);
+const externalTelemetry = ref(null);
+const adcForced = computed(() => hardwareInfo.value?.revision === 'B');
+const adcSource = computed(() => adcForced.value ? 'external' : adcSourceDraft.value);
+const externalSupported = computed(() => externalAdcSupported(configInfo.value, firmwareBuildVersion.value));
+let externalStatusTick = 0;
 const oledEnabled = ref(false);
 const oledContent = ref(0);
 const stripStyle = ref(0);
@@ -461,6 +472,11 @@ const draftFeatureFlags = computed(() => {
   if (configInfo.value?.oled_eye_behavior_supported) flags = oledEyeBehaviorFlags(flags, oledAutomatic.value);
   if (stripSupported.value) flags = (flags & ~0xe000) | (stripStyle.value << 13);
   if (oledContrastSupported.value) flags = oledContrastFlags(flags, oledContrast.value);
+  if (externalSupported.value) {
+    // B's fixed hardware source does not rewrite the stored A preference.
+    if (!adcForced.value) flags = (flags & ~FEATURE_ADC_EXTERNAL) | (adcSourceDraft.value === 'external' ? FEATURE_ADC_EXTERNAL : 0);
+    flags = externalAdcFlags(flags, externalBits.value);
+  }
   // Legacy firmware keeps its unknown ADC flag bytes exactly as received.
   return configInfo.value?.adc_depth_supported ? adcDepthFlags(flags, adcBits.value) : flags >>> 0;
 });
@@ -833,6 +849,7 @@ function handleIapSession(active) {
   } else {
     deviceLabel.value = "Disconnected";
     hardwareInfo.value = null;
+    externalTelemetry.value = null;
   }
 }
 
@@ -907,6 +924,9 @@ function setStickRc({ stickIndex, value }) {
 /** @brief Gate optional sensor drafts by actual device build and operation ownership. */
 function setMotionDraft(value) {
   if (!connected.value || !motionSupported.value || busy.value || saveInProgress.value || calibrationOwnsHeaderActions.value) return;
+  if (value?.enabled && !adcForced.value && adcSource.value === 'external') {
+    notify('Select internal ADC before enabling motion on hardware A.'); return;
+  }
   motionDraft.value = clone(value);
 }
 /** @brief Refresh runtime sensor state without replacing unsent filter edits. */
@@ -971,6 +991,34 @@ function setRibbonMode(value) {
 }
 
 /** @brief Edit supported device-level depth; external acquisition is not available yet. */
+/** @brief Keep A's shared connector choices mutually exclusive in the draft. */
+function setAdcSource(source) {
+  if (adcForced.value || !externalSupported.value || busy.value || saveInProgress.value || calibrationOwnsHeaderActions.value || !['internal', 'external'].includes(source)) return;
+  if (source === 'external' && (oledEnabled.value || motionDraft.value?.enabled)) {
+    notify('Turn off OLED and motion before selecting external ADC on hardware A.'); return;
+  }
+  adcSourceDraft.value = source;
+}
+/** @brief Change the converter preset independently of the internal ADC setting. */
+function setExternalBits(bits) {
+  if (!externalSupported.value || busy.value || saveInProgress.value || calibrationOwnsHeaderActions.value || !EXTERNAL_ADC_PRESETS.some(p => p.bits === bits)) return;
+  externalBits.value = bits;
+}
+/** @brief Retry startup without changing or saving the selected source. */
+async function retryExternalAdc() {
+  if (!connected.value || !externalSupported.value || busy.value || saveInProgress.value || calibrationOwnsHeaderActions.value) return;
+  try {
+    await command(COMMAND.PROBE_EXTERNAL_ADC);
+    externalTelemetry.value = parseExternalAdc((await command(COMMAND.GET_EXTERNAL_ADC)).payload);
+  } catch (error) { notify(error.message); }
+}
+/** @brief Reject A's shared SPI connector conflict; B uses independent SPI buses. */
+function setOledEnabled(enabled) {
+  if (enabled && !adcForced.value && adcSource.value === 'external') {
+    notify('Select internal ADC before enabling OLED on hardware A.'); return;
+  }
+  oledEnabled.value = enabled;
+}
 function setAdcBits(value) {
   if (!ADC_DEPTH_CODES.includes(value) || busy.value || saveInProgress.value || calibrationOwnsHeaderActions.value) return;
   if (connected.value && !configInfo.value?.adc_depth_supported) return;
@@ -1419,6 +1467,7 @@ async function switchUsbBackend(mode) {
     latestRaw.value = null;
     deviceLabel.value = "Disconnected";
     hardwareInfo.value = null;
+    externalTelemetry.value = null;
     devGateDismissed.value = false;
     connectionError.value = "USB mode changed. Reconnect the controller to continue.";
     notify(connectionError.value);
@@ -1496,6 +1545,7 @@ async function disconnectDevice() {
     connected.value = false;
     deviceLabel.value = "Disconnected";
     hardwareInfo.value = null;
+    externalTelemetry.value = null;
     analogSnapshot.value = null;
     latestRaw.value = null;
     devGateDismissed.value = false;
@@ -1540,6 +1590,7 @@ async function refreshAll() {
     try { firmwareBuildVersion.value = await readFirmwareBuildVersion(); }
     catch (error) { firmwareBuildVersion.value = null; log(error.message); }
     hardwareInfo.value = null;
+    externalTelemetry.value = null;
     try { hardwareInfo.value = await readHardwareInfo(); }
     catch (error) { log(error.message); }
     motionDraft.value = null; motionBackup.value = null; motionTelemetry.value = null;
@@ -1554,6 +1605,8 @@ async function refreshAll() {
     bootProfile.value = configInfo.value.boot_profile;
     ribbonMode.value = (configInfo.value.feature_flags & FEATURE_RIBBON_HML) ? 1 : 0;
     adcBits.value = configInfo.value.adc_bits;
+    adcSourceDraft.value = configInfo.value.adc_source;
+    externalBits.value = externalAdcBits(configInfo.value.feature_flags);
     oledEnabled.value = configInfo.value.oled_enabled;
     oledContent.value = configInfo.value.oled_content;
     stripStyle.value = (configInfo.value.feature_flags >>> 13) & 7;
@@ -1625,6 +1678,9 @@ function cancelOledUpload() { oledUploadAbort?.abort(); }
 /** @brief Store selected media, then stage its display mode for the normal Apply/Save flow. */
 async function uploadOledMedia(asset) {
   if (!connected.value || busy.value || saveInProgress.value || !configInfo.value?.oled_modes_supported) return false;
+  if (!adcForced.value && adcSource.value === 'external') {
+    notify('Select internal ADC before configuring OLED on hardware A.'); return false;
+  }
   const mediaKind = asset.kind;
   return runBusyOperation(async () => {
     oledUploadAbort = new AbortController();
@@ -1646,6 +1702,15 @@ async function applyDraft() {
   if (!canApply.value) return false;
   return runBusyOperation(async () => {
     try {
+      // A must relinquish its applied ADC source before motion can claim PB8/PB9.
+      // The reverse transition still disables motion before enabling the ADC.
+      if (!adcForced.value && configInfo.value?.adc_source === 'external'
+          && adcSource.value === 'internal' && globalChanged.value) {
+        const packet = await command(COMMAND.SET_GLOBAL_CONFIG,
+          makeGlobalConfigPayload(profileDraft.value.pollrate_hz, bootProfile.value, draftFeatureFlags.value));
+        configInfo.value = parseConfigInfo(packet.payload);
+        appliedChangeKinds.value = { ...appliedChangeKinds.value, global: true };
+      }
       if (motionDraftChanged.value) {
         const submitted = clone(motionDraft.value);
         const sensor = parseMotion((await command(MOTION_SET, encodeMotion(submitted))).payload);
@@ -1673,6 +1738,10 @@ async function applyDraft() {
       }
       if (calibrationChanged.value) await writeCalibration();
       await pollAnalogSnapshot();
+      if (externalSupported.value && adcSource.value === 'external' && Date.now() - externalStatusTick >= 1000) {
+        externalStatusTick = Date.now();
+        externalTelemetry.value = parseExternalAdc((await command(COMMAND.GET_EXTERNAL_ADC, new Uint8Array(), false)).payload);
+      }
       notify("Draft applied to firmware RAM.");
       return true;
     } catch (error) {
@@ -1776,6 +1845,8 @@ function restoreLocalBaselines() {
     bootProfile.value = configInfo.value.boot_profile;
     ribbonMode.value = (configInfo.value.feature_flags & FEATURE_RIBBON_HML) ? 1 : 0;
     adcBits.value = configInfo.value.adc_bits;
+    adcSourceDraft.value = configInfo.value.adc_source;
+    externalBits.value = externalAdcBits(configInfo.value.feature_flags);
     oledEnabled.value = configInfo.value.oled_enabled;
     oledContent.value = configInfo.value.oled_content;
     stripStyle.value = (configInfo.value.feature_flags >>> 13) & 7;
@@ -1838,6 +1909,8 @@ async function rollbackAppliedChanges() {
     bootProfile.value = savedGlobalBaseline.value.boot_profile;
     ribbonMode.value = (savedGlobalBaseline.value.feature_flags & FEATURE_RIBBON_HML) ? 1 : 0;
     adcBits.value = ADC_DEPTH_CODES[(savedGlobalBaseline.value.feature_flags >>> 1) & 3];
+    adcSourceDraft.value = (savedGlobalBaseline.value.feature_flags & FEATURE_ADC_EXTERNAL) ? 'external' : 'internal';
+    externalBits.value = externalAdcBits(savedGlobalBaseline.value.feature_flags);
     oledEnabled.value = !!(savedGlobalBaseline.value.feature_flags & FEATURE_OLED);
     oledContent.value = (savedGlobalBaseline.value.feature_flags >>> 8) & 3;
     stripStyle.value = (savedGlobalBaseline.value.feature_flags >>> 13) & 7;
@@ -2430,6 +2503,10 @@ async function pollLiveState() {
         }
       }
       await pollAnalogSnapshot();
+      if (externalSupported.value && adcSource.value === 'external' && Date.now() - externalStatusTick >= 1000) {
+        externalStatusTick = Date.now();
+        externalTelemetry.value = parseExternalAdc((await command(COMMAND.GET_EXTERNAL_ADC, new Uint8Array(), false)).payload);
+      }
     }
   } catch (error) {
     log(error.message);

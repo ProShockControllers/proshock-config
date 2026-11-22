@@ -30,7 +30,7 @@
             </template>
             <template v-else-if="active === 'six'">
               <p>FPC4 is reserved for optional accessories.</p>
-              <label class="accessory-setting"><span>Accessory</span><select aria-label="6-pin accessory" :value="oledEnabled ? 'oled' : 'none'" :disabled="!connected || disabled || !configInfo?.oled_supported" @change="$emit('oled', $event.target.value === 'oled')"><option value="none">None</option><option value="oled">OLED</option><option value="adc" disabled>External ADC · coming later</option></select></label>
+              <label class="accessory-setting"><span>Accessory</span><select aria-label="6-pin accessory" :value="adcSource === 'external' && !adcForced ? 'adc' : oledEnabled ? 'oled' : 'none'" :disabled="!connected || disabled || !configInfo?.oled_supported" @change="selectScreenAccessory($event.target.value)"><option value="none">None</option><option value="oled">OLED</option><option v-if="!adcForced" value="adc" :disabled="!externalSupported">External ADC</option></select></label>
               <template v-if="configInfo?.oled_modes_supported">
                 <label class="accessory-setting"><span>Display mode</span><select aria-label="OLED display mode" :value="oledEnabled && oledContent === 2 && walleMode ? 5 : oledEnabled ? oledContent + 1 : 0" :disabled="!connected || disabled" @change="selectOledMode(Number($event.target.value))"><option :value="0">Off</option><option :value="1">ProShock</option><option :value="5">Wallé Customs</option><option :value="2">Custom animation</option><option :value="3">Custom image</option><option :value="4">{{ configInfo?.oled_eyes_supported ? 'Devil eyes' : 'Button ripples' }}</option></select></label>
                 <label class="accessory-setting"><span>Yellow area</span><select aria-label="OLED yellow area" :value="oledYellow" :disabled="!connected || disabled || !oledEnabled" @change="$emit('oled-yellow', Number($event.target.value))"><option :value="0">Status</option><option :value="1">{{ oledContent === 3 && configInfo?.oled_eye_behavior_supported ? 'Eyebrows' : 'Decorative bar' }}</option><option :value="2">Hidden</option></select></label>
@@ -67,7 +67,7 @@
               <p class="accessory-note">Apply and Save below to store changes.</p>
             </template>
             <template v-else-if="active === 'u18'">
-              <label class="accessory-setting"><span>Accessory</span><select aria-label="Onboard expansion accessory" :value="motion?.enabled ? 'motion' : 'none'" :disabled="!connected || disabled" @change="selectBoardExpansion($event.target.value)"><option value="none">None</option><option value="motion" :disabled="!motionSupported || !motion">Motion sensor</option><option value="adc" disabled>External ADC · coming later</option></select></label>
+              <label class="accessory-setting"><span>Accessory</span><select aria-label="Onboard expansion accessory" :value="adcSource === 'external' && !adcForced ? 'adc' : motion?.enabled ? 'motion' : 'none'" :disabled="!connected || disabled" @change="selectBoardExpansion($event.target.value)"><option value="none">None</option><option value="motion" :disabled="!motionSupported || !motion">Motion sensor</option><option v-if="!adcForced" value="adc" :disabled="!externalSupported">External ADC</option></select></label>
               <MotionSettings v-if="motionSupported && motion?.enabled" :model-value="motion" :supported="motionSupported" :disabled="!connected || disabled" :telemetry="motionTelemetry" :calibration="motionCalibration" @update:model-value="$emit('motion', $event)" @refresh="$emit('motion-refresh')" @calibrate="$emit('motion-calibrate')" @cancel="$emit('motion-cancel')" />
               <p v-else-if="!motionSupported" class="accessory-note">MPU-6050 requires firmware 0.5.3, build 2026100301 or newer.</p>
               <p v-else class="accessory-note">No onboard accessory is enabled.</p>
@@ -95,8 +95,8 @@ import OledMediaPreview from "../components/OledMediaPreview.vue";
 import MotionSettings from "../components/MotionSettings.vue";
 import HelpTip from "../components/HelpTip.vue";
 
-const props = defineProps({ pollrate: Number, adcBits: Number, ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledUpload: Object, oledContrastSupported: Boolean, oledContrast: { type: Number, default: 255 }, oledAutomatic: Boolean, oledEnabled: Boolean, oledContent: { type: Number, default: 0 }, stripStyle: Number, stripSupported: Boolean, oledYellow: { type: Number, default: 0 } });
-const emit = defineEmits(["strip-style", "oled-contrast", "oled-automatic", "oled-upload", "oled-cancel", "oled", "oled-content", "oled-yellow", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
+const props = defineProps({ adcSource: String, adcForced: Boolean, externalSupported: Boolean, pollrate: Number, adcBits: Number, ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledUpload: Object, oledContrastSupported: Boolean, oledContrast: { type: Number, default: 255 }, oledAutomatic: Boolean, oledEnabled: Boolean, oledContent: { type: Number, default: 0 }, stripStyle: Number, stripSupported: Boolean, oledYellow: { type: Number, default: 0 } });
+const emit = defineEmits(["adc-source", "strip-style", "oled-contrast", "oled-automatic", "oled-upload", "oled-cancel", "oled", "oled-content", "oled-yellow", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
 const active = ref(null);
 const walleMode = ref(false);
 const title = ref(null);
@@ -113,6 +113,12 @@ const directionSupported = computed(() => props.calibration?.calibration_version
 const stripNames = ["Cycle all", "Cassini", "Jump gate", "Night express", "Double helix", "Lunar lander"];
 const triggers = [{ channel: 4, label: "L2" }, { channel: 5, label: "R2" }];
 
+/** @brief Route connector selection through the same ADC source draft. */
+function selectScreenAccessory(value) {
+  if (value === 'adc') { emit('adc-source', 'external'); return; }
+  if (!props.adcForced && props.adcSource === 'external') emit('adc-source', 'internal');
+  emit('oled', value === 'oled');
+}
 /** @brief Keep Off reversible without discarding the last selected content. */
 function selectOledMode(mode) {
   if (!props.connected || props.disabled || !props.configInfo?.oled_modes_supported || !Number.isInteger(mode) || mode < 0 || mode > 5) return;
@@ -124,6 +130,8 @@ function selectOledMode(mode) {
 
 /** @brief Select the supported onboard module while retaining its filter draft. */
 function selectBoardExpansion(value) {
+  if (value === 'adc') { emit('adc-source', 'external'); return; }
+  if (!props.adcForced && props.adcSource === 'external') emit('adc-source', 'internal');
   if (!props.connected || props.disabled || !props.motionSupported || !props.motion) return;
   if (!["none", "motion"].includes(value)) return;
   emit("motion", { ...props.motion, enabled: value === "motion" ? 1 : 0 });

@@ -101,7 +101,7 @@ Vercel 项目为 `proshock-config-dev`；部署静态开发构建时使用 `npm 
 导航栏的“附件中心”展示嘉立创 EDA 导出的主板 3D 模型；公开模型只包含板形、器件与丝印，
 不包含信号层走线。主板在空闲时轻微悬浮；点击接口标签或模型热点后，主板侧移、侧旋，
 引导线连接热点与对应侧的功能面板。可拖动旋转、滚轮缩放。FPC2（16 针）直接编辑原装/HML 排线模式与 L2/R2 反转，
-仍使用统一页脚的 Apply/Save。FPC4（6 针）列出无、OLED、外置 ADC；U18 为“板载扩展”，可选无、体感传感器、外置 ADC（后续开放）。
+仍使用统一页脚的 Apply/Save。A 的 FPC4 列出无、OLED、外置 ADC；U18 列出无、体感传感器、外置 ADC。B 的接口列表不提供 ADC 选项。
 尚无驱动的选项置灰，不会写入一个虚假的设备配置。右侧 FPC3 扩展按键接口与 K1–K8 焊盘可直接
 跳转到“配置 → 按键”。附件中心需要先连接手柄；连接后才能查看模型并编辑设备设置。
 模型来源和缺失的器件占位体见 `src/assets/README.md`。
@@ -114,13 +114,18 @@ Vercel 项目为 `proshock-config-dev`；部署静态开发构建时使用 `npm 
 
 ## ADC 来源与采样深度
 
-“配置 → 系统 → ADC 采样”提供内置/外置来源展示以及 8、10、12、14、16、18 位档位。
+“配置 → 系统 → ADC 采样”在 A 上提供内置/外置来源切换。
 内置 ADC 可选择 8/10/12/14 位，默认 12 位；14 位按每路四次 12 位采样累加实现，
-采样触发为 32 kHz，输入更新保持 8 kHz。外置 ADC 的 14/16/18 位暂未开放，来源按钮
-与 16/18 位选项置灰，并显示“后续固件更新开放”。
+采样触发为 32 kHz，输入更新保持 8 kHz。外置 ADC 支持 14/16/18/20 位预设，
+分别对应 32/21.33/16/8 kSPS，原始 ADC 数据始终为 signed 24-bit，预设不代表保证的有效位数。
+B 固定外置 ADC，隐藏来源切换，可直接编辑深度并重试连接；初始化失败显示故障，固件摇杆归中。
+A 外置 ADC 与 OLED、体感共用接口，必须先关闭另外两项。B 可并存，实际焊接板仍须验证。
 
 采样深度使用带档位圆点的滑条，可拖动、点击位数或使用方向键切换，右侧展示“更低延迟”或
-“更高精度”和当前位数。恢复按钮返回默认 12 位；16/18 位仍置灰。
+“更高精度”和当前位数。恢复按钮返回内置默认 12 位或外置默认 18 位。
+新外置档位使用 feature_flags 25..26 位，保留 XInput 启动位 4 和 OLED 配置。
+能力位 0x08 且构建号 >= 2026112201 才启用此布局，旧固件未知位保持不变。
+F0 0x17 读取状态/错误/raw24，0x18 重试；深度和来源仍遵循 Apply 到 RAM、Save 到 flash。
 
 设置影响全部槽位，仍需 Apply、Save。raw 读数、方向预览及校准保持 0～4095 的原始域，
 14 位累加的分数保留在固件内部处理链路。固件未声明 GET_CONFIG_INFO byte 55 bit 1
@@ -179,8 +184,8 @@ Cancel / Escape 关闭对话框并丢弃本次弹窗修改。清除槽位会将�
 
 ## MPU-6050（0.5.3 / 构建 2026100301）
 
-附件中心 03 / U18 是“板载扩展”，选择无、体感传感器或后续推出的外置 ADC。
-目前外置 ADC 置灰；选择体感传感器后显示 MPU-6050 参数，选择无则停用采样并保留参数。只有读取到构建号
+附件中心 03 / U18 是“板载扩展”，A 可选择无、体感传感器或外置 ADC；B 不显示 ADC 选项。
+选择体感传感器后显示 MPU-6050 参数，选择无则停用采样并保留参数。只有读取到构建号
 `2026100301` 或更高时才能编辑；旧固件和未知构建只显示升级提示。
 提供附件选择、硬件低通（加速度/陀螺仪带宽）、额外的软件平滑截止频率和原生轴
 零偏补偿。滤波、手动零偏和传感器诊断默认折叠。
@@ -391,4 +396,4 @@ Its four-byte v1 payload is `[1, revision, detection_status, high_sample_mask]`:
 revision 1=A, 2=B, 0=unknown; status 1=stable, 2=unstable, 0=not initialized.
 Old firmware returning BAD_COMMAND defaults to ordinary A (`reported: false`).
 Other errors remain unknown. This adds no USB interface or persisted setting.
-External ADC acquisition and Pro-specific ADC controls are not enabled by this change.
+Build 2026112201 adds board-aware external ADC controls as described above.
