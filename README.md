@@ -383,3 +383,12 @@ local to the browser. Video is decoded once into at most 45 small RGBA frames;
 slider changes reuse the cache. Preview and upload use the exact same packed
 bytes and CRC. Edits block upload until regeneration finishes; file/type changes
 cancel obsolete decoding and release retained pixels. No asset protocol change.
+
+### Hardware revision
+
+Device Info reads optional Feature 0xF0 V2 command `GET_HARDWARE_INFO` (0x22).
+Its four-byte v1 payload is `[1, revision, detection_status, high_sample_mask]`:
+revision 1=A, 2=B, 0=unknown; status 1=stable, 2=unstable, 0=not initialized.
+Old firmware returning BAD_COMMAND defaults to ordinary A (`reported: false`).
+Other errors remain unknown. This adds no USB interface or persisted setting.
+External ADC acquisition and Pro-specific ADC controls are not enabled by this change.

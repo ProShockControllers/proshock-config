@@ -115,7 +115,7 @@
       v-else
       :section="diagnosticsSection" :raw="latestRaw" :snapshot="liveInputSnapshot"
       :calibration="calibrationDraft || defaultCalibration" :config-info="configInfo"
-      :profile="profileDraft" :connected="connected" :device-label="deviceLabel" :firmware-build-version="firmwareBuildVersion" :logs="logs"
+      :profile="profileDraft" :connected="connected" :device-label="deviceLabel" :firmware-build-version="firmwareBuildVersion" :hardware-info="hardwareInfo" :logs="logs"
       @section="requestGo('diagnostics', $event)" @export-log="downloadDiagnostics"
     />
     <SettingsApplyFooter v-if="settingsFooterVisible" :state="settingsActionState" :state-label="stateLabel"
@@ -231,6 +231,7 @@ import {
   parseAnalogSnapshot,
   parseConfigInfo,
   parseFirmwareBuildVersion,
+  parseHardwareInfoResponse,
   parseDigitalInput,
   parseProfile,
   parseProfileChunk,
@@ -291,6 +292,7 @@ let expectedReconnect = null;
 try { expectedReconnect = JSON.parse(window.sessionStorage.getItem(reconnectKey)); } catch { /* In-memory fallback. */ }
 
 const firmwareBuildVersion = ref(null);
+const hardwareInfo = ref(null);
 const motionDraft = ref(null);
 const motionBackup = ref(null);
 const savedMotionBaseline = ref(null);
@@ -830,6 +832,7 @@ function handleIapSession(active) {
     performGo("firmware");
   } else {
     deviceLabel.value = "Disconnected";
+    hardwareInfo.value = null;
   }
 }
 
@@ -1085,11 +1088,12 @@ function downloadDiagnostics() {
     device: { label: deviceLabel.value, connected: connected.value, usb_backend: usbBackend.value },
     config_metadata: configInfo.value,
     firmware_build_version: firmwareBuildVersion.value,
+    hardware_info: hardwareInfo.value,
     analog_calibration: calibrationDraft.value,
     active_profile: profileDraft.value,
     analog: analogSnapshot.value,
     events: logs.value,
-    firmware_blocked: ["effective report telemetry", "jitter", "skip/coalesce", ...(firmwareBuildVersion.value == null ? ["firmware build"] : []), "board revision", "USB speed", "factory reset"],
+    firmware_blocked: ["effective report telemetry", "jitter", "skip/coalesce", ...(firmwareBuildVersion.value == null ? ["firmware build"] : []), ...(hardwareInfo.value == null ? ["board revision"] : []), "USB speed", "factory reset"],
   });
 }
 
@@ -1414,6 +1418,7 @@ async function switchUsbBackend(mode) {
     analogSnapshot.value = null;
     latestRaw.value = null;
     deviceLabel.value = "Disconnected";
+    hardwareInfo.value = null;
     devGateDismissed.value = false;
     connectionError.value = "USB mode changed. Reconnect the controller to continue.";
     notify(connectionError.value);
@@ -1490,6 +1495,7 @@ async function disconnectDevice() {
   } finally {
     connected.value = false;
     deviceLabel.value = "Disconnected";
+    hardwareInfo.value = null;
     analogSnapshot.value = null;
     latestRaw.value = null;
     devGateDismissed.value = false;
@@ -1519,12 +1525,23 @@ async function readFirmwareBuildVersion() {
   return parseFirmwareBuildVersion(packet.payload);
 }
 
+/** @brief Query hardware without conflating transport failures with legacy firmware. */
+async function readHardwareInfo() {
+  const packet = await scheduler.enqueue(
+    () => client.sendCommand(COMMAND.GET_HARDWARE_INFO, new Uint8Array()), 4,
+  );
+  return parseHardwareInfoResponse(packet);
+}
+
 async function refreshAll() {
   try {
     const infoPacket = await command(COMMAND.GET_CONFIG_INFO);
     configInfo.value = parseConfigInfo(infoPacket.payload);
     try { firmwareBuildVersion.value = await readFirmwareBuildVersion(); }
     catch (error) { firmwareBuildVersion.value = null; log(error.message); }
+    hardwareInfo.value = null;
+    try { hardwareInfo.value = await readHardwareInfo(); }
+    catch (error) { log(error.message); }
     motionDraft.value = null; motionBackup.value = null; motionTelemetry.value = null;
     if (motionSupported.value) {
       const sensor = parseMotion((await command(MOTION_GET)).payload);

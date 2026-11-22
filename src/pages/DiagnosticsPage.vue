@@ -22,7 +22,8 @@
         <div><dt>Schema / profile / calibration</dt><dd>{{ connected ? (configInfo?.schema_version ?? "—") : "—" }} / {{ connected ? (profile?.profile_version ?? "—") : "—" }} / {{ connected ? (calibration?.calibration_version ?? "—") : "—" }}</dd></div>
         <div><dt>Runtime generation / validation flags</dt><dd>{{ snapshot?.runtime_generation ?? "—" }} / {{ snapshot?.validation_flags ?? "—" }}</dd></div>
         <div><dt>Firmware build</dt><dd :class="{ unsupported: firmwareBuildVersion == null }">{{ connected ? (firmwareBuildVersion ?? "Update firmware to report build version") : "—" }}</dd></div>
-        <div><dt>Board revision / USB speed</dt><dd class="unsupported">Not exposed over WebHID.</dd></div>
+        <div><dt>Hardware revision</dt><dd>{{ connected ? (hardwareInfo?.revision ?? "Unknown") : "—" }}</dd></div>
+        <div><dt>USB speed</dt><dd class="unsupported">Not exposed over WebHID.</dd></div>
       </dl>
     </section>
     <section v-else-if="section === 'storage'" class="form-section">
@@ -46,7 +47,7 @@ import AxisTable from "../components/AxisTable.vue";
 import InputViewer from "../components/InputViewer.vue";
 defineProps({
   section: String, raw: Object, snapshot: Object, calibration: Object, configInfo: Object,
-  profile: Object, connected: Boolean, deviceLabel: String, firmwareBuildVersion: Number, logs: Array,
+  profile: Object, connected: Boolean, deviceLabel: String, firmwareBuildVersion: Number, hardwareInfo: Object, logs: Array,
 });
 defineEmits(["section", "export-log"]);
 const tabs = [

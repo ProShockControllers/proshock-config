@@ -36,6 +36,7 @@ export const COMMAND = {
   GET_DIGITAL_INPUT: 0x12,
   SET_PROFILE_COLOR: 0x13,
   GET_BUILD_INFO: 0x14,
+  GET_HARDWARE_INFO: 0x22,
   ENTER_IAP: 0x20,
   USB_BACKEND: 0x21,
 };
@@ -734,4 +735,19 @@ export function makeGlobalConfigPayload(pollrateHz, bootProfile, featureFlags = 
   payload[4] = bootProfile;
   view.setUint32(8, Number(featureFlags), true);
   return payload;
+}
+
+/** @brief Decode boot hardware evidence; only BAD_COMMAND implies legacy ordinary A. */
+export function parseHardwareInfoResponse(packet) {
+  if (packet.status === 0x02) return {revision: 'A', reported: false, detection_status: null, high_samples: null};
+  if (packet.status !== 0) throw new Error(`GET_HARDWARE_INFO failed: status ${packet.status}`);
+  const p = packet.payload;
+  if (p.byteLength !== 4 || p[0] !== 1 || p[1] > 2 || p[2] > 2
+      || (p[1] === 1 && (p[2] !== 1 || p[3] !== 0))
+      || (p[1] === 2 && (p[2] !== 1 || p[3] !== 255))
+      || (p[1] === 0 && (p[2] === 1 || (p[2] === 0 && p[3] !== 0)
+        || (p[2] === 2 && (p[3] === 0 || p[3] === 255))))) {
+    throw new Error('Malformed hardware info');
+  }
+  return {revision: ['Unknown', 'A', 'B'][p[1]], reported: true, detection_status: p[2], high_samples: p[3]};
 }

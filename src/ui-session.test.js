@@ -985,3 +985,16 @@ test('contrast gates old builds, applies, saves and rolls back without changing 
   assert.equal(await run('rollbackAppliedChanges()'),true);
   assert.equal(run('oledContrast.value'),42);
 });
+
+ test('hardware query falls back only for legacy BAD_COMMAND and reads Pro B', async () => {
+  const run = harness();
+  run('scheduler.enqueue = operation => operation();');
+  assert.equal((await run('readHardwareInfo()')).revision, 'A');
+  assert.equal((await run('readHardwareInfo()')).reported, false);
+  run('client.sendCommand = async () => ({status:0, payload: new Uint8Array([1,2,1,255])});');
+  assert.equal((await run('readHardwareInfo()')).revision, 'B');
+  run('client.sendCommand = async () => {throw new Error("timeout")};');
+  await assert.rejects(run('readHardwareInfo()'), /timeout/);
+  run('client.sendCommand = async () => ({status:0, payload: new Uint8Array([1,2])});');
+  await assert.rejects(run('readHardwareInfo()'), /Malformed/);
+ });

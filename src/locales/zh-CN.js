@@ -785,6 +785,8 @@ registerLocale("zh-CN", "中文", {
   "Firmware build": "固件构建",
   "Update firmware to report build version": "更新固件以读取构建版本",
   "Not exposed over normal WebHID; IAP GET_INFO reports the installed version.": "普通 WebHID 未提供构建信息；IAP 的 GET_INFO 可读取已安装版本。",
+  "Hardware revision": "硬件版本",
+  "USB speed": "USB 速率",
   "Board revision / USB speed": "板子版本 / USB 速率",
   "Not exposed over WebHID.": "WebHID 未提供。",
   "Config storage": "配置存储",
