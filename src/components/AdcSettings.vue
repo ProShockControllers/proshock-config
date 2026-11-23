@@ -11,11 +11,14 @@
         <p class="adc-note">External ADC on hardware A shares the screen and motion connectors.</p>
       </div>
     </div>
-    <p v-if="forcedExternal" class="adc-note">Pro · External ADC always enabled</p>
+    <div v-else class="system-pollrate">
+      <span>ADC source</span>
+      <span class="adc-source-description" data-i18n-ignore>External 24bit 128ksp/s ADC</span>
+    </div>
     <div class="system-pollrate">
       <span class="help-label"><span id="adc-depth-label">Sampling depth</span><HelpTip id="R06" /></span>
       <div>
-        <div class="adc-depth-control" :class="{ locked: depthLocked }">
+        <div class="adc-depth-control" :class="{ locked: depthLocked, 'adc-depth-gold': external && selectedDepth >= 18 }">
           <div class="adc-depth-slider">
             <div class="adc-depth-rail">
               <div class="adc-depth-fill" :style="{ width: `calc(${index / 6 * 100}% + ${10 - index / 6 * 20}px)` }"></div>
@@ -25,7 +28,7 @@
               <input type="range" :min="rangeMin" :max="rangeMax" step="1" :value="index" :style="rangeStyle" aria-labelledby="adc-depth-label" :aria-valuetext="depthDescription" :disabled="depthLocked" @input="selectDepth(Number($event.target.value))">
             </div>
             <div class="adc-depth-ticks">
-              <button v-for="(depth, tick) in depthOptions" :key="depth" type="button" :class="{ selected: depth === selectedDepth }" :aria-label="`${depth} bit`" :aria-pressed="depth === selectedDepth" :disabled="depthLocked || !availableDepths.includes(depth)" @click="selectDepth(tick)">{{ depth }}</button>
+              <button v-for="(depth, tick) in depthOptions" :key="depth" type="button" :class="{ selected: depth === selectedDepth, premium: external && depth >= 18 }" :aria-label="`${depth} bit`" :aria-pressed="depth === selectedDepth" :disabled="depthLocked || !availableDepths.includes(depth)" @click="selectDepth(tick)">{{ depth }}</button>
             </div>
           </div>
           <div class="adc-depth-summary" aria-live="polite">
@@ -82,19 +85,28 @@ function selectDepth(tick) {
 </script>
 
 <style scoped>
+.adc-settings { --adc-accent: var(--accent); }
+.adc-source-description { color: var(--pro-gold); font-size: 12px; }
+.adc-depth-control { --adc-accent: var(--sampling-accent, var(--accent)); }
+.adc-depth-control.adc-depth-gold { --adc-accent: var(--pro-gold); }
+.adc-depth-ticks button.premium { color: var(--pro-gold); }
 .adc-source-switch { display: inline-flex; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; }
 .adc-source-switch button { border: 0; border-radius: 0; padding: 9px 16px; font-size: 12px; }
-.adc-source-switch button.active { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); opacity: 1; }
+.adc-source-switch button.active { color: var(--adc-accent); background: color-mix(in srgb, var(--adc-accent) 10%, transparent); opacity: 1; }
 .adc-source-switch button + button { border-left: 1px solid var(--border); }
 .adc-note { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
 .adc-depth-control { display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; align-items: center; gap: 16px; width: min(100%, 640px); }
 .adc-depth-slider { min-width: 0; padding-top: 3px; }
 .adc-depth-summary { display: grid; gap: 3px; min-width: 96px; }
-.adc-depth-summary strong { color: var(--accent); font-size: 12px; font-weight: 600; line-height: 1.5; }
+.adc-depth-summary strong { color: var(--adc-accent); font-size: 12px; font-weight: 600; line-height: 1.5; }
 .adc-depth-summary span { color: var(--secondary); font-size: 11px; line-height: 1.5; white-space: nowrap; }
 .adc-depth-reset { min-height: 32px; padding: 0 10px; font-size: 11px; }
 .adc-depth-rail { position: relative; height: 24px; border-radius: 12px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border-strong); }
-.adc-depth-fill { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--accent) 75%, var(--surface-2)); border-radius: 12px 0 0 12px; }
+.adc-depth-fill { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--adc-accent) 75%, var(--surface-2)); border-radius: 12px 0 0 12px; }
+.adc-depth-gold .adc-depth-fill { background: var(--gold-metal); box-shadow: inset 0 1px 0 #fff4bc; }
+.adc-depth-gold .adc-depth-dots i.passed { background: #70500d; opacity: .55; }
+.adc-depth-gold .adc-depth-rail input::-webkit-slider-thumb { background: var(--gold-metal); box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 3px #d6a526; }
+.adc-depth-gold .adc-depth-rail input::-moz-range-thumb { background: var(--gold-metal); box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 3px #d6a526; }
 .adc-depth-dots { position: absolute; inset: 0 10px; pointer-events: none; }
 .adc-depth-dots i { position: absolute; top: 50%; width: 4px; height: 4px; border-radius: 50%; background: var(--muted); transform: translate(-50%, -50%); }
 .adc-depth-dots i.passed { background: var(--surface-1); opacity: .5; }
@@ -102,14 +114,14 @@ function selectDepth(tick) {
 .adc-depth-rail input { position: absolute; top: -4px; left: 0; width: calc(60% + 8px); height: 32px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 12px; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; }
 .adc-inline-telemetry { white-space: nowrap; overflow-x: auto; font-variant-numeric: tabular-nums; }
 .adc-depth-rail input::-webkit-slider-runnable-track { height: 24px; background: transparent; }
-.adc-depth-rail input::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: 2px; border: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface-1); }
+.adc-depth-rail input::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: 2px; border: 0; border-radius: 50%; background: var(--adc-accent); box-shadow: 0 0 0 2px var(--surface-1); }
 .adc-depth-rail input::-moz-range-track { height: 24px; background: transparent; }
-.adc-depth-rail input::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface-1); }
+.adc-depth-rail input::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--adc-accent); box-shadow: 0 0 0 2px var(--surface-1); }
 .adc-depth-rail input:disabled { opacity: 1; }
-.adc-depth-rail input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.adc-depth-rail input:focus-visible { outline: 2px solid var(--adc-accent); outline-offset: 3px; }
 .adc-depth-ticks { display: flex; justify-content: space-between; padding-top: 3px; }
 .adc-depth-ticks button { width: 20px; padding: 0; min-height: 22px; border: 0; background: transparent; font: 10px var(--font-mono); color: var(--secondary); }
-.adc-depth-ticks button.selected { color: var(--accent); }
+.adc-depth-ticks button.selected { color: var(--adc-accent); }
 .adc-depth-ticks button:disabled { opacity: .3; }
 .adc-depth-control.locked { opacity: .55; }
 .adc-depth-control.locked input { cursor: default; }

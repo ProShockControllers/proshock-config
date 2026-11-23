@@ -38,8 +38,8 @@ const props = defineProps({
 });
 
 const svgHost = ref(null);
-const ACTIVE_COLOR = "#55d6ff";
-const INACTIVE_CONTROL_COLOR = "#dbeafe";
+const ACTIVE_COLOR = "var(--controller-active, #55d6ff)";
+const INACTIVE_CONTROL_COLOR = "var(--controller-idle, #dbeafe)";
 
 const leftX = computed(() => props.stickValues[0] || 0);
 const leftY = computed(() => props.stickValues[1] || 0);
@@ -70,19 +70,17 @@ function setText(id, value, visible) {
   el.style.opacity = visible ? "1" : "0";
 }
 
+/** @brief Blend pressure using theme tokens so a stationary preview also recolors immediately. */
 function mixTriggerColor(percent) {
-  const start = [219, 234, 254];
-  const end = [85, 214, 255];
-  const amount = Math.max(0, Math.min(1, percent / 100));
-  const mixed = start.map((channel, index) =>
-    Math.round(channel + (end[index] - channel) * amount));
-  return `rgb(${mixed[0]}, ${mixed[1]}, ${mixed[2]})`;
+  const amount = Math.max(0, Math.min(100, percent));
+  return `color-mix(in srgb, ${ACTIVE_COLOR} ${amount}%, ${INACTIVE_CONTROL_COLOR})`;
 }
 
+/** @brief Apply inherited palette tokens without changing input geometry or sampling. */
 function paintStaticController() {
-  const bodyFill = "#f8fafc";
+  const bodyFill = "var(--controller-body, #f8fafc)";
   const buttonFill = INACTIVE_CONTROL_COLOR;
-  const outline = "#1e293b";
+  const outline = "var(--controller-outline, #1e293b)";
 
   ["Controller_infills", "L3_infill", "R3_infill", "Trackpad_infill"].forEach((id) => {
     setStyle(id, { fill: bodyFill });
@@ -161,7 +159,7 @@ function updateStick(id, x, y, pressed) {
 
   stick.setAttribute("transform", `translate(${x * maxOffset}, ${y * maxOffset})`);
   stick.style.filter = moving
-    ? `drop-shadow(${x * 8}px ${y * 8}px ${4 + magnitude * 4}px rgba(85, 214, 255, ${0.22 + magnitude * 0.28}))`
+    ? `drop-shadow(${x * 8}px ${y * 8}px ${4 + magnitude * 4}px rgba(var(--controller-glow-rgb, 85, 214, 255), ${0.22 + magnitude * 0.28}))`
     : "none";
   setStyle(`${id}_infill`, {
     fill: moving || pressed ? ACTIVE_COLOR : INACTIVE_CONTROL_COLOR,
@@ -179,6 +177,9 @@ function updateController() {
 
   setStyle("L2_infill", { fill: mixTriggerColor(leftTrigger.value) });
   setStyle("R2_infill", { fill: mixTriggerColor(rightTrigger.value) });
+  // Keep pressure labels readable on both dim controls and bright active fills.
+  setStyle("L2_percentage", { fill: leftTrigger.value > 50 ? "var(--controller-label-high, #1a237e)" : "var(--controller-label-low, #1a237e)" });
+  setStyle("R2_percentage", { fill: rightTrigger.value > 50 ? "var(--controller-label-high, #1a237e)" : "var(--controller-label-low, #1a237e)" });
   setText("L2_percentage", `${leftTrigger.value} %`, leftTrigger.value > 2);
   setText("R2_percentage", `${rightTrigger.value} %`, rightTrigger.value > 2);
 }

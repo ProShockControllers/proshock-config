@@ -3,6 +3,7 @@
     <div :inert="connectionBlocked || undefined" :aria-hidden="connectionBlocked || undefined" :class="{ 'connection-covered': connectionBlocked, 'settings-footer-page': settingsFooterVisible || automaticCalibrationPage }">
     <div v-if="showSecureNote" class="secure-warning">WebHID requires HTTPS or localhost.</div>
     <AppHeader
+      :pro="adcForced"
       :profiles="profileCards"
       :active="configInfo?.active_profile ?? selectedProfile"
       :boot="configInfo?.boot_profile ?? bootProfile"
@@ -157,6 +158,8 @@
 
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { isProHardware } from "./hardware-edition.js";
+import { setProAppearance } from "./theme.js";
 import {
   HEADER_ACTION,
   LEAVE_GUARD_KIND,
@@ -314,7 +317,8 @@ const adcBits = ref(12);
 const adcSourceDraft = ref('internal');
 const externalBits = ref(18);
 const externalTelemetry = ref(null);
-const adcForced = computed(() => hardwareInfo.value?.revision === 'B');
+const adcForced = computed(() => isProHardware(hardwareInfo.value));
+watch(adcForced, setProAppearance, { immediate: true, flush: 'sync' });
 const adcSource = computed(() => adcForced.value ? 'external' : adcSourceDraft.value);
 const externalSupported = computed(() => externalAdcSupported(configInfo.value, firmwareBuildVersion.value));
 let externalStatusTick = 0;
@@ -990,7 +994,6 @@ function setRibbonMode(value) {
   ribbonMode.value = value;
 }
 
-/** @brief Edit supported device-level depth; external acquisition is not available yet. */
 /** @brief Keep A's shared connector choices mutually exclusive in the draft. */
 function setAdcSource(source) {
   if (adcForced.value || !externalSupported.value || busy.value || saveInProgress.value || calibrationOwnsHeaderActions.value || !['internal', 'external'].includes(source)) return;

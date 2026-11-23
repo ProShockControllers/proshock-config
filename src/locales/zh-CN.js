@@ -1,6 +1,7 @@
 import { registerLocale } from "../i18n.js";
 
 registerLocale("zh-CN", "中文", {
+  "External ADC on hardware A shares the screen and motion connectors.": "A 版外置 ADC 与屏幕和体感共用接口。",
   "Switch controller mode?": "切换手柄模式？",
   "Save startup mode?": "保存开机模式？",
   "Use Xbox at the next power-on?": "已连接 Xbox 模式。下次开机也使用 Xbox 模式吗？",

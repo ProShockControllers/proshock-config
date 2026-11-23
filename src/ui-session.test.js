@@ -24,7 +24,8 @@ function harness({ timers = [], storage = new Map() } = {}) {
     async close() { this.device = null; }
   }
   const context = vm.createContext({
-    AbortController, ...imports, WebHidClient: FakeClient, onMounted: () => {}, onUnmounted: () => {},
+    AbortController, ...imports, proAppearance: false,
+    setProAppearance: enabled => { context.proAppearance = enabled; }, WebHidClient: FakeClient, onMounted: () => {}, onUnmounted: () => {},
     window: { isSecureContext: true, localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }, setTimeout: callback => {
       timers.push(callback);
       return 1;
@@ -45,14 +46,22 @@ function harness({ timers = [], storage = new Map() } = {}) {
 test('Pro locks the ADC source while depth stays editable and stored A preference stays intact', () => {
   const run = harness();
   run(`connected.value=true; firmwareBuildVersion.value=2026112201;
-    hardwareInfo.value={revision:'B'};
+    hardwareInfo.value={revision:'B',reported:true};
     configInfo.value={feature_flags:0x10,adc_external_supported:true,adc_depth_supported:true};
     setAdcSource('internal'); setExternalBits(20);`);
   assert.equal(run('adcSource.value'), 'external');
   assert.equal(run('externalBits.value'), 20);
   assert.equal(run('draftFeatureFlags.value & 0x18'), 0x10);
   assert.equal(run('externalAdcBits(draftFeatureFlags.value)'), 20);
+  assert.equal(run('proAppearance'), true);
   run('setOledEnabled(true)'); assert.equal(run('oledEnabled.value'), true);
+  for (const bits of [14,16,18,20]) {
+    run(`setExternalBits(${bits})`);
+    assert.equal(run('externalAdcBits(draftFeatureFlags.value)'), bits);
+  }
+  run('hardwareInfo.value=null');
+  assert.equal(run('proAppearance'), false);
+  assert.equal(run('adcSource.value'), 'internal');
 });
 
 test('A retains switchable external source and excludes its shared accessories', () => {

@@ -1,5 +1,7 @@
 <template>
-  <header ref="headerRoot" class="app-header" data-testid="app-header">
+  <header ref="headerRoot" class="app-header" :class="{ 'app-header-pro': pro }" data-testid="app-header">
+    <div class="header-identity">
+    <span v-if="pro" class="pro-badge" aria-label="ProShock Pro" title="ProShock Pro" data-i18n-ignore>PRO</span>
     <div class="profile-quick-switch">
       <button
         ref="profileTrigger"
@@ -40,6 +42,7 @@
       </div>
     </div>
 
+    </div>
     <nav class="app-navigation" aria-label="Primary navigation">
       <button
         v-for="item in navigation"
@@ -148,6 +151,7 @@ import {
 import { availableLocales, currentLocale, currentLocaleMode, setLocale } from "../i18n.js";
 
 const props = defineProps({
+  pro: Boolean,
   profiles: { type: Array, required: true },
   active: { type: Number, default: 0 },
   boot: { type: Number, default: 0 },
