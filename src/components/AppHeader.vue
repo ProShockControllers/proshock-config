@@ -15,10 +15,11 @@
         @click="toggleProfileMenu"
       >
         <i :style="{ background: selectedColor }"></i>
-        <span class="profile-slot-full">Slot {{ selected + 1 }}</span>
+        <span class="profile-slot-full"><span v-if="profiles[selected]?.name" data-i18n-ignore>{{ profiles[selected].name }} · </span>Slot {{ selected + 1 }}</span>
         <span class="profile-slot-short">S{{ selected + 1 }}</span>
         <ChevronDown class="header-chevron" />
       </button>
+      <ProfileRename v-if="renameEnabled" :key="selected" :name="profiles[selected]?.name || ''" @rename="$emit('rename', $event)" />
       <div v-if="profileOpen" class="profile-quick-menu" role="menu">
         <button
           v-for="profile in profiles"
@@ -30,7 +31,7 @@
         >
           <i :style="{ background: profile.hex }"></i>
           <span>
-            <strong>Slot {{ profile.index + 1 }}</strong>
+            <strong><span v-if="profile.name" data-i18n-ignore>{{ profile.name }} · </span>Slot {{ profile.index + 1 }}</strong>
             <small>{{ profile.index === active ? "Active Profile" : "Profile" }}</small>
           </span>
           <span class="profile-quick-badges">
@@ -148,10 +149,11 @@ import {
   SlidersHorizontal,
   UploadCloud,
 } from "@lucide/vue";
+import ProfileRename from "./ProfileRename.vue";
 import { availableLocales, currentLocale, currentLocaleMode, setLocale } from "../i18n.js";
 
 const props = defineProps({
-  pro: Boolean,
+  pro: Boolean, renameEnabled: Boolean,
   profiles: { type: Array, required: true },
   active: { type: Number, default: 0 },
   boot: { type: Number, default: 0 },
@@ -167,7 +169,7 @@ const props = defineProps({
   iapActive: { type: Boolean, default: false },
 });
 const emit = defineEmits([
-  "navigate",
+  "rename", "navigate",
   "profile-select",
   "primary-action",
   "disconnect",

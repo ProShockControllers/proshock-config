@@ -141,7 +141,7 @@ test("unknown modules and module versions stay visible while compatible selectio
 });
 
 test("corrupt, oversized, duplicate, future and malformed documents fail before merging", () => {
-  const valid = createTransferDocument(fixture(), MODULES.map(({ id }) => id), capabilities);
+  const valid = createTransferDocument({...fixture(), name:"赛车"}, MODULES.map(({ id }) => id), capabilities);
   const mutations = [
     (doc) => { doc.format_version = 2; },
     (doc) => { doc.modules.push(doc.modules[0]); sign(doc); },
@@ -213,4 +213,22 @@ test('reconnection removes incompatible selections and export selection yields a
   assert.equal(first.modules.length,7);
   assert.equal(h.state.exportResult.value.document.modules.length,1);
   h.stop();
+});
+
+test("v8 names round-trip on wire, default to selected, and import independently", async () => {
+  const profile = { ...fixture(), profile_version: 8, raw: new Uint8Array(448), name: "赛".repeat(21) };
+  writeProfileDraftToPayload(profile.raw, profile);
+  assert.equal(profile.raw[384], 63);
+  assert.equal(parseProfile(profile.raw).name, profile.name);
+  assert.throws(() => writeProfileDraftToPayload(profile.raw, {...profile, name: profile.name + "A"}));
+  const cleared = {...profile, name: ""};
+  const caps = {...capabilities, schema_version: 14};
+  const dialog = dialogHarness({session:{mode:"export", profile, source:caps}, capabilities:caps, connected:true});
+  const document = dialog.state.exportResult.value.document;
+  assert.ok(dialog.state.selected.value.includes("name"));
+  assert.equal(mergeTransfer(cleared, document, ["name"], caps).name, profile.name);
+  assert.equal(mergeTransfer(cleared, document, ["lighting"], caps).name, "");
+  assert.equal(mergeTransfer(profile, createTransferDocument(cleared, ["name"], caps), ["name"], caps).name, "");
+  assert.equal(assessTransfer(document, capabilities).find(row => row.id === "name").compatible, false);
+  dialog.stop();
 });

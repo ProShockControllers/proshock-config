@@ -399,3 +399,11 @@ revision 1=A, 2=B, 0=unknown; status 1=stable, 2=unstable, 0=not initialized.
 Old firmware returning BAD_COMMAND defaults to ordinary A (`reported: false`).
 Other errors remain unknown. This adds no USB interface or persisted setting.
 Build 2026112201 adds board-aware external ADC controls as described above.
+
+
+### Profile 名称（schema 14）
+
+将鼠标移到首页槽位或顶部的配置名称上，点击铅笔修改名称。名称最多可用 63 字节
+UTF-8，清空后显示槽位编号。确认后名称进入草稿，Apply 应用到 RAM，Save 保存。
+文件和分享链接默认包含名称。导入窗口显示来源名称，取消勾选“配置名称”可保留
+目标槽名称。旧文件没有名称字段，旧固件仍按 384 字节读写。

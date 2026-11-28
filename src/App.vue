@@ -4,6 +4,8 @@
     <div v-if="showSecureNote" class="secure-warning">WebHID requires HTTPS or localhost.</div>
     <AppHeader
       :pro="adcForced"
+      :rename-enabled="connected && profileDraft?.name !== undefined && !busy && !saveInProgress && !iapMode && !calibrationOwnsHeaderActions"
+      @rename="profileDraft.name = $event"
       :profiles="profileCards"
       :active="configInfo?.active_profile ?? selectedProfile"
       :boot="configInfo?.boot_profile ?? bootProfile"
@@ -37,7 +39,7 @@
       :profiles="profileCards" :config-info="configInfo"
       :selected-profile="selectedProfile" :raw="latestRaw" :snapshot="liveInputSnapshot"
       :calibration="calibrationDraft || defaultCalibration" :state-label="stateLabel"
-      @connect="connectFlow" @switch-profile="requestProfileSwitch" @edit-profile="requestEditProfile"
+      @connect="connectFlow" @switch-profile="requestProfileSwitch" @edit-profile="requestEditProfile" @rename="renameSlot"
     />
     <ConfiguratorPage :firmware-build-version="firmwareBuildVersion"
       v-else-if="page === 'configurator' && !iapMode"
@@ -155,7 +157,7 @@
       @home="returnHomeFromGate" @dismiss="devGateDismissed = true"
       @export="downloadProfile" @reload="reloadConnectedDevice" />
     <ProfileTransferDialog v-if="transferSession" :session="transferSession"
-      :capabilities="transferCapabilities" :connected="connected" :busy="busy || saveInProgress || transferBusy"
+      :profiles="profileCards" :capabilities="transferCapabilities" :connected="connected" :busy="busy || saveInProgress || transferBusy"
       :suspended="leaveGuardOpen" @close="closeProfileTransfer" @connect="connectForTransfer" @import="requestTransferImport" />
   </main>
 </template>
@@ -223,7 +225,7 @@ import {
   CONFIG_STATUS_NAME,
   PROFILE_CHUNK_DATA_SIZE,
   PROFILE_COUNT,
-  PROFILE_SIZE,
+  PROFILE_SIZE, NAMED_PROFILE_SIZE, decodeProfileName,
   PROFILE_VERSION,
   STATUS_NAME,
   createDefaultAnalogCalibration,
@@ -370,7 +372,7 @@ const rangePreview = ref({
 const releasedSamples = ref([]);
 const triggerPressWindows = ref([]);
 const logs = ref([{ timestamp: new Date().toISOString(), severity: "info", detail: "Ready." }]);
-const allProfiles = ref([]);
+
 const page = ref("home");
 const configuratorSection = ref("system");
 const calibrationSection = ref("automatic");
@@ -444,8 +446,11 @@ const rcValid = computed(() => (
   profileDraft.value?.stick_rc?.length === 2
   && profileDraft.value.stick_rc.every(validateStickRc)
 ));
+const profileNames = ref([]);
 const profileCards = computed(() => Array.from({ length: PROFILE_COUNT }, (_, index) => ({
   index,
+  canRename: connected.value && !busy.value && !saveInProgress.value && configInfo.value?.profile_size === NAMED_PROFILE_SIZE && (index === selectedProfile.value || !hasUnsaved.value),
+  name: index === selectedProfile.value ? profileDraft.value?.name : profileNames.value[index],
   hex: (
     index === selectedProfile.value
       ? rgbToHex(profileDraft.value?.color_rgb)
@@ -876,6 +881,13 @@ function handleHashChange() {
   );
 }
 
+/** @brief Switch to an inactive slot only after the user confirms its name. */
+async function renameSlot(index, name) {
+  if (!profileCards.value[index]?.canRename) return;
+  if (index !== selectedProfile.value && !await switchProfile(index)) return;
+  if (connected.value && index === selectedProfile.value) profileDraft.value.name = name;
+}
+
 function requestEditProfile(index) {
   if (index === selectedProfile.value) {
     performGo("configurator", "general");
@@ -1157,13 +1169,13 @@ async function loadAllProfiles() {
   if (!connected.value) return [];
   const profiles = [];
   for (let index = 0; index < PROFILE_COUNT; index += 1) profiles.push(await readProfile(index));
-  allProfiles.value = profiles;
+
   return profiles;
 }
 
 async function downloadBackup() {
   try {
-    const profiles = allProfiles.value.length === PROFILE_COUNT ? allProfiles.value : await loadAllProfiles();
+    const profiles = await loadAllProfiles();
     downloadJson("proshock-device.proshock-backup.json", exportBackup(configInfo.value, profiles, calibrationDraft.value, motionSupported.value ? motionDraft.value : null));
     notify("Full device backup exported.");
   } catch (error) {
@@ -1231,16 +1243,16 @@ async function command(commandId, payload = new Uint8Array(), showBusy = true) {
   }
 }
 
-async function readChunked(commandId, size, objectIndex = 0) {
+async function readChunked(commandId, size, objectIndex = 0, start = 0) {
   const bytes = new Uint8Array(size);
   for (let offset = 0; offset < size; offset += PROFILE_CHUNK_DATA_SIZE) {
     const length = Math.min(PROFILE_CHUNK_DATA_SIZE, size - offset);
     const packet = await command(
       commandId,
-      makeProfileChunkRequest(objectIndex, offset, length),
+      makeProfileChunkRequest(objectIndex, start + offset, length),
     );
     const chunk = parseProfileChunk(packet.payload);
-    if (chunk.profileIndex !== objectIndex || chunk.offset !== offset || chunk.length !== length) {
+    if (chunk.profileIndex !== objectIndex || chunk.offset !== start + offset || chunk.length !== length) {
       throw new Error("Chunk metadata mismatch.");
     }
     bytes.set(chunk.data, offset);
@@ -1248,8 +1260,11 @@ async function readChunked(commandId, size, objectIndex = 0) {
   return bytes;
 }
 
-async function readProfile(index) {
-  return parseProfile(await readChunked(COMMAND.GET_PROFILE_CHUNK, PROFILE_SIZE, index), index);
+async function readProfile(index, size = configInfo.value?.profile_size) {
+  if (![PROFILE_SIZE, NAMED_PROFILE_SIZE].includes(size)) throw new Error("Unsupported Profile size.");
+  const profile = parseProfile(await readChunked(COMMAND.GET_PROFILE_CHUNK, size, index), index);
+  profileNames.value[index] = profile.name;
+  return profile;
 }
 
 async function readCalibration() {
@@ -1318,11 +1333,12 @@ async function writeProfileValue(value, profileIndex) {
     COMMAND.SET_PROFILE_CHUNK,
     COMMAND.COMMIT_PROFILE_WRITE,
     bytes,
-    makeBeginProfilePayload(profileIndex),
+    makeBeginProfilePayload(profileIndex, value.profile_version),
     profileIndex,
     new Uint8Array([profileIndex]),
   );
   configInfo.value = parseConfigInfo(packet.payload);
+  profileNames.value[profileIndex] = value.name;
   return parseProfile(bytes, profileIndex);
 }
 
@@ -1401,7 +1417,7 @@ async function connectFlow() {
     digitalInputCommandSupported = null;
     if (preserve) {
       const info = parseConfigInfo((await command(COMMAND.GET_CONFIG_INFO)).payload);
-      const profile = await readProfile(selectedProfile.value);
+      const profile = await readProfile(selectedProfile.value, info.profile_size);
       const calibration = await readCalibration();
       const build = await readFirmwareBuildVersion();
       const sensor = Number.isInteger(build) && build >= MOTION_MIN_BUILD
@@ -1675,12 +1691,19 @@ async function refreshAll() {
     oledYellow.value = configInfo.value.oled_yellow;
     oledAutomatic.value = configInfo.value.oled_automatic;
     oledContrast.value = oledContrastFromFlags(configInfo.value.feature_flags);
+    profileNames.value = [];
     profileDraft.value = await readProfile(selectedProfile.value);
+    if (configInfo.value.profile_size === NAMED_PROFILE_SIZE) {
+      for (let index = 0; index < PROFILE_COUNT; ++index) {
+        if (index !== selectedProfile.value) profileNames.value[index] = decodeProfileName(
+          await readChunked(COMMAND.GET_PROFILE_CHUNK, 64, index, PROFILE_SIZE));
+      }
+    }
     calibrationDraft.value = await readCalibration();
     profileBackup.value = clone(profileDraft.value);
     calibrationBackup.value = clone(calibrationDraft.value);
     captureSavedBaselines(!configInfo.value.dirty);
-    allProfiles.value = [];
+
     resetCalibrationProgress();
     performGo(page.value, page.value === "configurator"
       ? configuratorSection.value

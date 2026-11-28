@@ -11,7 +11,7 @@
         <p v-if="session.document.legacy" class="transfer-note">Older Profile converted. Settings missing from the file will be kept.</p>
         <label v-if="connected" class="transfer-slot"><span>Destination Profile</span>
           <select v-model.number="targetIndex" :disabled="busy" aria-label="Destination Profile">
-            <option v-for="index in 4" :key="index" :value="index - 1">{{ slotLabel(index) }}</option>
+            <option v-for="index in 4" :key="index" :value="index - 1">{{ slotLabel(index) }}{{ profiles?.[index-1]?.name ? " · " + profiles[index-1].name : "" }}</option>
           </select>
         </label>
         <p v-else class="transfer-note">Connect your controller to choose a destination and check compatibility.</p>
@@ -19,7 +19,7 @@
       <div v-if="exporting || session.document" class="transfer-modules">
         <label v-for="item in items" :key="item.id" class="transfer-module" :class="{ unavailable: !exporting && !item.compatible }">
           <input v-model="selected" type="checkbox" :value="item.id" :disabled="busy || (!exporting && !item.compatible)">
-          <span><strong>{{ item.label }}</strong><small v-if="item.reason">{{ item.reason }}</small><small v-else>{{ item.detail }}</small></span>
+          <span><strong>{{ item.label }}</strong><small v-if="item.id === 'name'" data-i18n-ignore>{{ exporting ? (session.profile.name || "—") : (session.document.modules.find(m => m.id === "name")?.data || "—") }}</small><small v-if="item.reason">{{ item.reason }}</small><small v-else>{{ item.detail }}</small></span>
         </label>
       </div>
       <p v-if="exporting" class="transfer-note">Exporting the current Profile draft.</p>
@@ -44,22 +44,26 @@ import { X } from "@lucide/vue";
 import { currentLocale, translate } from "../../i18n.js";
 import { MODULES, DEFAULT_MODULES, createTransferDocument, createShareLink, assessTransfer } from "./document.js";
 
-const props = defineProps({ session: { type: Object, required: true }, capabilities: Object, connected: Boolean, busy: Boolean, suspended: Boolean });
+const props = defineProps({ session: { type: Object, required: true }, capabilities: Object, connected: Boolean, busy: Boolean, suspended: Boolean, profiles: Array });
 const emit = defineEmits(["close", "connect", "import"]);
 const panel = ref(null);
 const exporting = computed(() => props.session.mode === "export");
 const targetIndex = ref(props.session.targetIndex ?? 0);
-const selected = ref(exporting.value ? [...DEFAULT_MODULES] : []);
+/** @brief Legacy Profiles omit the name module entirely. */
+function defaultSelection(session) {
+  return session.mode === "export" ? [...DEFAULT_MODULES, ...(session.profile.name === undefined ? [] : ["name"])] : [];
+}
+const selected = ref(defaultSelection(props.session));
 const error = ref("");
 const status = ref("");
-const items = computed(() => exporting.value ? MODULES : props.session.document ? assessTransfer(props.session.document, props.connected ? props.capabilities : null) : []);
+const items = computed(() => exporting.value ? MODULES.filter(m => m.id !== "name" || props.session.profile.name !== undefined) : props.session.document ? assessTransfer(props.session.document, props.connected ? props.capabilities : null) : []);
 let selectionInitialized = false;
 let previousFocus;
 
 // A new share URL can replace an open export dialog without unmounting it.
 watch(() => props.session, (session) => {
   targetIndex.value = session.targetIndex ?? 0;
-  selected.value = session.mode === "export" ? [...DEFAULT_MODULES] : [];
+  selected.value = defaultSelection(session);
   selectionInitialized = false;
   error.value = "";
   status.value = "";

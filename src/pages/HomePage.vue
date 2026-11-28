@@ -7,6 +7,7 @@
       :selected="selectedProfile"
       :disabled="!connected || busy || profileSwitchBlocked"
       @select="$emit('switch-profile', $event)"
+      @rename="(index, name) => $emit('rename', index, name)"
       @edit="$emit('edit-profile', $event)"
     />
     <div v-if="!connected" class="empty-state">
@@ -52,5 +53,5 @@ defineProps({
   selectedProfile: Number, raw: Object, snapshot: Object, calibration: Object,
   stateLabel: String,
 });
-defineEmits(["connect", "switch-profile", "edit-profile"]);
+defineEmits(["connect", "switch-profile", "edit-profile", "rename"]);
 </script>

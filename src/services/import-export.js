@@ -3,6 +3,7 @@ import {
   ANALOG_CALIBRATION_SIZE,
   BUTTON_DEBOUNCE_MAX_SAMPLES,
   BUTTON_DEBOUNCE_MIN_SAMPLES,
+  NAMED_PROFILE_SIZE, NAMED_PROFILE_VERSION,
   LEGACY_PROFILE_SIZE,
   LEGACY_PROFILE_VERSION,
   PREVIOUS_PROFILE_VERSION,
@@ -60,6 +61,8 @@ function serialize(format, payload) {
 }
 
 function migrateProfileBytes(source, profileVersion) {
+  if (source.byteLength < 2 || new DataView(source.buffer, source.byteOffset).getUint16(0, true) !== profileVersion)
+    throw new Error("Profile version requires an explicit migration.");
   const isV5 = profileVersion === LEGACY_PROFILE_VERSION
     && source.byteLength === LEGACY_PROFILE_SIZE;
   const isV6 = profileVersion === PREVIOUS_PROFILE_VERSION
@@ -70,6 +73,7 @@ function migrateProfileBytes(source, profileVersion) {
 }
 
 function hasCurrentProfileLayout(source) {
+  if (source.byteLength === NAMED_PROFILE_SIZE) return new DataView(source.buffer, source.byteOffset).getUint16(0, true) === NAMED_PROFILE_VERSION;
   if (source.byteLength !== PROFILE_SIZE) return false;
   return new DataView(source.buffer, source.byteOffset, source.byteLength)
     .getUint16(0, true) === PROFILE_VERSION;
@@ -113,11 +117,7 @@ export function importProfile(envelope, targetIndex, baselineRaw = null) {
   validateEnvelope(envelope);
   if (envelope.format !== PROFILE_FORMAT) throw new Error("Choose a Profile file, not a full device backup.");
   let source = base64ToBytes(envelope.payload.profile_bytes);
-  if (
-    envelope.payload.profile_version !== PROFILE_VERSION
-  ) {
-    source = migrateProfileBytes(source, envelope.payload.profile_version);
-  }
+  source = migrateProfileBytes(source, envelope.payload.profile_version);
   if (!hasCurrentProfileLayout(source)) {
     throw new Error("Profile version requires an explicit migration.");
   }
@@ -141,6 +141,7 @@ export function importProfile(envelope, targetIndex, baselineRaw = null) {
     const preserved = new Uint8Array(baselineRaw);
     const known = parseProfile(source, targetIndex);
     known.resolver.reserved = preserved.slice(244, 252);
+    if (preserved.length === NAMED_PROFILE_SIZE && known.name === undefined) known.name = parseProfile(preserved).name;
     known.raw = preserved;
     writeProfileDraftToPayload(preserved, known, {
       allowReserved: true, targetVersion: baselineRaw[104],
@@ -152,9 +153,7 @@ export function importProfile(envelope, targetIndex, baselineRaw = null) {
 
 function importBackupProfile(payload, index) {
   let source = base64ToBytes(payload.profile_bytes);
-  if (payload.profile_version !== PROFILE_VERSION) {
-    source = migrateProfileBytes(source, payload.profile_version);
-  }
+  source = migrateProfileBytes(source, payload.profile_version);
   if (!hasCurrentProfileLayout(source)) {
     throw new Error(`Backup Profile ${index + 1} requires an explicit migration.`);
   }
