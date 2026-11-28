@@ -1,14 +1,23 @@
 <template>
-  <section class="curve-editor" :class="{ 'has-anti-config': antiConfig }">
+  <section class="curve-editor" :class="{ 'has-anti-config': antiConfig }" tabindex="0" :aria-label="label"
+    @paste="$emit('paste-curve-text', $event)">
     <div class="response-head">
       <div class="help-label"><strong>{{ label }}</strong><HelpTip v-if="showHelp" id="R10" /></div>
-      <select :value="preset" @change="applyPreset($event.target.value)">
-        <option value="linear">Linear</option>
-        <option value="centerPrecise">Center Precise</option>
-        <option value="centerAggressive">Center Aggressive</option>
-        <option value="earlyFull">Early Full</option>
-        <option value="custom">Custom</option>
-      </select>
+      <div class="curve-toolbar">
+        <select :value="preset" @change="applyPreset($event.target.value)">
+          <option value="linear">Linear</option>
+          <option value="centerPrecise">Center Precise</option>
+          <option value="centerAggressive">Center Aggressive</option>
+          <option value="earlyFull">Early Full</option>
+          <option value="custom">Custom</option>
+        </select>
+        <button type="button" class="icon-button" aria-label="Copy curve" title="Copy curve" @click="$emit('copy-curve')">
+          <Copy class="icon" aria-hidden="true" />
+        </button>
+        <button v-if="canPaste" type="button" class="icon-button" aria-label="Paste curve" title="Paste curve" @click="$emit('paste-curve')">
+          <Clipboard class="icon" aria-hidden="true" />
+        </button>
+      </div>
     </div>
     <div class="deadzone-grid">
       <div class="deadzone-setting">
@@ -154,6 +163,7 @@
 </template>
 
 <script setup>
+import { Clipboard, Copy } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { Q15_ONE } from "./protocol.js";
 import { CURVE_PRESETS, curvePresetToQ15, validateResponse } from "./calibration.js";
@@ -168,8 +178,9 @@ const props = defineProps({
   baselineAntiConfig: { type: Object, default: null },
   antiSupported: { type: Boolean, default: true },
   showHelp: { type: Boolean, default: false },
+  canPaste: { type: Boolean, default: false },
 });
-const emit = defineEmits(["update:modelValue", "update:antiConfig"]);
+const emit = defineEmits(["update:modelValue", "update:antiConfig", "copy-curve", "paste-curve", "paste-curve-text"]);
 const chart = ref(null);
 const dragIndex = ref(null);
 const dragPointerId = ref(null);
@@ -422,6 +433,21 @@ function applyPreset(name) {
 </script>
 
 <style scoped>
+.curve-editor:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.response-head { flex-wrap: wrap; row-gap: 8px; }
+.response-head > .help-label { flex-basis: auto; white-space: nowrap; }
+.curve-toolbar { display: flex; align-items: center; gap: 6px; max-width: 100%; margin-inline-start: auto; }
+.curve-toolbar select { min-width: 0; padding-inline: 8px; font-size: 13px; }
+.curve-toolbar .icon-button {
+  flex: 0 0 auto;
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+}
+.curve-toolbar .icon-button:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface-2));
+}
 .deadzone-grid { align-items: start; }
 .deadzone-setting { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .has-anti-config .deadzone-grid { min-height: 170px; }

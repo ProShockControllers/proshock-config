@@ -43,12 +43,17 @@
             :baseline-value="baselineResponses?.[index]"
             :anti-config="section === 'sticks' ? profile?.stick_rc?.[index] : null"
             :baseline-anti-config="section === 'sticks' ? baselineProfile?.stick_rc?.[index] : null"
-            :anti-supported="!connected || configInfo?.schema_version >= 13"
+            :anti-supported="extendedCurvesSupported"
             @update:anti-config="$emit('stick-rc', { stickIndex: index, value: $event })"
             :show-help="section === 'sticks'"
+            :can-paste="canPasteFromClipboard"
             @update:model-value="$emit('response', { kind: section, index, value: $event })"
+            @copy-curve="copyCurveToClipboard(index)"
+            @paste-curve="pasteCurveFromClipboard(index)"
+            @paste-curve-text="pasteCurveText(index, $event)"
           />
         </div>
+        <p v-if="clipboardUnavailable" class="support-note">Clipboard access is unavailable. Focus a curve card and press Ctrl/⌘+V to paste.</p>
         <div class="button-row">
           <button type="button" @click="$emit('reset-curves', section)">Reset curves</button>
           <button type="button" @click="$emit('copy-curve', section)">Copy first to second</button>
@@ -141,10 +146,12 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
 import AnalogDirectionEditor from "../components/AnalogDirectionEditor.vue";
 import AdcSettings from "../components/AdcSettings.vue";
 import { analogAxisInvert } from "../analog-direction.js";
+import { cloneConfigData } from "../clone-data.js";
+import { canPasteCurve, encodeCurveClipboard, parseCurveClipboard } from "../curve-clipboard.js";
 import CurveEditor from "../CurveEditor.vue";
 import InputViewer from "../components/InputViewer.vue";
 import RCFilterEditor from "../components/RCFilterEditor.vue";
@@ -158,9 +165,9 @@ const props = defineProps({
   section: String, selectedProfile: Number, profile: Object,
   baselineProfile: Object, pollrateHz: String, bootProfile: Number, ribbonMode: Number, adcBits: Number, raw: Object,
   snapshot: Object, calibration: Object, configInfo: Object,
-  directionDisabled: Boolean, connected: Boolean, readDigitalInput: Function, canTest: Boolean,
+  directionDisabled: Boolean, connected: Boolean, readDigitalInput: Function, canTest: Boolean, curveClipboardBlocked: Boolean,
 });
-const emit = defineEmits(["apply-boot-mode", "usb-backend", "adc-bits", "ribbon-mode", "direction", "section", "profile-color", "pollrate", "boot-profile", "response", "resolver", "button-debounce", "stick-shape", "stick-rc", "debounce-validity", "reset-curves", "copy-curve", "calibrate"]);
+const emit = defineEmits(["apply-boot-mode", "usb-backend", "adc-bits", "ribbon-mode", "direction", "section", "profile-color", "pollrate", "boot-profile", "response", "resolver", "button-debounce", "stick-shape", "stick-rc", "debounce-validity", "reset-curves", "copy-curve", "curve-clipboard-status", "calibrate"]);
 function requestMode(select) {
   const target = Number(select.value);
   select.value = String(props.usbBackend);
@@ -181,7 +188,110 @@ const lightingSwatches = [
 ];
 const responses = computed(() => props.section === "sticks" ? props.profile?.stick_response || [] : props.profile?.trigger_response || []);
 const baselineResponses = computed(() => props.section === "sticks" ? props.baselineProfile?.stick_response : props.baselineProfile?.trigger_response);
-const responseLabels = computed(() => props.section === "sticks" ? ["Left stick radial response", "Right stick radial response"] : ["L2 response", "R2 response"]);
+const responseLabels = computed(() => props.section === "sticks" ? ["Left stick", "Right stick"] : ["L2 response", "R2 response"]);
+const extendedCurvesSupported = computed(() => !props.connected || props.configInfo?.schema_version >= 13);
+const curveSection = computed(() => !props.curveClipboardBlocked && responses.value.length
+  && ["sticks", "triggers"].includes(props.section) ? props.section : null);
+const clipboardCurve = shallowRef(null);
+const clipboardUnavailable = ref(false);
+const canPasteFromClipboard = computed(() => canPasteCurve(clipboardCurve.value, curveSection.value, extendedCurvesSupported.value));
+let pendingCurveRead = null;
+
+/** @brief Request a focused clipboard read and retain only validated curve data. */
+async function readCurveClipboard(fresh = false) {
+  if (!curveSection.value || !document.hasFocus()) return null;
+  if (pendingCurveRead && !fresh) return pendingCurveRead;
+  if (!navigator.clipboard?.readText) {
+    clipboardUnavailable.value = true;
+    clipboardCurve.value = null;
+    return null;
+  }
+
+  const read = navigator.clipboard.readText().then(
+    (text) => {
+      if (pendingCurveRead !== read) return null;
+      clipboardUnavailable.value = false;
+      clipboardCurve.value = parseCurveClipboard(text);
+      return clipboardCurve.value;
+    },
+    () => {
+      if (pendingCurveRead === read) {
+        clipboardUnavailable.value = true;
+        clipboardCurve.value = null;
+      }
+      return null;
+    },
+  ).finally(() => {
+    if (pendingCurveRead === read) pendingCurveRead = null;
+  });
+  pendingCurveRead = read;
+  return read;
+}
+
+watch(curveSection, (section, previous, onCleanup) => {
+  if (!section) return;
+  const refresh = () => void readCurveClipboard();
+  const clipboardChanged = () => {
+    if (!clipboardUnavailable.value) void readCurveClipboard();
+  };
+  const clipboard = navigator.clipboard;
+  window.addEventListener("focus", refresh);
+  clipboard?.addEventListener("clipboardchange", clipboardChanged);
+  onCleanup(() => {
+    window.removeEventListener("focus", refresh);
+    clipboard?.removeEventListener("clipboardchange", clipboardChanged);
+    pendingCurveRead = null;
+    clipboardCurve.value = null;
+    clipboardUnavailable.value = false;
+  });
+  refresh();
+}, { immediate: true });
+
+/** @brief Copy the current draft, including only curve-related anti-deadzone fields. */
+async function copyCurveToClipboard(index) {
+  const response = responses.value[index];
+  const kind = curveSection.value;
+  if (!kind || !response) return;
+  const anti = extendedCurvesSupported.value ? props.profile?.stick_rc?.[index] : null;
+  try {
+    await navigator.clipboard.writeText(encodeCurveClipboard(kind, response, anti));
+  } catch {
+    emit("curve-clipboard-status", "Could not copy the curve to the clipboard.");
+    return;
+  }
+  emit("curve-clipboard-status", "Curve copied to the clipboard.");
+  void readCurveClipboard(true);
+}
+
+/** @brief Stage a validated response through the same events as manual curve edits. */
+function stageCurvePaste(index, curve) {
+  const kind = curveSection.value;
+  if (!responses.value[index] || !canPasteCurve(curve, kind, extendedCurvesSupported.value)) return false;
+  emit("response", { kind, index, value: cloneConfigData(curve.response) });
+  const stickRc = props.profile?.stick_rc?.[index];
+  if (curve.antiDeadzone && extendedCurvesSupported.value && stickRc) {
+    emit("stick-rc", { stickIndex: index, value: { ...stickRc, ...curve.antiDeadzone } });
+  }
+  return true;
+}
+
+/** @brief Recheck the clipboard on click and keep the original draft and section as the target. */
+async function pasteCurveFromClipboard(index) {
+  const profile = props.profile;
+  const section = curveSection.value;
+  const curve = await readCurveClipboard(true);
+  if (props.profile !== profile || curveSection.value !== section) return;
+  if (!stageCurvePaste(index, curve) && !clipboardUnavailable.value) {
+    emit("curve-clipboard-status", "The clipboard does not contain a compatible curve.");
+  }
+}
+
+/** @brief Handle the browser's native paste gesture when a card has focus. */
+function pasteCurveText(index, event) {
+  if (event.defaultPrevented || event.target.isContentEditable || event.target.closest("input, textarea, select")) return;
+  const curve = parseCurveClipboard(event.clipboardData?.getData("text/plain"));
+  if (stageCurvePaste(index, curve)) event.preventDefault();
+}
 </script>
 
 <style scoped>
