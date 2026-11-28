@@ -2,7 +2,7 @@ import { cloneConfigData } from "../../clone-data.js";
 import { validateResponse } from "../../calibration.js";
 import { validateStickRc } from "../../rc-filter.js";
 import { validateResolver, resolverForVersion, hasGyroToggle, GYRO_TOGGLE_MIN_BUILD } from "../../resolver-schema.js";
-import { Q15_ONE, BUTTON_DEBOUNCE_MIN_SAMPLES, BUTTON_DEBOUNCE_MAX_SAMPLES, createDefaultStickRc } from "../../protocol.js";
+import { validProfileName, Q15_ONE, BUTTON_DEBOUNCE_MIN_SAMPLES, BUTTON_DEBOUNCE_MAX_SAMPLES, createDefaultStickRc } from "../../protocol.js";
 import { PROFILE_FORMAT, importProfile, base64ToBytes, bytesToBase64, crc32 } from "../../services/import-export.js";
 
 export const TRANSFER_FORMAT = "proshock4/profile-modules";
@@ -18,8 +18,9 @@ export const MODULES = [
   { id: "lighting", label: "Lighting", detail: "Profile color" },
   { id: "pollrate", label: "Poll rate", detail: "Profile report rate" },
   { id: "debounce", label: "Button debounce", detail: "Button debounce duration" },
+  { id: "name", label: "Profile name", detail: "" },
 ];
-export const DEFAULT_MODULES = MODULES.filter(({ id }) => id !== "shape").map(({ id }) => id);
+export const DEFAULT_MODULES = MODULES.filter(({ id }) => id !== "shape" && id !== "name").map(({ id }) => id);
 const RC_FIELDS = ["flags", "smoothing_alpha_q15", "boost_fast_alpha_q15", "boost_slow_alpha_q15", "boost_gain_q8_8"];
 const ANTI_FIELDS = ["anti_deadzone_enabled", "anti_deadzone_gain_tenths"];
 
@@ -82,6 +83,7 @@ function responseData(response) {
 /** @brief Extract the transferable fields from a Profile draft. */
 function profileModules(profile, includeAnti = true) {
   return {
+    name: profile.name,
     sticks: { responses: profile.stick_response.map(responseData), ...(includeAnti ? { anti_deadzone: profile.stick_rc.map((rc) => pick(rc, ANTI_FIELDS)) } : {}) },
     triggers: { responses: profile.trigger_response.map(responseData) },
     rc: profile.stick_rc.map((rc) => pick(rc, RC_FIELDS)),
@@ -95,6 +97,7 @@ function profileModules(profile, includeAnti = true) {
 /** @brief Validate one known module without interpreting future module versions. */
 function validateModule(id, data) {
   switch (id) {
+    case "name": return validProfileName(data);
     case "sticks": return pair(data?.responses, validResponse)
       && (data.anti_deadzone === undefined || pair(data.anti_deadzone, validAnti));
     case "triggers": return pair(data?.responses, validResponse);
@@ -136,9 +139,9 @@ function parseLegacyDocument(envelope) {
   const profile = importProfile(envelope, 0);
   // Older exporters always reported the newest schema. Nonzero v7 anti fields
   // are evidence of the extension; ambiguous legacy zero bytes preserve the target.
-  const includeAnti = version >= 7 && profile.stick_rc.some((rc) => rc.anti_deadzone_enabled || rc.anti_deadzone_gain_tenths);
+  const includeAnti = version >= 8 || version === 7 && profile.stick_rc.some((rc) => rc.anti_deadzone_enabled || rc.anti_deadzone_gain_tenths);
   const values = profileModules(profile, includeAnti);
-  const present = MODULES.filter(({ id }) => !(id === "rc" && version < 6) && !(id === "debounce" && version < 7));
+  const present = MODULES.filter(({ id }) => !(id === "name" && version < 8) && !(id === "rc" && version < 6) && !(id === "debounce" && version < 7));
   const modules = present.map(({ id }) => ({ id, version: 1, data: values[id] }));
   return { format: TRANSFER_FORMAT, format_version: 1, source: { profile_version: version }, modules, crc32: checksum(modules), legacy: true };
 }
@@ -193,6 +196,7 @@ function incompatibility(entry, capabilities) {
   if (!Number.isInteger(capabilities?.schema_version)) return "Connect a controller to check compatibility.";
   if (capabilities.schema_version < 11) return "Update firmware to import Profile modules.";
   const { id, data } = entry;
+  if (id === "name" && capabilities.schema_version < 14) return "Update firmware to rename Profiles.";
   if (["sticks", "triggers"].includes(id) && capabilities.schema_version < 13) {
     if (data.responses.some((response) => response.curve.output_q15.at(-1) !== Q15_ONE)) return "Update firmware to adjust the curve endpoint.";
     if (data.anti_deadzone?.some((anti) => anti.anti_deadzone_enabled || anti.anti_deadzone_gain_tenths)) return "Update firmware to use anti-deadzone.";
@@ -226,6 +230,7 @@ export function mergeTransfer(target, document, selected, capabilities) {
   for (const id of selected) {
     const data = cloneConfigData(parsed.modules.find((entry) => entry.id === id).data);
     switch (id) {
+      case "name": draft.name = data; break;
       case "sticks":
         draft.stick_response = data.responses.map(responseData);
         if (data.anti_deadzone) draft.stick_rc = draft.stick_rc.map((rc, index) => ({ ...rc, ...pick(data.anti_deadzone[index], ANTI_FIELDS) }));
@@ -240,9 +245,10 @@ export function mergeTransfer(target, document, selected, capabilities) {
     }
   }
   const values = profileModules(draft);
-  if (MODULES.some(({ id }) => !validateModule(id, values[id]))) throw new Error("Merged Profile contains invalid settings.");
+  if (MODULES.some(({ id }) => !(id === "name" && draft.name === undefined) && !validateModule(id, values[id]))) throw new Error("Merged Profile contains invalid settings.");
   // Validate the entire resulting profile against the connected device before staging.
   for (const { id } of MODULES) {
+    if (id === "name" && draft.name === undefined) continue;
     const reason = incompatibility({ id, version: 1, data: values[id] }, capabilities);
     if (reason) throw new Error(reason);
   }

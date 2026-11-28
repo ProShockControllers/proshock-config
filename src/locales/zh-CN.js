@@ -1,6 +1,10 @@
 import { registerLocale } from "../i18n.js";
 
 registerLocale("zh-CN", "中文", {
+  "Rename Profile": "重命名配置",
+  "Profile name": "配置名称",
+  "Invalid Profile name.": "配置名称无效。",
+  "Update firmware to rename Profiles.": "升级固件后可重命名配置。",
   "Button mapping": "按键映射",
   "Close": "关闭",
   "Curves and deadzones; keep target anti-deadzone.": "曲线与死区，反死区沿用目标槽位。",

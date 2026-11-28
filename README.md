@@ -383,3 +383,10 @@ local to the browser. Video is decoded once into at most 45 small RGBA frames;
 slider changes reuse the cache. Preview and upload use the exact same packed
 bytes and CRC. Edits block upload until regeneration finishes; file/type changes
 cancel obsolete decoding and release retained pixels. No asset protocol change.
+
+### Profile 名称（schema 14）
+
+将鼠标移到首页槽位或顶部的配置名称上，点击铅笔修改名称。名称最多可用 63 字节
+UTF-8，清空后显示槽位编号。确认后名称进入草稿，Apply 应用到 RAM，Save 保存。
+文件和分享链接默认包含名称。导入窗口显示来源名称，取消勾选“配置名称”可保留
+目标槽名称。旧文件没有名称字段，旧固件仍按 384 字节读写。

@@ -73,7 +73,24 @@ export const CONFIG_HEADER_SIZE = 7;
 export const IAP_PACKET_SIZE = 64;
 export const PAYLOAD_SIZE = 56;
 export const LEGACY_PROFILE_SIZE = 320;
-export const PROFILE_SIZE = 384;
+export const PROFILE_SIZE = 384; // v7 wire layout
+export const NAMED_PROFILE_SIZE = 448;
+export const NAMED_PROFILE_VERSION = 8;
+
+/** @brief Check UTF-8 byte capacity and reject controls and isolated surrogates. */
+export function validProfileName(name) {
+  return typeof name === "string" && !/[\p{Cc}\p{Cs}]/u.test(name)
+    && new TextEncoder().encode(name).length <= 63;
+}
+
+/** @brief Decode a complete canonical 64-byte name field. */
+export function decodeProfileName(field) {
+  const length = field[0];
+  if (field.length !== 64 || length > 63 || field.slice(length + 1).some(Boolean)) throw new Error("Invalid Profile name.");
+  const name = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(field.subarray(1, 1 + length));
+  if (!validProfileName(name)) throw new Error("Invalid Profile name.");
+  return name;
+}
 export const PROFILE_CHUNK_DATA_SIZE = 48;
 export const PROFILE_CHUNK_HEADER_SIZE = 8;
 export const PROFILE_COUNT = 4;
@@ -85,7 +102,7 @@ export const CONFIG_INFO_SIZE = 56;
 export const RAW_SIZE = 20;
 export const DIGITAL_INPUT_SIZE = 8;
 export const PROTOCOL_VERSION = 2;
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 export const FEATURE_RIBBON_HML = 0x00000001;
 export const CAPABILITY_RIBBON_MODE = 0x01;
 export const FEATURE_ADC_DEPTH_MASK = 0x06;
@@ -299,12 +316,15 @@ function writeStickRc(payload, view, offset, rc) {
 }
 
 export function parseProfile(payload, index = 0) {
-  if (payload.byteLength !== PROFILE_SIZE) {
+  if (![PROFILE_SIZE, NAMED_PROFILE_SIZE].includes(payload.byteLength)) {
     throw new Error(`Unexpected profile payload size: ${payload.byteLength}`);
   }
   const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+  const named = payload.byteLength === NAMED_PROFILE_SIZE;
+  if (view.getUint16(0, true) !== (named ? NAMED_PROFILE_VERSION : PROFILE_VERSION)) throw new Error("Unsupported Profile version.");
   return {
     index,
+    ...(named ? {name: decodeProfileName(payload.subarray(PROFILE_SIZE))} : {}),
     profile_version: view.getUint16(0, true),
     flags: view.getUint16(2, true),
     color_rgb: [payload[4], payload[5], payload[6]],
@@ -347,11 +367,19 @@ export function writeProfileDraftToPayload(payload, draft, resolverOptions = {})
   if (resolverOptions.gyroToggleSupported === false && draft.resolver && hasGyroToggle(draft.resolver)) {
     throw new Error("Update firmware to use Toggle gyro output.");
   }
-  if (payload.byteLength !== PROFILE_SIZE) {
+  if (![PROFILE_SIZE, NAMED_PROFILE_SIZE].includes(payload.byteLength)) {
     throw new Error(`Unexpected profile payload size: ${payload.byteLength}`);
   }
   const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
-  view.setUint16(0, PROFILE_VERSION, true);
+  const named = payload.byteLength === NAMED_PROFILE_SIZE;
+  if (named) {
+    if (!validProfileName(draft.name)) throw new Error("Invalid Profile name.");
+    const encoded = new TextEncoder().encode(draft.name);
+    payload.fill(0, PROFILE_SIZE);
+    payload[PROFILE_SIZE] = encoded.length;
+    payload.set(encoded, PROFILE_SIZE + 1);
+  }
+  view.setUint16(0, named ? NAMED_PROFILE_VERSION : PROFILE_VERSION, true);
   view.setUint16(2, draft.flags || 0, true);
   payload.set(draft.color_rgb.map((value) => Math.max(0, Math.min(255, value))), 4);
   payload[7] = normalizeButtonDebounceSamples(
@@ -712,10 +740,10 @@ export function makeVersionPayload(version) {
   return payload;
 }
 
-export function makeBeginProfilePayload(profileIndex) {
+export function makeBeginProfilePayload(profileIndex, version = PROFILE_VERSION) {
   const payload = new Uint8Array(3);
   payload[0] = profileIndex;
-  new DataView(payload.buffer).setUint16(1, PROFILE_VERSION, true);
+  new DataView(payload.buffer).setUint16(1, version, true);
   return payload;
 }
 
