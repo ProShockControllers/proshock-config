@@ -57,6 +57,7 @@
       @response="setResponse" @resolver="setResolver" @button-debounce="setButtonDebounce"
       @stick-shape="setStickShape" @stick-rc="setStickRc"
       @reset-curves="resetCurves" @copy-curve="copyCurve"
+      :curve-clipboard-blocked="connectionBlocked" @curve-clipboard-status="notify"
       @calibrate="requestGo('calibration')"
     />
     <div v-else-if="page === 'calibration' && !iapMode" class="page calibration-workspace">
