@@ -119,7 +119,7 @@
           <button type="button" role="menuitem" :disabled="!connected || busy || iapActive" @click="emitMore('refresh')">
             <RefreshCw class="menu-icon" />Refresh device
           </button>
-          <button type="button" role="menuitem" :disabled="!connected && !allowOffline" @click="emitMore('import-profile')">Import Profile</button>
+          <button type="button" role="menuitem" :disabled="busy || iapActive" @click="emitMore('import-profile')">Import Profile</button>
           <button type="button" role="menuitem" @click="emitMore('export-profile')">Export Profile</button>
           <button type="button" role="menuitem" :disabled="!connected" @click="emitMore('export-backup')">Export Full Backup</button>
           <button type="button" role="menuitem" @click="emitMore('device-info')">Device Information</button>
