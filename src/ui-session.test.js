@@ -985,3 +985,137 @@ test('contrast gates old builds, applies, saves and rolls back without changing 
   assert.equal(await run('rollbackAppliedChanges()'),true);
   assert.equal(run('oledContrast.value'),42);
 });
+
+// Profile transfer exercises the production App orchestration against a fake device.
+const { createTransferDocument, createShareLink } = await import('./features/profile-transfer/document.js');
+/** @brief Open a transfer in the App harness using a real module document. */
+function prepareTransfer(run, selected = ['lighting']) {
+  run(`connected.value = true;
+    configInfo.value = {schema_version:13, boot_profile:0, feature_flags:0, dirty:false};
+    firmwareBuildVersion.value = 2026112201;
+    const incomingProfile = clone(profileDraft.value);
+    incomingProfile.color_rgb = [1, 2, 3];`);
+  const document = createTransferDocument(run('incomingProfile'), selected, {schema_version:13, firmware_build:2026112201});
+  run(`transferSession.value = {mode:'import', document:${JSON.stringify(document)}, targetIndex:0}`);
+  return document;
+}
+/** @brief Drain the queued requestNavigation action and asynchronous readback. */
+async function settleTransfer() {
+  await new Promise(resolve => setImmediate(resolve));
+}
+
+test('Profile import stages selected fields in the active draft and makes no device write', async () => {
+  const run = harness();
+  prepareTransfer(run);
+  run(`profileDraft.value.stick_response[0].inner_deadzone_q15 = 2000;
+    let writes = 0; command = async () => {writes++; throw new Error('Unexpected write')};
+    requestTransferImport({targetIndex:0, selected:['lighting']});`);
+  await settleTransfer();
+  assert.equal(run('JSON.stringify(profileDraft.value.color_rgb)'), '[1,2,3]');
+  assert.equal(run('profileDraft.value.stick_response[0].inner_deadzone_q15'), 2000);
+  assert.equal(run('writes'), 0);
+  assert.equal(run('hasDraft.value'), true);
+  assert.equal(run('canApply.value'), true);
+  assert.equal(run('transferSession.value'), null);
+  assert.equal(run('profileBackup.value.color_rgb[0]'), 48);
+});
+
+test('destination import reads, switches and merges the latest target while preserving reserved data', async () => {
+  const run = harness();
+  prepareTransfer(run);
+  run(`const target = clone(profileDraft.value); target.index = 2; target.stick_rc[0].smoothing_alpha_q15=1234; target.raw[350]=165;
+    let switches=0, reads=0;
+    readProfile = async () => {reads++; return clone(target)};
+    switchProfile = async index => {switches++; selectedProfile.value=index; profileDraft.value=clone(target); profileBackup.value=clone(target); return true};
+    requestTransferImport({targetIndex:2, selected:['lighting']});`);
+  await settleTransfer();
+  assert.equal(run('reads'), 1);
+  assert.equal(run('switches'), 1);
+  assert.equal(run('selectedProfile.value'), 2);
+  assert.equal(run('profileDraft.value.raw[350]'), 165);
+  assert.equal(run('profileDraft.value.stick_rc[0].smoothing_alpha_q15'), 1234);
+  assert.equal(run('JSON.stringify(profileDraft.value.color_rgb)'), '[1,2,3]');
+});
+
+test('switching destination reuses unsaved-work guard and cancellation retains the import', async () => {
+  const run = harness();
+  prepareTransfer(run);
+  run(`profileDraft.value.color_rgb = [8,8,8]; let switches=0;
+    switchProfile = async () => {switches++; return true};
+    requestTransferImport({targetIndex:1, selected:['lighting']});`);
+  await settleTransfer();
+  assert.equal(run('leaveGuardOpen.value'), true);
+  assert.equal(run('switches'), 0);
+  run('closeLeaveGuard()');
+  assert.equal(run('transferSession.value.mode'), 'import');
+  assert.equal(run('JSON.stringify(profileDraft.value.color_rgb)'), '[8,8,8]');
+});
+
+test('disconnect during target read prevents switching and keeps the pending import', async () => {
+  const run = harness();
+  prepareTransfer(run);
+  run(`let completeRead, switches=0;
+    readProfile=() => new Promise(resolve => {completeRead=resolve});
+    switchProfile=async () => {switches++; return true};
+    requestTransferImport({targetIndex:1, selected:['lighting']});
+    connected.value=false; completeRead(clone(profileDraft.value));`);
+  await settleTransfer();
+  assert.equal(run('switches'), 0);
+  assert.match(run('transferSession.value.error'), /Reconnect/);
+  assert.equal(run('hasDraft.value'), false);
+  assert.equal(run('transferBusy.value'), false);
+});
+
+test('compatibility is rechecked before a destination switch or draft mutation', async () => {
+  const run = harness();
+  prepareTransfer(run, ['sticks']);
+  run(`configInfo.value.schema_version = 11; let switches=0;
+    readProfile=async () => clone(profileDraft.value);
+    switchProfile=async () => {switches++; return true};
+    requestTransferImport({targetIndex:1, selected:['sticks']});`);
+  await settleTransfer();
+  assert.equal(run('switches'), 0);
+  assert.match(run('transferSession.value.error'), /compatible/);
+  assert.equal(run('hasDraft.value'), false);
+});
+
+test('share entry preserves a parsed document across connection cancellation and reports invalid links', async () => {
+  const run = harness();
+  const document = prepareTransfer(run);
+  const hash = new URL(createShareLink(document)).hash;
+  run(`connected.value=false; client.connect = async () => null; openShareRoute(${JSON.stringify(hash)});`);
+  assert.equal(run('transferSession.value.document.modules[0].id'), 'lighting');
+  await run('connectForTransfer()');
+  assert.equal(run('connected.value'), false);
+  assert.equal(run('transferSession.value.document.modules[0].id'), 'lighting');
+  run('openShareRoute("#/import?base64=bad!")');
+  assert.match(run('transferSession.value.error'), /invalid/);
+});
+
+test('imported drafts pass through explicit Apply then verified Save', async () => {
+  const run = harness();
+  prepareTransfer(run);
+  run(`let profileWrites=0, saves=0, dirty=0;
+    const transferInfo = () => {
+      const payload=new Uint8Array(56);
+      new DataView(payload.buffer).setUint16(0,13,true); payload[7]=dirty;
+      return {payload};
+    };
+    captureSavedBaselines(true);
+    writeChunked=async () => {profileWrites++;dirty=1;return transferInfo()};
+    command=async (id) => {
+      if(id===COMMAND.SAVE_CONFIG) {saves++;dirty=0;return {payload:new Uint8Array(16)}};
+      return transferInfo();
+    };
+    requestTransferImport({targetIndex:0,selected:['lighting']});`);
+  await settleTransfer();
+  assert.equal(run('profileWrites'), 0);
+  assert.equal(run('saves'), 0);
+  await run('writeProfile()');
+  assert.equal(run('profileWrites'), 1);
+  assert.equal(run('hasDraft.value'), false);
+  assert.equal(run('canSave.value'), true);
+  assert.equal(await run('saveConfig()'), true);
+  assert.equal(run('saves'), 1);
+  assert.equal(run('canSave.value'), false);
+});

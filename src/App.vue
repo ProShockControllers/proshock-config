@@ -1,6 +1,6 @@
 <template>
   <main class="app-shell">
-    <div :inert="connectionBlocked || undefined" :aria-hidden="connectionBlocked || undefined" :class="{ 'connection-covered': connectionBlocked, 'settings-footer-page': settingsFooterVisible || automaticCalibrationPage }">
+    <div :inert="connectionBlocked || (!!transferSession && !leaveGuardOpen) || undefined" :aria-hidden="connectionBlocked || undefined" :class="{ 'connection-covered': connectionBlocked, 'settings-footer-page': settingsFooterVisible || automaticCalibrationPage }">
     <div v-if="showSecureNote" class="secure-warning">WebHID requires HTTPS or localhost.</div>
     <AppHeader
       :profiles="profileCards"
@@ -146,10 +146,13 @@
     <input ref="profileFileInput" class="visually-hidden" type="file" accept=".json,.proshock-profile.json" @change="importProfileFile">
     <div v-if="toast" class="toast" role="status">{{ toast }}</div>
     </div>
-    <ConnectionGate v-if="connectionBlocked" :firmware="page === 'firmware'" :busy="busy || iapGate.busy" :error="page === 'firmware' ? (hasUnsaved ? 'Return Home and reconnect to save or discard pending configuration before entering IAP.' : iapGate.error) : connectionError" :blocked="page === 'firmware' && hasUnsaved" :development="developmentPreview" :conflict="connectionConflict"
+    <ConnectionGate v-if="connectionBlocked && !transferSession" :firmware="page === 'firmware'" :busy="busy || iapGate.busy" :error="page === 'firmware' ? (hasUnsaved ? 'Return Home and reconnect to save or discard pending configuration before entering IAP.' : iapGate.error) : connectionError" :blocked="page === 'firmware' && hasUnsaved" :development="developmentPreview" :conflict="connectionConflict"
       @connect="page === 'firmware' ? firmwarePage?.connect() : connectFlow()"
       @home="returnHomeFromGate" @dismiss="devGateDismissed = true"
       @export="downloadProfile" @reload="reloadConnectedDevice" />
+    <ProfileTransferDialog v-if="transferSession" :session="transferSession"
+      :capabilities="transferCapabilities" :connected="connected" :busy="busy || saveInProgress || transferBusy"
+      :suspended="leaveGuardOpen" @close="closeProfileTransfer" @connect="connectForTransfer" @import="requestTransferImport" />
   </main>
 </template>
 
@@ -165,6 +168,8 @@ import {
 } from "./app-shell-state.js";
 import { readUsbBackend, selectUsbBackend } from "./services/usb-backend.js";
 import { isConnectionBlocked } from "./connection-gate.js";
+import ProfileTransferDialog from "./features/profile-transfer/ProfileTransferDialog.vue";
+import { MAX_DOCUMENT_BYTES, parseTransferDocument, parseShareRoute, mergeTransfer } from "./features/profile-transfer/document.js";
 import ConnectionGate from "./components/ConnectionGate.vue";
 import AnalogDirectionEditor from "./components/AnalogDirectionEditor.vue";
 import { analogAxisInvert, changeAnalogDirection } from "./analog-direction.js";
@@ -186,8 +191,6 @@ import AccessoryCenterPage from "./pages/AccessoryCenterPage.vue";
 import { cloneConfigData } from "./clone-data.js";
 import {
   exportBackup,
-  exportProfile,
-  importProfile as parseImportedProfile,
 } from "./services/import-export.js";
 import { uploadOledAsset } from "./services/oled-uploader.js";
 import { CommandScheduler } from "./services/command-scheduler.js";
@@ -701,6 +704,7 @@ async function runBusyOperation(operation) {
 }
 
 function routeHash(nextPage, section = null) {
+  if (nextPage === "home" && transferSession.value?.shareHash) return transferSession.value.shareHash;
   const nextConfiguratorSection = nextPage === "configurator"
     ? section || configuratorSection.value
     : "";
@@ -839,6 +843,7 @@ function handleHashChange() {
   if (targetHash === currentRouteHash) {
     return;
   }
+  if (openShareRoute(targetHash)) return;
   const route = parseRouteHash(targetHash);
   history.replaceState(null, "", currentRouteHash || "#/home");
   requestNavigation(
@@ -1020,10 +1025,78 @@ function downloadJson(filename, value) {
   URL.revokeObjectURL(url);
 }
 
+const transferSession = ref(null);
+const transferBusy = ref(false);
+const transferCapabilities = computed(() => ({
+  schema_version: configInfo.value?.schema_version,
+  firmware_build: firmwareBuildVersion.value,
+}));
+
+/** @brief Open an export dialog with a snapshot of the current editable Profile. */
 function downloadProfile() {
   if (!profileDraft.value) return;
-  downloadJson(`proshock-slot-${selectedProfile.value + 1}.proshock-profile.json`, exportProfile(profileDraft.value));
-  notify("Profile exported without physical calibration.");
+  transferSession.value = {
+    mode: "export", profile: clone(profileDraft.value), targetIndex: selectedProfile.value,
+    source: { ...transferCapabilities.value },
+  };
+}
+
+/** @brief Release a pending transfer without altering the configuration draft. */
+function closeProfileTransfer() {
+  if (transferBusy.value) return;
+  const shared = transferSession.value?.shareHash;
+  transferSession.value = null;
+  if (shared) performGo("home");
+}
+
+/** @brief Preserve the imported document while the existing connection flow runs. */
+async function connectForTransfer() {
+  const session = transferSession.value;
+  await connectFlow();
+  if (transferSession.value === session && session) session.error = connectionError.value;
+}
+
+/** @brief Capture a share document before normal navigation rewrites the URL hash. */
+function openShareRoute(hash) {
+  if (!hash.startsWith("#/import")) return false;
+  try {
+    transferSession.value = { mode: "import", document: parseShareRoute(hash), targetIndex: selectedProfile.value, shareHash: hash };
+  } catch (error) {
+    transferSession.value = { mode: "import", error: error.message, shareHash: hash };
+  }
+  performGo("home");
+  return true;
+}
+
+/** @brief Resolve existing unsaved work before switching the destination Profile. */
+function requestTransferImport({ targetIndex, selected }) {
+  const session = transferSession.value;
+  if (!session?.document || !connected.value || busy.value || saveInProgress.value || transferBusy.value) return;
+  if (!Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= PROFILE_COUNT) return;
+  session.error = "";
+  const destinationDevice = client.device;
+  requestNavigation(async () => {
+    if (session !== transferSession.value || !connected.value || client.device !== destinationDevice) return;
+    transferBusy.value = true;
+    beginBusy();
+    try {
+      // Validate against a freshly read destination before changing the active slot.
+      const baseline = targetIndex === selectedProfile.value ? profileDraft.value : await readProfile(targetIndex);
+      mergeTransfer(baseline, session.document, selected, transferCapabilities.value);
+      if (!connected.value || client.device !== destinationDevice) throw new Error("Reconnect the controller before importing.");
+      if (targetIndex !== selectedProfile.value && !await switchProfile(targetIndex)) throw new Error("Could not switch to the destination Profile.");
+      if (!connected.value || client.device !== destinationDevice) throw new Error("Reconnect the controller before importing.");
+      profileDraft.value = mergeTransfer(profileDraft.value, session.document, selected, transferCapabilities.value);
+      transferSession.value = null;
+      performGo("configurator", "sticks");
+      notify(`Profile imported to Slot ${targetIndex + 1} as a draft.`);
+    } catch (error) {
+      session.error = error.message;
+    } finally {
+      endBusy();
+      transferBusy.value = false;
+    }
+  }, { targetProfile: targetIndex });
 }
 
 async function loadAllProfiles() {
@@ -1044,36 +1117,21 @@ async function downloadBackup() {
   }
 }
 
+/** @brief Let file imports use the same connection-first dialog as share links. */
 function chooseProfileImport() {
-  if (!connected.value && !developmentPreview) return;
   profileFileInput.value?.click();
 }
 
+/** @brief Parse a bounded file before offering destination and module selection. */
 async function importProfileFile(event) {
   try {
     const file = event.target.files?.[0];
     if (!file) return;
-    let envelope;
-    try {
-      envelope = JSON.parse(await file.text());
-    } catch {
-      throw new Error("Profile file is not valid JSON.");
-    }
-    const imported = parseImportedProfile(envelope, selectedProfile.value, profileDraft.value?.raw);
-    const before = profileDraft.value;
-    const diff = [
-      `Color: ${rgbToHex(before?.color_rgb)} → ${rgbToHex(imported.color_rgb)}`,
-      `Left stick inner deadzone: ${before?.stick_response[0].inner_deadzone_q15 ?? "—"} → ${imported.stick_response[0].inner_deadzone_q15}`,
-      `Right stick inner deadzone: ${before?.stick_response[1].inner_deadzone_q15 ?? "—"} → ${imported.stick_response[1].inner_deadzone_q15}`,
-      "Physical calibration: unchanged",
-    ].join("\n");
-    if (!window.confirm(`Import into Slot ${selectedProfile.value + 1} as a draft?\n\n${diff}`)) return;
-    profileDraft.value = imported;
-    notify(`Profile imported to Slot ${selectedProfile.value + 1} as a draft.`);
-    performGo("configurator", "sticks");
+    if (file.size > MAX_DOCUMENT_BYTES) throw new Error("Profile document exceeds 64 KiB.");
+    const document = parseTransferDocument(await file.text());
+    transferSession.value = { mode: "import", document, targetIndex: selectedProfile.value };
   } catch (error) {
-    log(error.message);
-    notify(error.message);
+    transferSession.value = { mode: "import", error: error.message };
   } finally {
     event.target.value = "";
   }
@@ -2476,8 +2534,10 @@ onMounted(async () => {
   calibrationDraft.value = clone(defaultCalibration);
   profileBackup.value = clone(profileDraft.value);
   calibrationBackup.value = clone(calibrationDraft.value);
-  const initialRoute = parseRouteHash(location.hash || "#/home");
-  await performParsedRoute(initialRoute);
+  if (!openShareRoute(location.hash)) {
+    const initialRoute = parseRouteHash(location.hash || "#/home");
+    await performParsedRoute(initialRoute);
+  }
   window.addEventListener("hashchange", handleHashChange);
   window.addEventListener("beforeunload", handleBeforeUnload);
   navigator.hid?.addEventListener("disconnect", handleHidDisconnect);
