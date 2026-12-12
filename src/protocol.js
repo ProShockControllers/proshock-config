@@ -38,6 +38,7 @@ export const COMMAND = {
   GET_BUILD_INFO: 0x14,
   ENTER_IAP: 0x20,
   USB_BACKEND: 0x21,
+  GET_HARDWARE_INFO: 0x22,
 };
 
 export const ENTER_IAP_PAYLOAD = new Uint8Array([

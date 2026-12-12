@@ -3,6 +3,7 @@
     <section v-if="!iapConnected" class="firmware-entry-stage" aria-labelledby="iap-entry-title">
       <div class="firmware-entry-icon" aria-hidden="true"><Usb /></div>
       <span class="eyebrow">WebHID IAP</span>
+      <strong v-if="firmwareUpdate" class="firmware-update-notice" role="status">New firmware v{{ firmwareUpdate.version }} is available</strong>
       <template v-if="permissionRequired">
         <h2 id="iap-entry-title">Reconnect to IAP</h2>
         <p>The controller is in IAP. Give this browser permission to use the newly enumerated “ProShock 4 IAP” interface.</p>
@@ -59,12 +60,19 @@
         </header>
         <div class="firmware-update-grid">
           <div class="firmware-package-picker">
-            <p>Select a signed ProShock firmware package. Verification and decryption happen locally before IAP erases the application.</p>
+            <p v-if="downloading" role="status">Downloading and verifying firmware…</p>
+            <p v-else-if="!downloads.length">No online package available. Choose a local .ps4fw file.</p>
+            <p v-else-if="!iapHardware">Select your board revision below or choose a local file.</p>
+            <p v-else>Firmware is verified locally. Installation starts only when you click Install.</p>
+            <button v-for="release in downloads" :key="release.hardware" type="button"
+              class="firmware-download" :disabled="working || downloading" @click="loadPackage(release)">
+              <Download class="firmware-button-icon" />Download v{{ release.version }} · Hardware {{ release.hardware }}
+            </button>
             <label class="firmware-file-picker">
               <input hidden type="file" accept=".ps4fw,application/octet-stream" :disabled="working" @change="selectFirmware">
               <UploadCloud aria-hidden="true" />
-              <span>{{ fileName || "Choose a .ps4fw file" }}</span>
-              <small>{{ packageData ? "Choose a different package" : "Nothing is uploaded to a server" }}</small>
+              <span>{{ fileName || "Choose a local .ps4fw file" }}</span>
+              <small>{{ packageData ? "Choose a different local file" : "Nothing is uploaded to a server" }}</small>
             </label>
             <p v-if="fileError" class="firmware-error" role="alert">{{ fileError }}</p>
           </div>
@@ -143,6 +151,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import {
+  Download,
   LoaderCircle,
   RotateCcw,
   ShieldCheck,
@@ -150,14 +159,8 @@ import {
   UploadCloud,
   Usb,
 } from "@lucide/vue";
-import {
-  formatVersion,
-  verifyFirmwarePackage,
-} from "../firmware-format.js";
-import {
-  FIRMWARE_SIGNING_KEY_ID,
-  FIRMWARE_SIGNING_PUBLIC_KEY,
-} from "../firmware-public-key.js";
+import { formatVersion, parseVersion } from "../firmware-format.js";
+import { downloadFirmware, prepareFirmware } from "../services/firmware-releases.js";
 import { IapHidClient } from "../iap-client.js";
 import {
   FirmwareUpdater,
@@ -165,6 +168,10 @@ import {
 } from "../services/firmware-updater.js";
 
 const props = defineProps({
+  hardware: String,
+  firmwareBuildVersion: Number,
+  firmwareUpdate: Object,
+  releases: { type: Object, default: () => ({}) },
   configClient: { type: Object, required: true },
   configConnected: { type: Boolean, default: false },
   configurationDirty: { type: Boolean, default: false },
@@ -176,6 +183,13 @@ const packageData = ref(null);
 const fileName = ref("");
 const fileError = ref("");
 const deviceInfo = ref(null);
+const downloading = ref(false);
+const iapHardware = ref(null);
+let packageRequest = null;
+// Standalone IAP reports the MCU target but cannot distinguish board revisions.
+const downloads = computed(() => Object.values(props.releases)
+  .map(entries => entries[0])
+  .filter(release => release?.url && (!iapHardware.value || release.hardware === iapHardware.value)));
 const iapConnected = ref(false);
 const iapActive = ref(false);
 const permissionRequired = ref(false);
@@ -258,26 +272,57 @@ function returnToFirmwareSelection() {
   resetOperation();
 }
 
-async function selectFirmware(event) {
+/** @brief Supersede any pending download when selecting another file or leaving IAP. */
+function clearPackage() {
+  packageRequest?.abort();
+  packageRequest = null;
+  downloading.value = false;
   packageData.value = null;
+  fileName.value = "";
   fileError.value = "";
-  fileName.value = event.target.files?.[0]?.name || "";
-  const file = event.target.files?.[0];
-  if (!file) return;
+}
+
+/** @brief Stage a verified package in memory. Only the Install action writes flash. */
+async function loadPackage(release, file = null) {
+  if (!iapConnected.value || working.value) return;
+  clearPackage();
+  const request = new AbortController();
+  packageRequest = request;
+  downloading.value = !!release;
+  const info = deviceInfo.value;
   try {
-    const verified = await verifyFirmwarePackage(
-      new Uint8Array(await file.arrayBuffer()),
-      FIRMWARE_SIGNING_PUBLIC_KEY,
-    );
-    if (verified.manifest.keyId !== FIRMWARE_SIGNING_KEY_ID) {
-      throw new Error("Firmware key ID does not match the Portal release key.");
-    }
+    const verified = release
+      ? await downloadFirmware(release, info, request.signal)
+      : await prepareFirmware(new Uint8Array(await file.arrayBuffer()), info);
+    if (request.signal.aborted) return;
     packageData.value = verified;
+    fileName.value = release ? release.url.split("/").pop() : file.name;
   } catch (error) {
-    fileError.value = error.message;
-    event.target.value = "";
+    if (!request.signal.aborted) fileError.value = error.message;
+  } finally {
+    if (!request.signal.aborted) downloading.value = false;
   }
 }
+
+/** @brief Keep the local picker available even when the website is slow or offline. */
+function selectFirmware(event) {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (file) return loadPackage(null, file);
+}
+
+// Wait for both IAP and the catalog. Never replace a user selection or auto-download a downgrade.
+watch([iapConnected, downloads, working], ([ready, releases, busy]) => {
+  const latest = releases[0];
+  if (!ready || busy || !iapHardware.value || !latest || packageRequest || installationStarted.value) return;
+  const info = deviceInfo.value;
+  const version = parseVersion(latest.version);
+  // Keep the running build authoritative, even when a test image shares a release version.
+  const newer = props.firmwareBuildVersion == null
+    ? version > info.firmwareVersion
+    : latest.build > props.firmwareBuildVersion && version >= info.firmwareVersion;
+  if (!info.appValid || newer) void loadPackage(latest);
+});
 
 async function refreshIapInfo() {
   deviceInfo.value = await updater.getInfo();
@@ -292,6 +337,7 @@ async function connectIap() {
   currentPhase.value = "idle";
   try {
     const fromConfiguration = props.configConnected;
+    iapHardware.value = fromConfiguration ? props.hardware : null;
     let device;
     if (fromConfiguration) {
       setIapActive(true);
@@ -337,6 +383,8 @@ async function ensureIap() {
 }
 
 async function finishIapSession() {
+  clearPackage();
+  iapHardware.value = null;
   try {
     await iapClient.close();
   } catch {
@@ -348,7 +396,8 @@ async function finishIapSession() {
 }
 
 async function installFirmware() {
-  if (!packageData.value || props.configurationDirty) return;
+  if (working.value || !packageData.value || props.configurationDirty) return;
+  const version = packageVersion.value;
   resetOperation();
   working.value = true;
   try {
@@ -372,7 +421,7 @@ async function installFirmware() {
     progress.value = { completed: 0, total: 1 };
     await updater.bootApplication();
     progress.value = { completed: 1, total: 1 };
-    operationMessage.value = `Firmware ${packageVersion.value} was verified, committed, and started.`;
+    operationMessage.value = `Firmware ${version} was verified, committed, and started.`;
     await finishIapSession();
   } catch (error) {
     operationError.value = error.message;
@@ -448,11 +497,14 @@ async function restartAfterFactoryReset() {
 
 function handleIapDisconnect(event) {
   if (event.device !== iapClient.device) return;
+  clearPackage();
+  iapHardware.value = null;
   iapConnected.value = false;
   deviceInfo.value = null;
 }
 onMounted(() => navigator.hid?.addEventListener("disconnect", handleIapDisconnect));
 onUnmounted(() => {
+  clearPackage();
   navigator.hid?.removeEventListener("disconnect", handleIapDisconnect);
   void iapClient.close();
 });

@@ -15,6 +15,7 @@
       :profile-switch-blocked="hasUnsaved"
       :disconnecting="disconnecting"
       :current-page="iapMode ? 'firmware' : page"
+      :firmware-update="firmwareUpdate"
       :state="headerState"
       :allow-offline="developmentPreview"
       :iap-active="iapMode"
@@ -92,6 +93,10 @@
       v-else-if="page === 'firmware' || iapMode"
       :config-client="client"
       :config-connected="connected"
+      :firmware-build-version="firmwareBuildVersion"
+      :firmware-update="firmwareUpdate"
+      :releases="firmwareReleases"
+      :hardware="updateHardware"
       :configuration-dirty="hasUnsaved"
       @iap-session="handleIapSession"
       @gate-state="iapGate = $event"
@@ -168,6 +173,7 @@ import {
   shouldGuardNavigation,
 } from "./app-shell-state.js";
 import { readUsbBackend, selectUsbBackend } from "./services/usb-backend.js";
+import { availableUpdate, fetchReleases, readUpdateHardware } from "./services/firmware-releases.js";
 import { isConnectionBlocked } from "./connection-gate.js";
 import ProfileTransferDialog from "./features/profile-transfer/ProfileTransferDialog.vue";
 import { MAX_DOCUMENT_BYTES, parseTransferDocument, parseShareRoute, mergeTransfer } from "./features/profile-transfer/document.js";
@@ -296,6 +302,10 @@ let expectedReconnect = null;
 try { expectedReconnect = JSON.parse(window.sessionStorage.getItem(reconnectKey)); } catch { /* In-memory fallback. */ }
 
 const firmwareBuildVersion = ref(null);
+const updateHardware = ref(null);
+const firmwareReleases = ref({});
+const firmwareUpdate = computed(() => connected.value && !iapMode.value
+  ? availableUpdate(firmwareReleases.value, updateHardware.value, firmwareBuildVersion.value) : null);
 const motionDraft = ref(null);
 const motionBackup = ref(null);
 const savedMotionBaseline = ref(null);
@@ -1354,6 +1364,17 @@ function captureSavedBaselines(available = true) {
   };
 }
 
+/** @brief Query the optional board identity while the configuration transport is still exclusive. */
+async function readConnectionInfo() {
+  usbBackend.value = await scheduler.enqueue(() => readUsbBackend(client), 1);
+  updateHardware.value = null;
+  try {
+    updateHardware.value = await scheduler.enqueue(() => readUpdateHardware(client), 4);
+  } catch (error) {
+    log(error.message);
+  }
+}
+
 /** Open a device, validate its configuration, then release the connection gate. */
 async function connectFlow() {
   if (busy.value) return;
@@ -1389,7 +1410,7 @@ async function connectFlow() {
     } else if (!await refreshAll()) {
       throw new Error("Could not load device settings. Please reconnect.");
     }
-    usbBackend.value = await scheduler.enqueue(() => readUsbBackend(client), 1);
+    await readConnectionInfo();
     retainedDevice = device;
     connected.value = true;
     devGateDismissed.value = false;
@@ -1533,7 +1554,7 @@ async function reloadConnectedDevice() {
   beginBusy();
   try {
     if (!await refreshAll()) throw new Error("Could not load device settings. Please reconnect.");
-    usbBackend.value = await scheduler.enqueue(() => readUsbBackend(client), 1);
+    await readConnectionInfo();
     retainedDevice = client.device;
     connected.value = true;
     connectionConflict.value = false;
@@ -2570,6 +2591,21 @@ function handleHidDisconnect(event) {
 }
 
 onMounted(async () => {
+  // A slow or offline website must never delay controller configuration.
+  watch(() => page.value === "firmware" ? "firmware" : connected.value ? "connected" : null, async (source, _, onCleanup) => {
+    if (!source) return;
+    const controller = new AbortController();
+    onCleanup(() => controller.abort());
+    try {
+      const releases = await fetchReleases(controller.signal);
+      if (!controller.signal.aborted) firmwareReleases.value = releases;
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        firmwareReleases.value = {};
+        log(error.message);
+      }
+    }
+  }, { immediate: true });
   profileDraft.value = createFallbackProfile();
   calibrationDraft.value = clone(defaultCalibration);
   profileBackup.value = clone(profileDraft.value);

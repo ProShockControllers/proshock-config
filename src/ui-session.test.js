@@ -1241,3 +1241,20 @@ test('reconnect compares pending and applied names against acknowledged RAM', as
   run('writeProfileName(slots[1],"Old1")');
   assert.equal(await run('slotNamesMatch()'), false);
 });
+
+test('Update badge tracks the connected hardware and clears for IAP or disconnect', async () => {
+  const run = harness();
+  run(`firmwareReleases.value = {A:[{build:2026111805,version:'0.8.0',url:null}]};
+    firmwareBuildVersion.value = 2026110901; connected.value = true;`);
+  await run('readConnectionInfo()');
+  assert.equal(run('firmwareUpdate.value.version'), '0.8.0');
+  run('firmwareBuildVersion.value = 2026111805');
+  assert.equal(run('firmwareUpdate.value'), null);
+  run('firmwareBuildVersion.value = 2026110901; connected.value = false');
+  assert.equal(run('firmwareUpdate.value'), null);
+  run('connected.value = true; iapMode.value = true');
+  assert.equal(run('firmwareUpdate.value'), null);
+  run('iapMode.value = false; client.sendCommand = async id => { if (id === 0x22) throw Error("timeout"); return {status:2}; };');
+  await run('readConnectionInfo()');
+  assert.equal(run('firmwareUpdate.value'), null);
+});

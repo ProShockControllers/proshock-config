@@ -48,13 +48,14 @@
         type="button"
         :class="{ active: currentPage === item.id }"
         :aria-current="currentPage === item.id ? 'page' : undefined"
-        :aria-label="item.label"
-        :title="item.label"
+        :aria-label="navigationLabel(item)"
+        :title="navigationLabel(item)"
         :disabled="iapActive && item.id !== 'firmware'"
         @click="navigate(item.id)"
       >
         <component :is="item.icon" class="app-navigation-icon" />
         <span class="app-navigation-label">{{ item.label }}</span>
+        <i v-if="item.id === 'firmware' && firmwareUpdate" class="update-dot" aria-hidden="true"></i>
       </button>
     </nav>
 
@@ -163,6 +164,7 @@ const props = defineProps({
   profileSwitchBlocked: { type: Boolean, default: false },
   disconnecting: { type: Boolean, default: false },
   currentPage: { type: String, default: "home" },
+  firmwareUpdate: Object,
   state: { type: Object, required: true },
   allowOffline: Boolean,
   iapActive: { type: Boolean, default: false },
@@ -198,6 +200,12 @@ const navigation = [
   { id: "accessories", label: "Accessory", icon: Blocks },
   { id: "about", label: "About", icon: Info },
 ];
+
+/** @brief Announce the update on compact icon-only navigation too. */
+function navigationLabel(item) {
+  return item.id === "firmware" && props.firmwareUpdate
+    ? `Update · New firmware v${props.firmwareUpdate.version} is available` : item.label;
+}
 
 /** @brief Toggle the language dropdown and close other header menus. */
 function toggleLanguageMenu() {
