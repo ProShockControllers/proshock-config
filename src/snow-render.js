@@ -45,20 +45,8 @@ function drawCrystal(ctx, f) {
   ctx.restore();
 }
 
-/** @brief Anchor the steel lip at the pointer across all three registered tiles. */
-function drawShovel(ctx, cursor, frame, width, sprite) {
-  if (!sprite?.naturalWidth) return;
-  ctx.save();
-  ctx.translate(cursor.x, cursor.y);
-  if (cursor.x > width - 54) ctx.scale(-1, 1);
-  ctx.rotate(cursor.down ? .12 : -.05);
-  const tile = sprite.naturalHeight;
-  ctx.drawImage(sprite, frame * tile, 0, tile, tile, -24, -64, 72, 72);
-  ctx.restore();
-}
-
 /** @brief Paint the foreground in CSS pixels. The canvas never receives control clicks. */
-export function drawSnow(ctx, field, cursor, light, sprite) {
+export function drawSnow(ctx, field, light) {
   ctx.clearRect(0, 0, field.width, field.height);
   if (light) {
     ctx.shadowColor = "rgba(40,95,134,.6)";
@@ -78,5 +66,4 @@ export function drawSnow(ctx, field, cursor, light, sprite) {
   ctx.fill();
   for (const f of field.flakes) if (f.crystal) drawCrystal(ctx, f);
   ctx.shadowColor = "transparent";
-  if (cursor) drawShovel(ctx, cursor, field.shovelFrame, field.width, sprite);
 }

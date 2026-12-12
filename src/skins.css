@@ -135,12 +135,16 @@ body:has(> .snow-input) .app-header { pointer-events: none; }
 body:has(> .snow-input) .app-header-actions { pointer-events: auto; }
 .snow-tools { order: -1; display: flex; gap: 3px; margin-right: 3px; padding-right: 9px; border-right: 1px solid var(--border-strong); }
 .snow-tools .icon-button { color: var(--secondary); min-height: 34px; height: 34px; }
-.snow-shovel-icon { width: 26px; height: 26px; overflow: hidden; pointer-events: none; }
-.snow-shovel-icon img { display: block; width: 300%; max-width: none; height: 100%; }
+.snow-shovel-icon svg { display: block; width: 21px; height: 29px; pointer-events: none; }
+.snow-cursor {
+  position: fixed; z-index: 62; left: 0; top: 0; width: 72px; height: 100px;
+  pointer-events: none; transform-origin: 40px 96px;
+}
 .snow-tools .snow-shovel[aria-pressed=true] { background: #b22b40; color: #fff; border-color: #ff8293; }
 .snow-canvas, .snow-input { position: fixed; inset: 0; width: 100%; height: 100%; }
 .snow-canvas { z-index: 60; pointer-events: none; }
-.snow-input { z-index: 29; cursor: none; touch-action: none; user-select: none; }
+.snow-input { z-index: 29; touch-action: none; user-select: none; }
+.snow-input:has(+ .snow-cursor) { cursor: none; }
 .connection-gate .gate-theme-toggle { z-index: 35; }
 .snow-hint {
   position: fixed; z-index: 61; pointer-events: none; top: 66px; left: 50%; transform: translateX(-50%);

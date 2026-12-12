@@ -93,7 +93,7 @@ export class SnowField {
   load = 0;
   spawn = 0;
 
-  /** @brief Index the empty, partly loaded and heaped tiles of the shovel sprite. */
+  /** @brief Select the empty, partly loaded or heaped shovel illustration. */
   get shovelFrame() {
     return this.load <= 0 ? 0 : this.load < MAX_LOAD * .75 ? 1 : 2;
   }

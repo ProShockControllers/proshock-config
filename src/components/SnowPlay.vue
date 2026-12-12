@@ -3,9 +3,7 @@
     <div class="snow-tools" role="group" aria-label="Snow tools">
       <button type="button" class="icon-button snow-shovel" :aria-pressed="armed"
         title="Snow shovel" aria-label="Snow shovel" @click="toggleShovel">
-        <span class="snow-shovel-icon" aria-hidden="true">
-          <img ref="shovel" src="../assets/snow-shovel.svg" alt="" draggable="false" @load="schedule" />
-        </span>
+        <span class="snow-shovel-icon" aria-hidden="true" v-html="shovelSvg"></span>
       </button>
       <button type="button" class="icon-button snow-clear" title="Clear snow" aria-label="Clear snow" @click="clearSnow">
         <BrushCleaning class="icon" aria-hidden="true" />
@@ -15,8 +13,12 @@
   <Teleport defer :to="gate ? '.connection-gate' : 'body'">
     <canvas ref="canvas" aria-hidden="true" class="snow-canvas"></canvas>
     <div v-if="armed" class="snow-input" aria-hidden="true"
-      @pointerdown="start" @pointermove="move" @pointerup="release" @pointercancel="cancel"
+      @pointerenter="move" @pointerdown="start" @pointermove="move" @pointerup="release" @pointercancel="cancel"
       @pointerleave="leave" @contextmenu.prevent="exitShovel"></div>
+    <svg v-if="armed && cursor" class="snow-cursor" aria-hidden="true" viewBox="0 0 72 100"
+      :style="{ transform: cursor.transform }">
+      <use :href="'#snow-shovel-' + cursor.frame" />
+    </svg>
     <div v-if="armed" class="snow-hint" role="status">Drag to scoop and push, release to throw · Esc to exit</div>
     <div v-if="shelf" class="snow-shelf" role="toolbar" aria-label="Snowfall">
       <button type="button" @click="paused = !paused">
@@ -30,21 +32,22 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { BrushCleaning, Pause, Play, Snowflake } from "@lucide/vue";
+import shovelSvg from "../assets/snow-shovel.svg?raw";
 import { currentTheme } from "../theme.js";
 import { SnowBank, SnowField } from "../snow.js";
 import { drawSnow } from "../snow-render.js";
 
 const props = defineProps({ gate: Boolean, shelf: Boolean, page: String });
 const canvas = ref(null);
-const shovel = ref(null);
+const cursor = shallowRef(null);
 const armed = ref(false);
 const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const paused = ref(motion.matches);
 const field = new SnowField();
 let cache = new WeakMap();
-let ctx, frame, resize, observer, lastTime, pointerId, cursor;
+let ctx, frame, resize, observer, lastTime, pointerId;
 let dirty = true;
 let seed = true;
 
@@ -118,7 +121,7 @@ function paint(now) {
   else if (!paused.value && !armed.value && elapsed < 32) return schedule();
   lastTime = now;
   field.step(Math.min(elapsed, 50) / 1000, !paused.value);
-  drawSnow(ctx, field, cursor, currentTheme.value === "light", shovel.value);
+  drawSnow(ctx, field, currentTheme.value === "light");
   if (!paused.value || field.flakes.some(f => f.tossed)) schedule();
 }
 
@@ -126,10 +129,11 @@ function paint(now) {
 function clearSnow() {
   seed = false;
   field.clear();
+  if (cursor.value) cursor.value = { ...cursor.value, frame: field.shovelFrame };
   // Discard offscreen banks too, including panels revisited after scrolling.
   cache = new WeakMap();
   invalidate();
-  drawSnow(ctx, field, cursor, currentTheme.value === "light", shovel.value);
+  drawSnow(ctx, field, currentTheme.value === "light");
 }
 
 /** @brief Catch a single primary pointer and scoop the first shovelful on press. */
@@ -137,7 +141,7 @@ function start(event) {
   if (event.button !== 0 || pointerId != null) return;
   event.currentTarget.setPointerCapture(event.pointerId);
   pointerId = event.pointerId;
-  cursor = null;
+  cursor.value = null;
   move(event);
 }
 
@@ -145,31 +149,34 @@ function start(event) {
 function move(event) {
   if (pointerId != null && pointerId !== event.pointerId) return;
   const x = event.clientX, y = event.clientY;
-  const down = pointerId != null;
-  const dt = cursor ? Math.max(8, event.timeStamp - cursor.time) / 1000 : 0;
-  const vx = dt ? (x - cursor.x) / dt : 0;
-  const vy = dt ? (y - cursor.y) / dt : 0;
-  if (down) field.scoop(x, y, cursor?.x, cursor?.y);
-  cursor = { x, y, down, time: event.timeStamp, vx, vy };
+  const prev = cursor.value;
+  const dt = prev ? Math.max(8, event.timeStamp - prev.time) / 1000 : 0;
+  const vx = dt ? (x - prev.x) / dt : 0;
+  const vy = dt ? (y - prev.y) / dt : 0;
+  if (pointerId != null) field.scoop(x, y, prev?.x, prev?.y);
+  // Keep the cutting edge at the pointer, shrinking only near the top menu.
+  const scale = Math.min(1, Math.max(.55, y / 96));
+  const transform = `translate(${x - 40}px, ${y - 96}px) scale(${scale})`;
+  cursor.value = { x, y, time: event.timeStamp, vx, vy, transform, frame: field.shovelFrame };
   schedule();
 }
 
 /** @brief A short stop before release drops the directional part of the impulse. */
 function release(event) {
   if (event.pointerId !== pointerId) return;
-  const flick = event.timeStamp - cursor.time < 120;
-  field.toss(event.clientX, event.clientY, flick ? cursor.vx : 0, flick ? cursor.vy : 0);
+  const prev = cursor.value;
+  const flick = event.timeStamp - prev.time < 120;
+  field.toss(event.clientX, event.clientY, flick ? prev.vx : 0, flick ? prev.vy : 0);
   pointerId = null;
-  cursor.down = false;
-  schedule();
+  move(event);
 }
 
 function leave() {
-  if (pointerId == null) { cursor = null; schedule(); }
+  if (pointerId == null) cursor.value = null;
 }
 function cancel() {
   pointerId = null;
-  cursor = null;
+  cursor.value = null;
   field.load = 0;
   schedule();
 }
