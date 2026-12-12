@@ -15,7 +15,7 @@
     <div v-if="armed" class="snow-input" aria-hidden="true"
       @pointerenter="move" @pointerdown="start" @pointermove="move" @pointerup="release" @pointercancel="cancel"
       @pointerleave="leave" @contextmenu.prevent="exitShovel"></div>
-    <svg v-if="armed && cursor" class="snow-cursor" aria-hidden="true" viewBox="0 0 72 100"
+    <svg v-if="armed && cursor" class="snow-cursor" aria-hidden="true" viewBox="0 0 440 480"
       :style="{ transform: cursor.transform }">
       <use :href="'#snow-shovel-' + cursor.frame" />
     </svg>
@@ -154,9 +154,10 @@ function move(event) {
   const vx = dt ? (x - prev.x) / dt : 0;
   const vy = dt ? (y - prev.y) / dt : 0;
   if (pointerId != null) field.scoop(x, y, prev?.x, prev?.y);
-  // Keep the cutting edge at the pointer, shrinking only near the top menu.
-  const scale = Math.min(1, Math.max(.55, y / 96));
-  const transform = `translate(${x - 40}px, ${y - 96}px) scale(${scale})`;
+  // The sloped lip extends 12 px below its center. Keep its lower corner on screen.
+  const scale = Math.min(1, Math.max(.55, y / 105));
+  const edgeY = Math.min(y, field.height - 12);
+  const transform = `translate(${x - 23}px, ${edgeY - 105}px) scale(${scale})`;
   cursor.value = { x, y, time: event.timeStamp, vx, vy, transform, frame: field.shovelFrame };
   schedule();
 }
