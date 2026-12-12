@@ -9,6 +9,11 @@ test("English remains the canonical fallback and Chinese is registered", () => {
   assert.deepEqual(availableLocales().map((item) => item.code), ["en", "zh-CN"]);
 });
 
+test("short navigation and the Diagnostic menu item have Chinese labels", () => {
+  const labels = ["Home", "Config", "Calibrate", "Update", "Accessory", "About", "Diagnostic"];
+  assert.deepEqual(labels.map(label => translate(label, "zh-CN")), ["首页", "配置", "校准", "更新", "附件", "关于", "诊断"]);
+});
+
 test("competitive-play risk warning is available in Chinese", () => {
   assert.equal(translate("Online-play ban risk", "zh-CN"), "在线游戏封号风险");
   assert.equal(

@@ -38,19 +38,16 @@
 :root[data-theme="light"] .stick-switcher-selection { background: var(--selected-background); }
 :root[data-theme="light"] .board-3d-viewer { background: radial-gradient(ellipse at center, #e4edf4, #f3f6fa); }
 :root[data-theme="light"] .board-3d-hint { color: var(--secondary); }
-/* Keep the expanded navigation readable on laptops. */
+/* Keep the Profile pencil clear of the first navigation button. */
 @media (min-width: 701px) and (max-width: 1399px) {
-  .app-header { grid-template-columns: 100px minmax(0, 1fr) max-content; gap: 10px; }
-  .app-navigation { overflow-x: auto; scrollbar-width: none; }
-  .app-navigation button { flex: 0 0 auto; padding-inline: 9px; font-size: 10px; }
-  .app-navigation-full { display: none; }
-  .app-navigation-short { display: block; }
+  .app-header { grid-template-columns: 136px minmax(0, 1fr) max-content; gap: 10px; }
+  .app-navigation button { flex: 0 0 auto; padding-inline: clamp(4px, 2vw - 10px, 9px); }
 }
 @media (max-width: 700px) {
-  .app-header { grid-template-columns: 40px minmax(0, 1fr) max-content; gap: 4px; padding-inline: 6px; }
-  .app-navigation { overflow-x: auto; scrollbar-width: none; }
-  .app-navigation button { flex: 0 0 34px; min-width: 34px; padding-inline: 6px; }
-  .app-navigation .app-navigation-full, .app-navigation .app-navigation-short { display: none; }
+  .app-header { grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 4px; padding-inline: 6px; }
+  .app-navigation button { flex: 0 1 34px; min-width: 26px; padding-inline: 4px; }
+  .app-navigation button.active::after { inset-inline: 7px; }
+  .app-navigation-label { display: none; }
   .app-navigation .app-navigation-icon { display: block; }
   .header-disconnect-label { display: none; }
 }

@@ -26,7 +26,6 @@
       @import-profile="chooseProfileImport"
       @export-profile="downloadProfile"
       @export-backup="downloadBackup"
-      @device-info="requestGo('diagnostics', 'device')"
       @factory-reset="requestGo('firmware')"
     />
     <div v-if="developmentPreview && devGateDismissed && !connected && !iapGate.ready" class="dev-preview-banner">
@@ -445,15 +444,7 @@ const profileCards = computed(() => Array.from({ length: PROFILE_COUNT }, (_, in
       : null
   ) || rgbToHex(configInfo.value?.profiles[index]?.color_rgb) || profileColors[index],
 })));
-const navigation = [
-  { id: "home", label: "Home" },
-  { id: "configurator", label: "Configurator" },
-  { id: "calibration", label: "Analog Calibration" },
-  { id: "firmware", label: "Firmware Upgrade" },
-  { id: "accessories", label: "Accessory Center" },
-  { id: "diagnostics", label: "Diagnostics" },
-  { id: "about", label: "About" },
-];
+const pageIds = ["home", "configurator", "calibration", "firmware", "accessories", "about", "diagnostics"];
 const profileChanged = computed(() => (
   profileDraft.value && profileBackup.value
     ? JSON.stringify(profileDraft.value) !== JSON.stringify(profileBackup.value)
@@ -755,9 +746,7 @@ function performGo(nextPage, section = null) {
 
 function parseRouteHash(hash) {
   const parts = hash.replace(/^#\//, "").split("/");
-  const nextPage = navigation.some((item) => item.id === parts[0])
-    ? parts[0]
-    : "home";
+  const nextPage = pageIds.includes(parts[0]) ? parts[0] : "home";
   const route = {
     page: nextPage,
     section: null,

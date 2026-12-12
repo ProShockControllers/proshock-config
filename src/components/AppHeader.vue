@@ -54,8 +54,7 @@
         @click="navigate(item.id)"
       >
         <component :is="item.icon" class="app-navigation-icon" />
-        <span class="app-navigation-full">{{ item.label }}</span>
-        <span class="app-navigation-short">{{ item.shortLabel }}</span>
+        <span class="app-navigation-label">{{ item.label }}</span>
       </button>
     </nav>
 
@@ -120,7 +119,10 @@
           <button type="button" role="menuitem" :disabled="busy || iapActive" @click="emitMore('import-profile')">Import Profile</button>
           <button type="button" role="menuitem" @click="emitMore('export-profile')">Export Profile</button>
           <button type="button" role="menuitem" :disabled="!connected" @click="emitMore('export-backup')">Export Full Backup</button>
-          <button type="button" role="menuitem" @click="emitMore('device-info')">Device Information</button>
+          <button type="button" role="menuitem" :disabled="iapActive"
+            :aria-current="currentPage === 'diagnostics' ? 'page' : undefined" @click="navigate('diagnostics')">
+            <Activity class="menu-icon" />Diagnostic
+          </button>
           <button type="button" role="menuitem" :disabled="iapActive" @click="emitMore('factory-reset')">Factory Reset</button>
         </div>
       </div>
@@ -174,7 +176,6 @@ const emit = defineEmits([
   "import-profile",
   "export-profile",
   "export-backup",
-  "device-info",
   "factory-reset",
 ]);
 
@@ -190,13 +191,12 @@ const selectedColor = computed(() => (
   props.profiles.find((profile) => profile.index === props.selected)?.hex || "#3080ff"
 ));
 const navigation = [
-  { id: "home", label: "Home", shortLabel: "Home", icon: Home },
-  { id: "configurator", label: "Configurator", shortLabel: "Config", icon: SlidersHorizontal },
-  { id: "calibration", label: "Analog Calibration", shortLabel: "Calibrate", icon: Gauge },
-  { id: "firmware", label: "Firmware Upgrade", shortLabel: "Upgrade", icon: UploadCloud },
-  { id: "accessories", label: "Accessory Center", shortLabel: "Accessories", icon: Blocks },
-  { id: "diagnostics", label: "Diagnostics", shortLabel: "Diagnostics", icon: Activity },
-  { id: "about", label: "About", shortLabel: "About", icon: Info },
+  { id: "home", label: "Home", icon: Home },
+  { id: "configurator", label: "Config", icon: SlidersHorizontal },
+  { id: "calibration", label: "Calibrate", icon: Gauge },
+  { id: "firmware", label: "Update", icon: UploadCloud },
+  { id: "accessories", label: "Accessory", icon: Blocks },
+  { id: "about", label: "About", icon: Info },
 ];
 
 /** @brief Toggle the language dropdown and close other header menus. */
