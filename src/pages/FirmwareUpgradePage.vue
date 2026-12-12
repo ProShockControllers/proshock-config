@@ -1,11 +1,5 @@
 <template>
   <div class="page firmware-page">
-    <header class="page-heading firmware-page-heading">
-      <span class="eyebrow">Device maintenance</span>
-      <h1>Firmware Upgrade</h1>
-      <p>Enter the controller's isolated IAP environment before selecting or installing firmware.</p>
-    </header>
-
     <section v-if="!iapConnected" class="firmware-entry-stage" aria-labelledby="iap-entry-title">
       <div class="firmware-entry-icon" aria-hidden="true"><Usb /></div>
       <span class="eyebrow">WebHID IAP</span>

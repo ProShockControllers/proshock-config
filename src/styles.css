@@ -739,8 +739,6 @@ input[type=range] { width: 100%; padding: 0; accent-color: var(--accent); }
 .event-log b { color: var(--accent); text-transform: uppercase; font-size: 10px; }
 
 .firmware-page { max-width: 1120px; }
-.firmware-page-heading { margin-bottom: 18px; }
-.firmware-page-heading p { max-width: 680px; margin-bottom: 0; }
 .firmware-recovery-note { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 14px; padding: 13px 16px; border-top: 1px solid rgba(242,184,75,.24); border-bottom: 1px solid rgba(242,184,75,.24); background: rgba(242,184,75,.045); }
 .firmware-recovery-icon { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(242,184,75,.28); border-radius: 50%; color: var(--warning); }
 .firmware-recovery-icon svg { width: 16px; }
