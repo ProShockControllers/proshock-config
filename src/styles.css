@@ -249,7 +249,8 @@ label { display: grid; gap: 8px; color: var(--secondary); font-size: 13px; }
 .roundness-visual-layout { min-width: 0; display: grid; grid-template-columns: minmax(230px, 1fr) 126px; align-items: center; gap: 12px; }
 .roundness-drag-chart { display: block; width: 100%; aspect-ratio: 1; overflow: visible; touch-action: none; cursor: crosshair; border: 1px solid rgba(var(--ui-ink-rgb, 255,255,255),.055); background: radial-gradient(circle, rgba(var(--accent-rgb),.035), rgba(var(--ui-surface-rgb, 4,8,12),.35) 65%, rgba(var(--ui-surface-rgb, 4,8,12),.7)); }
 .roundness-drag-chart * { vector-effect: non-scaling-stroke; }
-.roundness-tolerance-guide { fill: none; stroke: color-mix(in srgb, var(--success) 26%, transparent); stroke-width: 1; stroke-dasharray: 3 5; }
+.roundness-square-guide { fill: none; stroke: var(--border); stroke-width: 1; }
+.roundness-tolerance-guide { fill: none; stroke: var(--success); stroke-width: 1; stroke-dasharray: 3 5; }
 .roundness-standard-circle { fill: none; stroke: color-mix(in srgb, var(--success) 74%, transparent); stroke-width: 1.5; }
 .roundness-sector-spoke { stroke: rgba(var(--ui-ink-rgb, 255,255,255),.055); stroke-width: 1; }
 .roundness-target-shape { fill: rgba(var(--accent-rgb),.08); stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }

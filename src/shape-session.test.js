@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as Vue from 'vue';
+import { createLinearResponse } from './protocol.js';
+import { createUserShapePreset } from './roundness-editor.js';
 import { parse } from '@vue/compiler-sfc';
 
 const { descriptor } = parse(fs.readFileSync(new URL('./components/StickRoundnessEditor.vue', import.meta.url), 'utf8'));
@@ -42,5 +44,43 @@ test('new snapshots accumulate; stick switching preserves captures; runtime chan
   await Vue.nextTick();
   api.toggleTest();
   assert.equal(api.testActive.value, false);
+  scope.stop();
+});
+
+/** @brief Test legacy editing and a reduced endpoint with off-center square rays. */
+test('editing one legacy ray preserves its neighbors and measures the correct curve endpoint', async () => {
+  const response = createLinearResponse();
+  response.curve.output_q15 = response.curve.output_q15.map(x => Math.round(x * 0.4));
+  const old = Array.from({length: 16}, (_, i) => [23170, 25080, 32768, 25080][i % 4]);
+  const props = Vue.reactive({
+    canTest: true,
+    profile: {stick_shape: [{scale_q15:old}], stick_response: [response]},
+    snapshot: {runtime_generation:1, output_stick_q15:[0,0,0,0]},
+  });
+  const context = vm.createContext({
+    ...imports, onBeforeUnmount() {}, defineProps: () => props,
+    defineEmits: () => (_, {sector, scaleQ15}) => { props.profile.stick_shape[0].scale_q15[sector] = scaleQ15; },
+    window: {requestAnimationFrame: () => 1, cancelAnimationFrame() {}},
+  });
+  const scope = Vue.effectScope();
+  const api = scope.run(() => vm.runInContext(source + '\n({toggleTest, captureResult, activePreset, updateSector, commitNumber})', context));
+  assert.equal(api.activePreset.value, "square");
+  assert.equal(old[0], 23170);
+  api.updateSector(0, 2, 35000);
+  const expected = createUserShapePreset("square");
+  expected[2] = 35000;
+  assert.deepEqual(old, expected);
+  api.commitNumber(0, 2, {valueAsNumber: 65535});
+  assert.equal(old[2], 46341);
+  await Vue.nextTick();
+  api.toggleTest();
+  for (let i = 0; i < 16; i++) {
+    const angle = (i + 0.4) * Math.PI / 8;
+    const scale = response.curve.output_q15[8] / Math.max(Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle)));
+    props.snapshot.output_stick_q15 = [Math.round(scale * Math.cos(angle)), Math.round(scale * Math.sin(angle)), 0, 0];
+    await Vue.nextTick();
+  }
+  assert.equal(api.captureResult.value.pass, true);
+  assert.ok(api.captureResult.value.errorPercent < 0.01);
   scope.stop();
 });

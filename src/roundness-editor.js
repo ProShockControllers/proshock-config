@@ -1,8 +1,7 @@
 export const USER_SHAPE_Q15_DEFAULT = 32768;
 export const USER_SHAPE_Q15_MIN = 0;
 export const USER_SHAPE_Q15_MAX = 0xffff;
-export const USER_SHAPE_DRAG_MIN = 0.5;
-export const USER_SHAPE_DRAG_MAX = 1.25;
+
 export const USER_SHAPE_PRESET = Object.freeze({
   CIRCLE: "circle",
   SQUIRCLE: "squircle",
@@ -65,47 +64,44 @@ export function clampUserShapeQ15(value) {
   );
 }
 
-/**
- * Build one 16-sector target shape in the firmware's post-flip coordinates.
- *
- * Rounded-square, square, and octagon presets are inscribed in the unit circle
- * so the firmware can reproduce every boundary without radial overflow.
- */
+// Q1.15 at 0°, 22.5°, 45°, 67.5°. The square uses 1/max(|cos|,|sin|).
+const quadrants = {
+  circle: [32768, 32768, 32768, 32768],
+  squircle: [32768, 35212, 38968, 35212],
+  square: [32768, 35468, 46341, 35468],
+  octagon: [32768, 35468, 32768, 35468],
+};
+const legacy = {
+  squircle: [27554, 29609, 32768, 29609],
+  square: [23170, 25080, 32768, 25080],
+  octagon: [32768, 30274, 32768, 30274],
+};
+
+/** @brief Build a full-travel shape with fixed cardinal axes. */
 export function createUserShapePreset(preset) {
-  if (preset === USER_SHAPE_PRESET.SQUIRCLE) {
-    const power = 4;
-    const halfExtent = 2 ** ((1 / power) - 0.5);
-    return Array.from({ length: 16 }, (_, sector) => {
-      const angle = sector * Math.PI * 2 / 16;
-      const denominator = (
-        Math.abs(Math.cos(angle)) ** power
-        + Math.abs(Math.sin(angle)) ** power
-      ) ** (1 / power);
-      return Math.round(
-        halfExtent / denominator * USER_SHAPE_Q15_DEFAULT,
-      );
-    });
+  const quadrant = quadrants[preset] ?? quadrants.circle;
+  return Array.from({ length: 16 }, (_, sector) => quadrant[sector % 4]);
+}
+
+/** @brief Upper limit along a ray of the independent X/Y output square. */
+export function sectorLimitQ15(sector) {
+  return quadrants.square[sector % 4];
+}
+
+/** @brief Constrain direct edits without narrowing the wire format. */
+export function boundedSectorQ15(value, sector) {
+  return Math.max(USER_SHAPE_Q15_DEFAULT, Math.min(sectorLimitQ15(sector), clampUserShapeQ15(value)));
+}
+
+/** @brief Mirror firmware runtime derivation without modifying the stored draft. */
+export function effectiveShape(values) {
+  if (!Array.isArray(values) || values.length !== 16) return createUserShapePreset("circle");
+  for (const [preset, quadrant] of Object.entries(legacy)) {
+    if (values.every((value, sector) => value === quadrant[sector % 4])) {
+      return createUserShapePreset(preset);
+    }
   }
-  if (preset === USER_SHAPE_PRESET.SQUARE) {
-    const halfExtent = 1 / Math.sqrt(2);
-    return Array.from({ length: 16 }, (_, sector) => {
-      const angle = sector * Math.PI * 2 / 16;
-      const boundary = halfExtent / Math.max(
-        Math.abs(Math.cos(angle)),
-        Math.abs(Math.sin(angle)),
-      );
-      return Math.round(boundary * USER_SHAPE_Q15_DEFAULT);
-    });
-  }
-  if (preset === USER_SHAPE_PRESET.OCTAGON) {
-    return Array.from({ length: 16 }, (_, sector) => (
-      Math.round(
-        (sector % 2 === 0 ? 1 : Math.cos(Math.PI / 8))
-        * USER_SHAPE_Q15_DEFAULT,
-      )
-    ));
-  }
-  return Array(16).fill(USER_SHAPE_Q15_DEFAULT);
+  return values.map(boundedSectorQ15);
 }
 
 /** Determine whether sector values exactly match a built-in preset. */
@@ -129,26 +125,23 @@ export function detectUserShapePreset(values, tolerance = 1) {
   return USER_SHAPE_PRESET.CUSTOM;
 }
 
-/** Convert a pointer radius into the bounded Q1.15 value used by the editor. */
-export function userShapeQ15FromRadius(radius) {
-  const numeric = Number(radius);
-  if (!Number.isFinite(numeric)) return USER_SHAPE_Q15_DEFAULT;
-  return Math.round(
-    Math.max(USER_SHAPE_DRAG_MIN, Math.min(USER_SHAPE_DRAG_MAX, numeric))
-    * USER_SHAPE_Q15_DEFAULT,
-  );
+/** @brief Match firmware cross-product weights and cap the exact ray at the square. */
+export function shapeRadiusAt(values, angle) {
+  const step = Math.PI / 8;
+  const sector = Math.floor(angle / step);
+  const i = ((sector % 16) + 16) % 16;
+  const offset = angle - sector * step;
+  const a = Math.sin(step - offset);
+  const b = Math.sin(offset);
+  const radius = (values[i] * a + values[(i + 1) % 16] * b) / ((a + b) * USER_SHAPE_Q15_DEFAULT);
+  return Math.min(radius, 1 / Math.max(Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle))));
 }
 
-/** Convert one firmware sector table into an SVG polygon point list. */
+/** @brief Draw intermediate rays too, so a circle stays round and square edges stay flat. */
 export function userShapeTracePoints(values, scale = 100) {
-  const source = Array.isArray(values) ? values : [];
-  return Array.from({ length: 16 }, (_, sector) => {
-    const radius = clampUserShapeQ15(
-      source[sector] ?? USER_SHAPE_Q15_DEFAULT,
-    ) / USER_SHAPE_Q15_DEFAULT;
-    const angle = sector * Math.PI * 2 / 16;
-    return `${(Math.cos(angle) * radius * scale).toFixed(2)},${(
-      Math.sin(angle) * radius * scale
-    ).toFixed(2)}`;
+  return Array.from({ length: 128 }, (_, i) => {
+    const angle = i * Math.PI / 64;
+    const radius = shapeRadiusAt(values, angle) * scale;
+    return `${(Math.cos(angle) * radius).toFixed(2)},${(Math.sin(angle) * radius).toFixed(2)}`;
   }).join(" ");
 }
