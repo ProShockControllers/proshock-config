@@ -93,7 +93,6 @@
       v-else-if="page === 'firmware' || iapMode"
       :config-client="client"
       :config-connected="connected"
-      :firmware-build-version="firmwareBuildVersion"
       :firmware-update="firmwareUpdate"
       :releases="firmwareReleases"
       :hardware="updateHardware"
