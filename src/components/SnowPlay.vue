@@ -53,7 +53,7 @@ let seed = true;
 
 // Only standalone panels and bottom bars catch snow, never navigation or row dividers.
 const ledges = [
-  [".telemetry-band, .about-footer", 8],
+  [".about-footer", 8],
   [".roundness-stick, .response-trigger, .curve-editor, .rc-stick-card", 10],
   [".controller-stage, .assignment-panel, .manual-card, .community-card, .firmware-install-stage", 11],
   [".empty-state .primary, .firmware-entry-action, .snow-ledge", 9],
