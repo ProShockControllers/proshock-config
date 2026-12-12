@@ -1,0 +1,147 @@
+/* Skin selection is shared by the navigation bar and the connection dialog. */
+.gate-theme-toggle { display: flex; gap: 6px; }
+.skin-trigger { height: 34px; min-height: 34px; color: var(--secondary); }
+.skin-picker { display: flex; }
+.skin-menu { width: 204px; max-height: min(340px, 65dvh); overflow-y: auto; }
+.skin-menu button { gap: 10px; min-height: 39px; padding-inline: 10px; font-size: 13px; }
+.skin-menu button[aria-pressed="true"] { color: var(--accent); background: rgba(var(--accent-rgb),.08); }
+.skin-menu .menu-icon { margin-left: auto; }
+.skin-swatch {
+  width: 17px; height: 17px; border-radius: 50%;
+  background: linear-gradient(135deg, #1c364c 50%, #55d6ff 50%);
+  box-shadow: inset 0 0 0 1px #ffffff36;
+}
+[data-swatch="christmas"] { background: linear-gradient(135deg, #138862 45%, #fffefa 45% 55%, #d7354d 55%); }
+.app-navigation { justify-content: safe center; }
+@media (max-width: 700px) {
+  .app-header .skin-menu { right: -109px; }
+  .app-header-actions .icon-button, .header-disconnect-action { width: 32px; padding-inline: 0; }
+  .app-header-actions { gap: 3px; }
+  .gate-theme-toggle { top: 8px; right: 8px; gap: 3px; }
+  .gate-theme-toggle .skin-menu { right: -36px; }
+}
+
+/* Evergreen, cranberry and snow. */
+:root[data-skin="christmas"][data-theme="dark"] {
+  --bg-canvas: #061c1b;
+  --bg-device: #071a18;
+  --bg-tabs: #102e29;
+  --surface-1: #0e2926;
+  --surface-2: #163732;
+  --surface-hover: #21493f;
+  --border: rgba(196,239,220,.12);
+  --border-strong: rgba(196,239,220,.24);
+  --text: #fff9eb;
+  --secondary: #c1d8ce;
+  --muted: #8fb2a7;
+  --accent: #8ceac1;
+  --accent-2: #49bdab;
+  --accent-rgb: 140,234,193;
+  --page-glow: #175044;
+  --panel-background: #102d29;
+  --inset-background: #071e1c;
+  --selected-background: #29443a;
+  --ui-ink-rgb: 239,255,244;
+  --ui-surface-rgb: 6,28,27;
+}
+:root[data-skin="christmas"][data-theme="light"] {
+  --bg-canvas: #e8f3ef;
+  --bg-device: #dfede8;
+  --bg-tabs: #deeee7;
+  --surface-1: #fffefa;
+  --surface-2: #eff7f3;
+  --surface-hover: #d9ebe2;
+  --border: rgba(18,75,58,.15);
+  --border-strong: rgba(18,75,58,.28);
+  --text: #10382e;
+  --secondary: #385e51;
+  --muted: #4e6d63;
+  --accent: #09634a;
+  --accent-2: #2b9073;
+  --accent-rgb: 9,99,74;
+  --page-glow: #fffaf0;
+  --panel-background: #fffefa;
+  --inset-background: #e8f3ef;
+  --selected-background: #d9eee5;
+  --ui-ink-rgb: 16,56,46;
+  --ui-surface-rgb: 250,253,249;
+}
+:root[data-skin="christmas"] .skin-trigger { color: var(--accent); }
+:root[data-skin="christmas"] :is(.empty-state, .gate-actions) button.primary {
+  color: #fffaf0; background: #bc2d42; border-color: #e85764;
+  box-shadow: inset 0 1px #ffffff24, 0 4px 18px #83102f22;
+}
+:root[data-skin="christmas"] :is(.empty-state, .gate-actions) button.primary:hover:not(:disabled) {
+  background: #a32136;
+}
+
+/* Match each overlay to the original artwork's viewBox. Keep input highlights interactive. */
+:root[data-skin="christmas"] :is(.home-controller-icon, .controller-svg) { position: relative; }
+:root[data-skin="christmas"] .home-controller-icon {
+  opacity: 1; filter: drop-shadow(0 16px 24px rgba(0,30,23,.25));
+}
+:root[data-skin="christmas"] :is(.home-controller-icon, .mapping-artwork-svg, .controller-svg)::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url("./assets/snow-home.svg") center / contain no-repeat;
+}
+/* Clear the Share / Options labels and keep the mapping targets distinct. */
+:root[data-skin="christmas"] .mapping-artwork-svg::after { transform: translateY(-2.5%); }
+:root[data-skin="christmas"] .mapping-artwork::before { background: rgba(var(--accent-rgb), .13); }
+:root[data-skin="christmas"] .controller-svg::after {
+  right: 20%; background-image: url("./assets/snow-live.svg");
+}
+
+/* The live controller artwork occupies 80% of its box. Keep the grove in the right margin. */
+:root[data-skin="christmas"] .home-stage .controller-visual {
+  background: url("./assets/christmas-grove.svg") right bottom / min(18%, 152px) auto no-repeat;
+}
+
+/* Frame the welcome artwork without covering the controls or live input data. */
+:root[data-skin="christmas"] .home-page .empty-state { position: relative; isolation: isolate; }
+:root[data-skin="christmas"] .home-page .empty-state::before,
+:root[data-skin="christmas"] .home-page .empty-state::after {
+  content: ""; position: absolute; bottom: 0; left: 0; z-index: -1; pointer-events: none;
+  width: min(27%, 350px); aspect-ratio: 360 / 280;
+  background: url("./assets/christmas-grove.svg") center bottom / contain no-repeat;
+}
+:root[data-skin="christmas"] .home-page .empty-state::after {
+  left: auto; right: 0; transform: scaleX(-1); width: min(23%, 300px);
+}
+:root[data-skin="christmas"] .gate-symbol {
+  color: transparent; border: 0; width: 78px; height: 60px;
+  background: url("./assets/christmas-grove.svg") center / contain no-repeat;
+}
+@media (max-width: 960px) {
+  :root[data-skin="christmas"] .home-page .empty-state { padding-bottom: 90px; }
+  :root[data-skin="christmas"] .home-page .empty-state::before,
+  :root[data-skin="christmas"] .home-page .empty-state::after { width: min(28%, 130px); }
+}
+
+/* Translate each tile by exactly one repeat. No animation loop on the JS thread. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-skin="christmas"] :is(.app-shell, .connection-gate)::before,
+  :root[data-skin="christmas"] :is(.app-shell, .connection-gate)::after {
+    content: ""; position: fixed; inset: -300px -16px 0; z-index: 10; pointer-events: none;
+    background: url("./assets/snow.svg") repeat; background-size: 360px 300px;
+    opacity: .65; animation: snow-fall 13s linear infinite;
+  }
+  :root[data-skin="christmas"] :is(.app-shell, .connection-gate)::after {
+    background-size: 240px 200px; background-position: 70px 35px;
+    inset-block-start: -200px; opacity: .36; animation-duration: 16s;
+    --snow-step: 200px; --snow-drift: -12px;
+  }
+  /* Keep readings and charts easy to follow during configuration. */
+  :root[data-skin="christmas"] .app-shell:not(:has(.empty-state))::before { opacity: .22; }
+  :root[data-skin="christmas"] .app-shell:not(:has(.empty-state))::after { display: none; }
+  :root[data-skin="christmas"] .connection-gate-panel { z-index: 11; }
+  :root[data-skin="christmas"] .app-shell:has(.connection-gate)::before,
+  :root[data-skin="christmas"] .app-shell:has(.connection-gate)::after { display: none; }
+  :root[data-skin="christmas"][data-theme="light"] :is(.app-shell, .connection-gate)::before,
+  :root[data-skin="christmas"][data-theme="light"] :is(.app-shell, .connection-gate)::after {
+    filter: drop-shadow(0 1px 1px #19684e99);
+  }
+}
+@keyframes snow-fall {
+  50% { transform: translate(var(--snow-drift, 16px), calc(var(--snow-step, 300px) / 2)); }
+  to { transform: translateY(var(--snow-step, 300px)); }
+}

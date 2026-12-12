@@ -6,6 +6,7 @@ import "./styles.css";
 import "./ui-corrections.css";
 import "./help.css";
 import "./theme.css";
+import "./skins.css";
 import { initializeTheme } from "./theme.js";
 
 initializeTheme();

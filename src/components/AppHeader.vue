@@ -60,6 +60,7 @@
     </nav>
 
     <div class="app-header-actions">
+      <SkinPicker @open="closeMenus" />
       <ThemeToggle />
       <div class="more-wrap language-menu-wrap">
         <button ref="languageTrigger" type="button" class="icon-button header-language-button" title="Language" aria-label="Language" aria-haspopup="menu" :aria-expanded="languageOpen" @click="toggleLanguageMenu">
@@ -132,6 +133,7 @@
 </template>
 
 <script setup>
+import SkinPicker from "./SkinPicker.vue";
 import ThemeToggle from "./ThemeToggle.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import {
@@ -267,7 +269,7 @@ function emitMore(name) {
   emit(name);
 }
 
-function closeMenus(event) {
+function closeMenus(event = {}) {
   if (event.type === "keydown" && event.key !== "Escape") {
     return;
   }
