@@ -1,0 +1,346 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" width="360" height="280" fill="none">
+  <defs>
+    <linearGradient id="snowBack" x1="180" y1="226" x2="190" y2="271" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f7fcfe"/>
+      <stop offset="55%" stop-color="#dceef5"/>
+      <stop offset="100%" stop-color="#aecbd8"/>
+    </linearGradient>
+    <linearGradient id="snowFront" x1="190" y1="250" x2="195" y2="273" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="60%" stop-color="#e5f3f8"/>
+      <stop offset="100%" stop-color="#b9d5e2"/>
+    </linearGradient>
+    <radialGradient id="gGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffe999" stop-opacity="0.75"/>
+      <stop offset="55%" stop-color="#f4c245" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#f4c245" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="caneBase" x1="88" y1="70" x2="188" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#f4ebe8"/>
+      <stop offset="100%" stop-color="#d4c1bc"/>
+    </linearGradient>
+    <linearGradient id="caneShade" x1="80" y1="90" x2="178" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/>
+      <stop offset="35%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="75%" stop-color="#3b0710" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#3b0710" stop-opacity="0.34"/>
+    </linearGradient>
+    <linearGradient id="hollyG" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#389c6a"/>
+      <stop offset="52%" stop-color="#176143"/>
+      <stop offset="100%" stop-color="#093626"/>
+    </linearGradient>
+    <radialGradient id="berryG" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ff5e73"/>
+      <stop offset="45%" stop-color="#c9122c"/>
+      <stop offset="100%" stop-color="#6b0514"/>
+    </radialGradient>
+    <linearGradient id="turqTop" x1="64" y1="150" x2="188" y2="185" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4fd4c6"/>
+      <stop offset="100%" stop-color="#168782"/>
+    </linearGradient>
+    <linearGradient id="turqL" x1="68" y1="175" x2="126" y2="248" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22a89f"/>
+      <stop offset="100%" stop-color="#0d6666"/>
+    </linearGradient>
+    <linearGradient id="turqR" x1="126" y1="185" x2="186" y2="245" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f6466"/>
+      <stop offset="100%" stop-color="#06393e"/>
+    </linearGradient>
+    <linearGradient id="frostRib" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color="#e3f2ee"/>
+      <stop offset="100%" stop-color="#a2c7c0"/>
+    </linearGradient>
+    <linearGradient id="frostRibD" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d5eae5"/>
+      <stop offset="100%" stop-color="#7aa39d"/>
+    </linearGradient>
+    <linearGradient id="rubyTop" x1="184" y1="92" x2="310" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ef3e54"/>
+      <stop offset="100%" stop-color="#ad1128"/>
+    </linearGradient>
+    <linearGradient id="rubyL" x1="188" y1="125" x2="246" y2="252" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d41e36"/>
+      <stop offset="55%" stop-color="#b01228"/>
+      <stop offset="100%" stop-color="#7c091a"/>
+    </linearGradient>
+    <linearGradient id="rubyR" x1="246" y1="130" x2="306" y2="248" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8c0b1f"/>
+      <stop offset="100%" stop-color="#4d0410"/>
+    </linearGradient>
+    <linearGradient id="goldBright" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff6c4"/>
+      <stop offset="32%" stop-color="#f7cf59"/>
+      <stop offset="72%" stop-color="#d4951e"/>
+      <stop offset="100%" stop-color="#f3c84d"/>
+    </linearGradient>
+    <linearGradient id="goldDeep" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e3aa30"/>
+      <stop offset="55%" stop-color="#a66c0e"/>
+      <stop offset="100%" stop-color="#6b4106"/>
+    </linearGradient>
+    <linearGradient id="goldVert" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff2b5"/>
+      <stop offset="30%" stop-color="#f2c449"/>
+      <stop offset="75%" stop-color="#c98918"/>
+      <stop offset="100%" stop-color="#9e640c"/>
+    </linearGradient>
+    <linearGradient id="vanTop" x1="132" y1="186" x2="219" y2="218" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fffdf7"/>
+      <stop offset="100%" stop-color="#f2e1c2"/>
+    </linearGradient>
+    <linearGradient id="vanL" x1="134" y1="212" x2="175" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f8ecd5"/>
+      <stop offset="100%" stop-color="#dcc49c"/>
+    </linearGradient>
+    <linearGradient id="vanR" x1="175" y1="215" x2="217" y2="258" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d9be92"/>
+      <stop offset="100%" stop-color="#b08f5f"/>
+    </linearGradient>
+    <linearGradient id="redRib" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0384e"/>
+      <stop offset="55%" stop-color="#be1329"/>
+      <stop offset="100%" stop-color="#800818"/>
+    </linearGradient>
+    <linearGradient id="starG" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fffbe0"/>
+      <stop offset="55%" stop-color="#f7c948"/>
+      <stop offset="100%" stop-color="#cc8d18"/>
+    </linearGradient>
+    <clipPath id="caneClip">
+      <path d="M193 203 L156 72 C146 35 102 26 86 56 C78 70 81 86 85 98 C87 104 97 103 99 96 C97 86 96 74 102 65 C110 51 133 55 139 76 L176 207 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Ambient ground shadow & moonlit snow mound -->
+  <path d="M32 265 C92 276 268 276 348 263 C334 272 256 277 186 276 C110 275 54 271 32 265 Z" fill="#0d2e36" opacity="0.22"/>
+  <path d="M34 262 C58 242 98 232 148 234 C198 236 248 225 298 234 C326 239 343 249 349 261 C320 268 256 271 190 270 C118 269 62 268 34 262 Z" fill="url(#snowBack)" stroke="#88aebf" stroke-opacity="0.45" stroke-width="0.8"/>
+
+  <!-- Behind-gift peppermint candy cane -->
+  <g>
+    <g clip-path="url(#caneClip)">
+      <rect x="74" y="28" width="126" height="184" fill="url(#caneBase)"/>
+      <g fill="#cc1932">
+        <path d="M74 88 L108 74 L110 83 L76 97 Z"/>
+        <path d="M76 62 L114 40 L121 48 L82 70 Z"/>
+        <path d="M112 31 L142 52 L135 60 L105 39 Z"/>
+        <path d="M126 68 L168 58 L171 69 L129 79 Z"/>
+        <path d="M134 94 L176 84 L179 95 L137 105 Z"/>
+        <path d="M141 120 L183 110 L186 121 L144 131 Z"/>
+        <path d="M149 146 L191 136 L194 147 L152 157 Z"/>
+        <path d="M156 172 L198 162 L201 173 L159 183 Z"/>
+      </g>
+      <g fill="#f0485e" opacity="0.65">
+        <path d="M129 82 L172 72 L173 75 L130 85 Z"/>
+        <path d="M137 108 L180 98 L181 101 L138 111 Z"/>
+        <path d="M144 134 L187 124 L188 127 L145 137 Z"/>
+        <path d="M152 160 L195 150 L196 153 L153 163 Z"/>
+      </g>
+      <rect x="74" y="28" width="126" height="184" fill="url(#caneShade)"/>
+      <path d="M179 194 L144 73 C136 45 106 41 94 61 C88 71 89 83 91 92" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity="0.62"/>
+    </g>
+    <path d="M193 203 L156 72 C146 35 102 26 86 56 C78 70 81 86 85 98 C87 104 97 103 99 96 C97 86 96 74 102 65 C110 51 133 55 139 76 L176 207 Z" stroke="#6e2833" stroke-opacity="0.32" stroke-width="0.9"/>
+  </g>
+
+  <!-- Left holly sprig accent -->
+  <g>
+    <path d="M84 176 C73 169 68 159 54 156 C59 166 56 174 47 178 C58 182 65 186 73 185 Z" fill="url(#hollyG)" stroke="#7cd9ad" stroke-opacity="0.35" stroke-width="0.7"/>
+    <path d="M83 182 C70 183 61 188 52 199 C64 198 71 203 76 211 C80 201 84 192 86 185 Z" fill="url(#hollyG)" stroke="#7cd9ad" stroke-opacity="0.3" stroke-width="0.7"/>
+    <path d="M78 175 L56 160 M80 184 L57 196" stroke="#9be8c2" stroke-width="0.8" stroke-linecap="round" opacity="0.55"/>
+    <circle cx="77" cy="178" r="4.2" fill="url(#berryG)"/>
+    <circle cx="70" cy="184" r="3.8" fill="url(#berryG)"/>
+    <circle cx="75.8" cy="176.6" r="1.1" fill="#ffffff" opacity="0.8"/>
+    <circle cx="68.8" cy="182.7" r="1" fill="#ffffff" opacity="0.8"/>
+  </g>
+
+  <!-- Right lush holly sprig behind tall ruby gift -->
+  <g>
+    <path d="M286 168 C295 153 302 140 315 131 C313 139 322 137 334 126 C327 140 332 146 340 148 C327 154 323 162 323 171 C310 167 298 169 286 168 Z" fill="url(#hollyG)" stroke="#7cd9ad" stroke-opacity="0.35" stroke-width="0.8"/>
+    <path d="M292 180 C306 171 318 167 332 167 C328 173 336 176 348 176 C336 184 334 191 339 197 C325 194 317 196 310 202 C304 192 298 186 292 180 Z" fill="url(#hollyG)" stroke="#7cd9ad" stroke-opacity="0.35" stroke-width="0.8"/>
+    <path d="M288 190 C302 191 314 196 324 205 C320 208 326 214 334 218 C320 218 313 221 310 227 C301 217 294 208 286 196 Z" fill="url(#hollyG)" stroke="#7cd9ad" stroke-opacity="0.3" stroke-width="0.8"/>
+    <path d="M292 166 L329 132 M296 180 L341 177 M291 193 L327 214" stroke="#a6f0cb" stroke-width="0.9" stroke-linecap="round" opacity="0.52"/>
+    <circle cx="300" cy="174" r="5" fill="url(#berryG)"/>
+    <circle cx="310" cy="169" r="4.6" fill="url(#berryG)"/>
+    <circle cx="308" cy="181" r="4.8" fill="url(#berryG)"/>
+    <circle cx="298.5" cy="172.3" r="1.3" fill="#ffffff" opacity="0.85"/>
+    <circle cx="308.6" cy="167.4" r="1.2" fill="#ffffff" opacity="0.85"/>
+    <circle cx="306.6" cy="179.4" r="1.2" fill="#ffffff" opacity="0.85"/>
+  </g>
+
+  <!-- Contact shadows on snow under gifts -->
+  <ellipse cx="126" cy="249" rx="58" ry="11" fill="#0d3540" opacity="0.22"/>
+  <ellipse cx="246" cy="252" rx="64" ry="12" fill="#0d3540" opacity="0.24"/>
+
+  <!-- GIFT 1: Squat Turquoise / Emerald Box (Left) -->
+  <g>
+    <!-- Body faces -->
+    <path d="M68 181 L126 202 L126 248 L68 227 Z" fill="url(#turqL)"/>
+    <path d="M126 202 L186 181 L186 227 L126 248 Z" fill="url(#turqR)"/>
+    <!-- Illustrated wrap pattern (subtle mint-gold dots/stars) -->
+    <g fill="#b8f5e8" opacity="0.28">
+      <circle cx="80" cy="202" r="1.5"/><circle cx="80" cy="218" r="1.5"/>
+      <circle cx="114" cy="214" r="1.5"/><circle cx="114" cy="232" r="1.5"/>
+      <circle cx="140" cy="216" r="1.5"/><circle cx="140" cy="233" r="1.5"/>
+      <circle cx="174" cy="202" r="1.5"/><circle cx="174" cy="218" r="1.5"/>
+    </g>
+    <!-- Lid overhang shadow -->
+    <path d="M68 181 L126 202 L186 181 L186 187 L126 208 L68 187 Z" fill="#04262b" opacity="0.38"/>
+    <!-- Vertical frost ribbon on body -->
+    <path d="M90 189 L104 194 L104 240 L90 235 Z" fill="url(#frostRib)"/>
+    <path d="M149 194 L163 189 L163 235 L149 240 Z" fill="url(#frostRibD)"/>
+    <!-- Lid -->
+    <path d="M64 166 L126 188 L126 202 L64 180 Z" fill="#1b948e"/>
+    <path d="M126 188 L190 166 L190 180 L126 202 Z" fill="#0d5c5f"/>
+    <path d="M128 146 L190 166 L126 188 L64 166 Z" fill="url(#turqTop)"/>
+    <!-- Lid highlight edges -->
+    <path d="M64 166 L126 188 L190 166" stroke="#9cf2e6" stroke-opacity="0.55" stroke-width="0.9"/>
+    <path d="M126 188 L126 248" stroke="#62cfc4" stroke-opacity="0.3" stroke-width="0.8"/>
+    <!-- Frost ribbon on lid -->
+    <path d="M88 175 L102 180 L102 194 L88 189 Z" fill="url(#frostRib)"/>
+    <path d="M150 180 L164 175 L164 189 L150 194 Z" fill="url(#frostRibD)"/>
+    <path d="M88 175 L150 153 L164 158 L102 180 Z" fill="url(#frostRib)"/>
+    <path d="M90 158 L104 153 L164 175 L150 180 Z" fill="url(#frostRib)"/>
+    <!-- Pearlescent bow on turquoise box -->
+    <path d="M124 165 C109 147 93 151 96 161 C99 169 114 169 124 167 Z" fill="url(#frostRibD)" stroke="#ffffff" stroke-opacity="0.5" stroke-width="0.6"/>
+    <path d="M129 165 C145 147 160 152 157 161 C154 169 139 169 129 167 Z" fill="url(#frostRibD)" stroke="#ffffff" stroke-opacity="0.5" stroke-width="0.6"/>
+    <path d="M123 166 C110 156 100 162 103 169 C106 174 117 172 124 168 Z" fill="url(#frostRib)"/>
+    <path d="M130 166 C143 156 153 162 150 169 C147 174 136 172 129 168 Z" fill="url(#frostRib)"/>
+    <path d="M122 169 C112 175 106 183 102 192 L108 190 L111 195 C115 186 119 178 126 171 Z" fill="url(#frostRib)"/>
+    <path d="M131 169 C140 175 146 182 150 190 L144 188 L142 193 C138 185 134 178 128 171 Z" fill="url(#frostRibD)"/>
+    <ellipse cx="126.5" cy="166.5" rx="6.2" ry="4.4" fill="#ffffff" stroke="#a6cbc4" stroke-width="0.7"/>
+  </g>
+
+  <!-- GIFT 2: Tall Festive Ruby-Red Present (Right, Hero) -->
+  <g>
+    <!-- Body faces -->
+    <path d="M188 127 L246 150 L246 252 L188 228 Z" fill="url(#rubyL)"/>
+    <path d="M246 150 L306 127 L306 228 L246 252 Z" fill="url(#rubyR)"/>
+    <!-- Illustrated gold-foil star motif on ruby wrap -->
+    <g fill="#ffd97d" opacity="0.24">
+      <path d="M198 154 L200 158 L204 160 L200 161 L198 165 L196 161 L192 160 L196 158 Z"/>
+      <path d="M198 192 L200 196 L204 198 L200 199 L198 203 L196 199 L192 198 L196 196 Z"/>
+      <path d="M236 172 L238 176 L242 178 L238 179 L236 183 L234 179 L230 178 L234 176 Z"/>
+      <path d="M236 212 L238 216 L242 218 L238 219 L236 223 L234 219 L230 218 L234 216 Z"/>
+      <path d="M258 174 L260 178 L264 180 L260 181 L258 185 L256 181 L252 180 L256 178 Z"/>
+      <path d="M258 214 L260 218 L264 220 L260 221 L258 225 L256 221 L252 220 L256 218 Z"/>
+      <path d="M296 156 L298 160 L302 162 L298 163 L296 167 L294 163 L290 162 L294 160 Z"/>
+      <path d="M296 196 L298 200 L302 202 L298 203 L296 207 L294 203 L290 202 L294 200 Z"/>
+    </g>
+    <!-- Lid cast shadow on ruby body -->
+    <path d="M188 127 L246 150 L306 127 L306 135 L246 158 L188 135 Z" fill="#36020b" opacity="0.46"/>
+    <!-- Broad luminous gold ribbon on ruby body + soft shadow -->
+    <path d="M206 134 L229 143 L229 245 L206 236 Z" fill="#3a030c" opacity="0.25"/>
+    <path d="M208 135 L226 142 L226 244 L208 237 Z" fill="url(#goldVert)"/>
+    <path d="M210 136 L213 137 L213 239 L210 238 Z" fill="#fff7cc" opacity="0.55"/>
+    <path d="M266 142 L289 133 L289 235 L266 244 Z" fill="#2b0108" opacity="0.28"/>
+    <path d="M268 141 L286 134 L286 236 L268 243 Z" fill="url(#goldDeep)"/>
+    <path d="M270 140 L273 139 L273 241 L270 242 Z" fill="#ffe899" opacity="0.32"/>
+    <!-- Ruby Lid -->
+    <path d="M184 108 L246 132 L246 150 L184 126 Z" fill="#c91830"/>
+    <path d="M246 132 L310 108 L310 126 L246 150 Z" fill="#7c091c"/>
+    <path d="M248 86 L310 108 L246 132 L184 108 Z" fill="url(#rubyTop)"/>
+    <!-- Crisp ruby rim highlights -->
+    <path d="M184 108 L246 132 L310 108" stroke="#ff94a4" stroke-opacity="0.6" stroke-width="1"/>
+    <path d="M246 132 L246 252" stroke="#ff7a8f" stroke-opacity="0.28" stroke-width="0.9"/>
+    <!-- Broad gold ribbon across lid -->
+    <path d="M206 117 L225 124 L225 142 L206 135 Z" fill="url(#goldBright)"/>
+    <path d="M268 124 L287 117 L287 135 L268 142 Z" fill="url(#goldDeep)"/>
+    <path d="M206 117 L269 94 L288 100 L225 124 Z" fill="url(#goldBright)"/>
+    <path d="M208 100 L227 94 L287 117 L268 124 Z" fill="url(#goldBright)"/>
+    <path d="M208 117 L270 94" stroke="#fff9d6" stroke-opacity="0.7" stroke-width="0.9"/>
+
+    <!-- Extravagant Looping Gold Bow -->
+    <g>
+      <!-- Bow shadow on lid -->
+      <ellipse cx="247" cy="112" rx="34" ry="9" fill="#520411" opacity="0.38"/>
+      <!-- Upper-back sweeping loops -->
+      <path d="M244 102 C226 62 199 48 197 66 C195 82 218 98 242 105 Z" fill="url(#goldDeep)" stroke="#ffe999" stroke-opacity="0.45" stroke-width="0.8"/>
+      <path d="M250 102 C268 58 296 46 299 65 C301 82 276 98 252 105 Z" fill="url(#goldDeep)" stroke="#ffe999" stroke-opacity="0.45" stroke-width="0.8"/>
+      <!-- Inner shadow folds of back loops -->
+      <path d="M242 102 C224 76 207 69 208 79 C209 88 224 98 242 103 Z" fill="#6b4005" opacity="0.55"/>
+      <path d="M252 102 C270 74 287 68 286 79 C285 88 270 98 252 103 Z" fill="#6b4005" opacity="0.55"/>
+      <!-- Mid wide luminous loops -->
+      <path d="M243 105 C216 80 189 88 194 104 C199 119 224 116 244 109 Z" fill="url(#goldBright)" stroke="#fff7cc" stroke-opacity="0.75" stroke-width="0.8"/>
+      <path d="M251 105 C278 78 307 87 302 104 C297 119 271 116 250 109 Z" fill="url(#goldBright)" stroke="#fff7cc" stroke-opacity="0.75" stroke-width="0.8"/>
+      <!-- Inner fold accents -->
+      <path d="M241 107 C221 97 204 100 206 107 C208 113 224 112 241 109 Z" fill="#9c620a" opacity="0.55"/>
+      <path d="M253 107 C273 97 290 100 288 107 C286 113 270 112 253 109 Z" fill="#9c620a" opacity="0.55"/>
+      <!-- Front nested loops -->
+      <path d="M244 104 C232 76 218 76 221 89 C224 100 235 104 244 106 Z" fill="url(#goldBright)" stroke="#fff8d1" stroke-opacity="0.7" stroke-width="0.7"/>
+      <path d="M250 104 C262 74 277 75 274 89 C271 100 259 104 250 106 Z" fill="url(#goldBright)" stroke="#fff8d1" stroke-opacity="0.7" stroke-width="0.7"/>
+      <!-- Silky curling gold ribbon tails -->
+      <path d="M241 110 C225 124 214 140 218 158 C220 167 227 171 224 179 L217 173 L211 180 C206 165 204 148 214 132 C221 120 231 113 243 108 Z" fill="url(#goldBright)" stroke="#8c5508" stroke-opacity="0.35" stroke-width="0.7"/>
+      <path d="M253 110 C270 122 284 138 282 158 C280 168 273 172 276 181 L283 174 L290 181 C295 164 294 146 283 130 C275 119 264 112 251 108 Z" fill="url(#goldDeep)" stroke="#ffe999" stroke-opacity="0.45" stroke-width="0.7"/>
+      <path d="M220 135 C215 147 215 159 221 169" stroke="#fff8d1" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/>
+      <path d="M279 135 C285 148 285 160 280 170" stroke="#ffe999" stroke-width="1.1" stroke-linecap="round" opacity="0.6"/>
+      <!-- Center sculpted knot -->
+      <path d="M238 105 C238 99 256 99 256 105 C256 112 251 114 247 114 C243 114 238 112 238 105 Z" fill="url(#goldBright)" stroke="#9e640c" stroke-width="0.8"/>
+      <path d="M242 103 C245 101 250 101 252 103" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/>
+    </g>
+  </g>
+
+  <!-- Foreground snow contact shadow under vanilla box -->
+  <ellipse cx="176" cy="260" rx="45" ry="9" fill="#0d3540" opacity="0.26"/>
+
+  <!-- GIFT 3: Smaller Warm Vanilla Gift (Foreground) -->
+  <g>
+    <!-- Body faces -->
+    <path d="M134 213 L175 230 L175 260 L134 243 Z" fill="url(#vanL)" stroke="#9c7a4c" stroke-opacity="0.4" stroke-width="0.7"/>
+    <path d="M175 230 L217 213 L217 243 L175 260 Z" fill="url(#vanR)" stroke="#8c693d" stroke-opacity="0.4" stroke-width="0.7"/>
+    <!-- Delicate golden-caramel polka dot wrap detail -->
+    <g fill="#c7903c" opacity="0.45">
+      <circle cx="142" cy="227" r="1.3"/><circle cx="142" cy="239" r="1.3"/>
+      <circle cx="166" cy="237" r="1.3"/><circle cx="166" cy="249" r="1.3"/>
+      <circle cx="185" cy="237" r="1.3"/><circle cx="185" cy="249" r="1.3"/>
+      <circle cx="209" cy="227" r="1.3"/><circle cx="209" cy="239" r="1.3"/>
+    </g>
+    <!-- Lid cast shadow -->
+    <path d="M134 213 L175 230 L217 213 L217 218 L175 235 L134 218 Z" fill="#6b4e29" opacity="0.32"/>
+    <!-- Festive satin red ribbon on body -->
+    <path d="M149 219 L160 224 L160 254 L149 249 Z" fill="url(#redRib)"/>
+    <path d="M191 224 L202 219 L202 249 L191 254 Z" fill="#8f0b1e"/>
+    <!-- Lid -->
+    <path d="M132 201 L175 219 L175 230 L132 212 Z" fill="#eddabf" stroke="#9c7a4c" stroke-opacity="0.38" stroke-width="0.7"/>
+    <path d="M175 219 L219 201 L219 212 L175 230 Z" fill="#caa97a" stroke="#8c693d" stroke-opacity="0.38" stroke-width="0.7"/>
+    <path d="M176 184 L219 201 L175 219 L132 201 Z" fill="url(#vanTop)" stroke="#a8885a" stroke-opacity="0.4" stroke-width="0.7"/>
+    <!-- Red ribbon on lid -->
+    <path d="M148 208 L159 212 L159 223 L148 219 Z" fill="url(#redRib)"/>
+    <path d="M192 212 L203 208 L203 219 L192 223 Z" fill="#990d21"/>
+    <path d="M148 208 L192 190 L203 195 L159 212 Z" fill="url(#redRib)"/>
+    <path d="M149 195 L160 190 L203 208 L192 212 Z" fill="url(#redRib)"/>
+    <!-- Perky red satin bow -->
+    <path d="M173 199 C159 183 146 188 149 197 C152 204 164 203 173 201 Z" fill="#a60f23" stroke="#ff7a8a" stroke-opacity="0.4" stroke-width="0.6"/>
+    <path d="M178 199 C192 183 205 188 202 197 C199 204 187 203 178 201 Z" fill="#a60f23" stroke="#ff7a8a" stroke-opacity="0.4" stroke-width="0.6"/>
+    <path d="M172 200 C161 192 153 197 156 203 C159 207 167 205 173 202 Z" fill="url(#redRib)"/>
+    <path d="M179 200 C190 192 198 197 195 203 C192 207 184 205 178 202 Z" fill="url(#redRib)"/>
+    <path d="M171 203 C164 211 160 219 158 228 L163 225 L166 230 C168 220 171 212 175 205 Z" fill="url(#redRib)"/>
+    <path d="M180 203 C187 211 191 219 193 227 L188 225 L186 230 C183 220 180 212 176 205 Z" fill="#940c1f"/>
+    <ellipse cx="175.5" cy="200.5" rx="5.2" ry="3.8" fill="url(#redRib)" stroke="#ff8a99" stroke-opacity="0.55" stroke-width="0.6"/>
+  </g>
+
+  <!-- Soft foreground moonlit snow drift running near y=264 -->
+  <path d="M46 263 C88 254 132 257 176 261 C226 265 280 253 340 261 C318 269 258 272 192 271 C122 270 70 268 46 263 Z" fill="url(#snowFront)" stroke="#92b7c7" stroke-opacity="0.42" stroke-width="0.7"/>
+  <path d="M74 261 C106 257 142 259 175 262" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+  <path d="M240 261 C274 257 302 257 326 260" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- Sparse golden star sparkles -->
+  <g>
+    <circle cx="232" cy="34" r="14" fill="url(#gGlow)"/>
+    <circle cx="318" cy="66" r="15" fill="url(#gGlow)"/>
+    <circle cx="72" cy="114" r="10" fill="url(#gGlow)"/>
+    <path d="M232 24 L234.2 31.8 L242 34 L234.2 36.2 L232 44 L229.8 36.2 L222 34 L229.8 31.8 Z" fill="url(#starG)" stroke="#c28315" stroke-width="0.45"/>
+    <path d="M318 55 L320.5 63.5 L329 66 L320.5 68.5 L318 77 L315.5 68.5 L307 66 L315.5 63.5 Z" fill="url(#starG)" stroke="#c28315" stroke-width="0.45"/>
+    <path d="M132 47 L133.5 52.5 L139 54 L133.5 55.5 L132 61 L130.5 55.5 L125 54 L130.5 52.5 Z" fill="url(#starG)" stroke="#c28315" stroke-width="0.4"/>
+    <path d="M72 107 L73.6 112.4 L79 114 L73.6 115.6 L72 121 L70.4 115.6 L65 114 L70.4 112.4 Z" fill="url(#starG)" stroke="#c28315" stroke-width="0.4"/>
+    <path d="M337 125 L338.4 129.6 L343 131 L338.4 132.4 L337 137 L335.6 132.4 L331 131 L335.6 129.6 Z" fill="url(#starG)" stroke="#c28315" stroke-width="0.4"/>
+    <circle cx="170" cy="40" r="1.8" fill="#ffe794"/>
+    <circle cx="282" cy="44" r="1.6" fill="#ffe794"/>
+    <circle cx="338" cy="96" r="1.5" fill="#f7c948"/>
+    <circle cx="96" cy="134" r="1.5" fill="#ffe794"/>
+    <circle cx="52" cy="214" r="1.4" fill="#f7c948"/>
+    <circle cx="294" cy="252" r="1.4" fill="#ffffff" opacity="0.9"/>
+    <circle cx="116" cy="257" r="1.3" fill="#ffffff" opacity="0.9"/>
+  </g>
+</svg>

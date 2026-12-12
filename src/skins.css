@@ -100,12 +100,13 @@
 :root[data-skin="christmas"] .home-page .empty-state { position: relative; isolation: isolate; }
 :root[data-skin="christmas"] .home-page .empty-state::before,
 :root[data-skin="christmas"] .home-page .empty-state::after {
-  content: ""; position: absolute; bottom: 0; left: 0; z-index: -1; pointer-events: none;
+  content: ""; position: absolute; bottom: clamp(12px, 2vh, 28px); left: 0; z-index: -1; pointer-events: none;
   width: min(27%, 350px); aspect-ratio: 360 / 280;
   background: url("./assets/christmas-grove.svg") center bottom / contain no-repeat;
 }
 :root[data-skin="christmas"] .home-page .empty-state::after {
-  left: auto; right: 0; transform: scaleX(-1); width: min(23%, 300px);
+  left: auto; right: 0; width: min(24%, 310px);
+  background-image: url("./assets/christmas-gifts.svg");
 }
 :root[data-skin="christmas"] .gate-symbol {
   color: transparent; border: 0; width: 78px; height: 60px;

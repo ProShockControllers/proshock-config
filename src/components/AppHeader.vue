@@ -1,6 +1,6 @@
 <template>
   <header ref="headerRoot" class="app-header" data-testid="app-header">
-    <div class="profile-quick-switch">
+    <div v-if="connected || currentPage !== 'home'" class="profile-quick-switch">
       <button
         ref="profileTrigger"
         type="button"
@@ -135,7 +135,7 @@
 <script setup>
 import SkinPicker from "./SkinPicker.vue";
 import ThemeToggle from "./ThemeToggle.vue";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
   Activity,
   Blocks,
@@ -202,6 +202,11 @@ const navigation = [
   { id: "accessories", label: "Accessory", icon: Blocks },
   { id: "about", label: "About", icon: Info },
 ];
+
+// An unplugged controller must not leave its menu open on reconnect.
+watch(() => props.connected, connected => {
+  if (!connected) profileOpen.value = false;
+});
 
 /** @brief Announce the update on compact icon-only navigation too. */
 function navigationLabel(item) {
