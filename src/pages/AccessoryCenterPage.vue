@@ -30,7 +30,7 @@
             </template>
             <template v-else-if="active === 'six'">
               <p>FPC4 is reserved for optional accessories.</p>
-              <label class="accessory-setting"><span>Accessory</span><select aria-label="6-pin accessory" :value="adcSource === 'external' && !adcForced ? 'adc' : oledEnabled ? 'oled' : 'none'" :disabled="!connected || disabled || !configInfo?.oled_supported" @change="selectScreenAccessory($event.target.value)"><option value="none">None</option><option value="oled">OLED</option><option v-if="!adcForced" value="adc" :disabled="!externalSupported">External ADC</option></select></label>
+              <label class="accessory-setting"><span>Accessory</span><select aria-label="6-pin accessory" :value="oledEnabled ? 'oled' : 'none'" :disabled="!connected || disabled || !configInfo?.oled_supported" @change="$emit('oled', $event.target.value === 'oled')"><option value="none">None</option><option value="oled">OLED</option><option value="adc" disabled>External ADC · coming later</option></select></label>
               <template v-if="configInfo?.oled_modes_supported">
                 <label class="accessory-setting"><span>Display mode</span><select aria-label="OLED display mode" :value="oledEnabled && oledContent === 2 && walleMode ? 5 : oledEnabled ? oledContent + 1 : 0" :disabled="!connected || disabled" @change="selectOledMode(Number($event.target.value))"><option :value="0">Off</option><option :value="1">ProShock</option><option :value="5">Wallé Customs</option><option :value="2">Custom animation</option><option :value="3">Custom image</option><option :value="4">{{ configInfo?.oled_eyes_supported ? 'Devil eyes' : 'Button ripples' }}</option></select></label>
                 <label class="accessory-setting"><span>Yellow area</span><select aria-label="OLED yellow area" :value="oledYellow" :disabled="!connected || disabled || !oledEnabled" @change="$emit('oled-yellow', Number($event.target.value))"><option :value="0">Status</option><option :value="1">{{ oledContent === 3 && configInfo?.oled_eye_behavior_supported ? 'Eyebrows' : 'Decorative bar' }}</option><option :value="2">Hidden</option></select></label>
@@ -67,7 +67,7 @@
               <p class="accessory-note">Apply and Save below to store changes.</p>
             </template>
             <template v-else-if="active === 'u18'">
-              <label class="accessory-setting"><span>Accessory</span><select aria-label="Onboard expansion accessory" :value="adcSource === 'external' && !adcForced ? 'adc' : motion?.enabled ? 'motion' : 'none'" :disabled="!connected || disabled" @change="selectBoardExpansion($event.target.value)"><option value="none">None</option><option value="motion" :disabled="!motionSupported || !motion">Motion sensor</option><option v-if="!adcForced" value="adc" :disabled="!externalSupported">External ADC</option></select></label>
+              <label class="accessory-setting"><span>Accessory</span><select aria-label="Onboard expansion accessory" :value="motion?.enabled ? 'motion' : 'none'" :disabled="!connected || disabled" @change="selectBoardExpansion($event.target.value)"><option value="none">None</option><option value="motion" :disabled="!motionSupported || !motion">Motion sensor</option><option value="adc" disabled>External ADC · coming later</option></select></label>
               <MotionSettings v-if="motionSupported && motion?.enabled" :model-value="motion" :supported="motionSupported" :disabled="!connected || disabled" :telemetry="motionTelemetry" :calibration="motionCalibration" @update:model-value="$emit('motion', $event)" @refresh="$emit('motion-refresh')" @calibrate="$emit('motion-calibrate')" @cancel="$emit('motion-cancel')" />
               <p v-else-if="!motionSupported" class="accessory-note">MPU-6050 requires firmware 0.5.3, build 2026100301 or newer.</p>
               <p v-else class="accessory-note">No onboard accessory is enabled.</p>
@@ -95,8 +95,8 @@ import OledMediaPreview from "../components/OledMediaPreview.vue";
 import MotionSettings from "../components/MotionSettings.vue";
 import HelpTip from "../components/HelpTip.vue";
 
-const props = defineProps({ adcSource: String, adcForced: Boolean, externalSupported: Boolean, pollrate: Number, adcBits: Number, ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledUpload: Object, oledContrastSupported: Boolean, oledContrast: { type: Number, default: 255 }, oledAutomatic: Boolean, oledEnabled: Boolean, oledContent: { type: Number, default: 0 }, stripStyle: Number, stripSupported: Boolean, oledYellow: { type: Number, default: 0 } });
-const emit = defineEmits(["adc-source", "strip-style", "oled-contrast", "oled-automatic", "oled-upload", "oled-cancel", "oled", "oled-content", "oled-yellow", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
+const props = defineProps({ pollrate: Number, adcBits: Number, ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledUpload: Object, oledContrastSupported: Boolean, oledContrast: { type: Number, default: 255 }, oledAutomatic: Boolean, oledEnabled: Boolean, oledContent: { type: Number, default: 0 }, stripStyle: Number, stripSupported: Boolean, oledYellow: { type: Number, default: 0 } });
+const emit = defineEmits(["strip-style", "oled-contrast", "oled-automatic", "oled-upload", "oled-cancel", "oled", "oled-content", "oled-yellow", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
 const active = ref(null);
 const walleMode = ref(false);
 const title = ref(null);
@@ -113,15 +113,6 @@ const directionSupported = computed(() => props.calibration?.calibration_version
 const stripNames = ["Cycle all", "Cassini", "Jump gate", "Night express", "Double helix", "Lunar lander"];
 const triggers = [{ channel: 4, label: "L2" }, { channel: 5, label: "R2" }];
 
-/** @brief Route connector selection through the same ADC source draft. */
-function selectScreenAccessory(value) {
-  if (value === 'adc') {
-    if (!props.adcForced && props.externalSupported) emit('adc-source', 'external');
-    return;
-  }
-  if (!props.adcForced && props.adcSource === 'external') emit('adc-source', 'internal');
-  emit('oled', value === 'oled');
-}
 /** @brief Keep Off reversible without discarding the last selected content. */
 function selectOledMode(mode) {
   if (!props.connected || props.disabled || !props.configInfo?.oled_modes_supported || !Number.isInteger(mode) || mode < 0 || mode > 5) return;
@@ -133,11 +124,6 @@ function selectOledMode(mode) {
 
 /** @brief Select the supported onboard module while retaining its filter draft. */
 function selectBoardExpansion(value) {
-  if (value === 'adc') {
-    if (!props.adcForced && props.externalSupported) emit('adc-source', 'external');
-    return;
-  }
-  if (!props.adcForced && props.adcSource === 'external') emit('adc-source', 'internal');
   if (!props.connected || props.disabled || !props.motionSupported || !props.motion) return;
   if (!["none", "motion"].includes(value)) return;
   emit("motion", { ...props.motion, enabled: value === "motion" ? 1 : 0 });
@@ -169,19 +155,19 @@ function isInverted(channel) {
 :global(.app-shell > div:has(> .accessory-page) > .configurator-apply-footer) { position: static; flex: none; }
 .accessory-page { display: flex; flex-direction: column; flex: 1; min-height: 0; padding-block: 0 8px; }
 .accessory-selector { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--border); border-radius: 10px 10px 0 0; background: var(--border); }
-.accessory-selector button { display: grid; grid-template-columns: 24px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; justify-content: start; gap: 2px 8px; min-height: 67px; padding: 11px 14px; border: 0; border-radius: 0; background: var(--surface-1); text-align: left; }
-.accessory-selector button.active { background: var(--selected-background, #1a2a35); box-shadow: inset 0 -2px 0 var(--accent); }
+.accessory-selector button { display: grid; grid-template-columns: 24px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; justify-content: start; gap: 2px 8px; min-height: 67px; padding: 11px 14px; border: 0; border-radius: 0; background: #101720; text-align: left; }
+.accessory-selector button.active { background: #1a2a35; box-shadow: inset 0 -2px 0 var(--accent); }
 .accessory-selector button > span { grid-row: 1 / 3; align-self: center; color: var(--accent); font: 10px var(--font-mono); }
 .accessory-selector strong { overflow: hidden; color: var(--text); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .accessory-selector small { color: var(--muted); font: 10px var(--font-mono); }
-.accessory-stage { min-height: 0; flex: 1; display: grid; position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 0 0 10px 10px; background: var(--bg-device); }
+.accessory-stage { min-height: 0; flex: 1; display: grid; position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 0 0 10px 10px; background: #0d141b; }
 .board-area { width: 100%; min-height: 0; display: grid; place-items: center; transition: width .35s ease; }
 .expanded .board-area { width: 42%; }
 .board-image { position: relative; width: min(88%, 740px, 85vh); }
 .board-image img { display: block; width: 100%; }
-.board-pin { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--accent); background: var(--surface-1); color: var(--accent); font: bold 11px var(--font-mono); }
+.board-pin { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--accent); background: #101720; color: var(--accent); font: bold 11px var(--font-mono); }
 .board-pin[aria-pressed=true] { background: var(--accent); color: #101720; z-index: 1; }
-.accessory-detail { box-sizing: border-box; position: absolute; inset: 0 0 0 auto; width: 58%; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: clamp(18px, 3vw, 40px); border-left: 1px solid var(--border); background: var(--panel-background, #141e28); }
+.accessory-detail { box-sizing: border-box; position: absolute; inset: 0 0 0 auto; width: 58%; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: clamp(18px, 3vw, 40px); border-left: 1px solid var(--border); background: #141e28; }
 .accessory-detail-content { container: accessory-content / inline-size; }
 .strip-preview { max-width: 384px; margin-top: 18px; }
 .accessory-detail-top button { font-size: 20px; }

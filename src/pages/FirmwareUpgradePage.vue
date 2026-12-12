@@ -1,14 +1,15 @@
 <template>
   <div class="page firmware-page">
-    <header class="page-heading firmware-page-heading">
-      <span class="eyebrow">Device maintenance</span>
-      <h1>Firmware Upgrade</h1>
-      <p>Enter the controller's isolated IAP environment before selecting or installing firmware.</p>
-    </header>
-
     <section v-if="!iapConnected" class="firmware-entry-stage" aria-labelledby="iap-entry-title">
       <div class="firmware-entry-icon" aria-hidden="true"><Usb /></div>
       <span class="eyebrow">WebHID IAP</span>
+      <strong v-if="firmwareUpdate" class="firmware-update-notice" role="status">New firmware v{{ firmwareUpdate.version }} is available</strong>
+      <details v-if="firmwareUpdate?.changes?.length" class="firmware-release-notes">
+        <summary>What's new</summary>
+        <ul>
+          <li v-for="change in firmwareUpdate.changes" :key="change">{{ change }}</li>
+        </ul>
+      </details>
       <template v-if="permissionRequired">
         <h2 id="iap-entry-title">Reconnect to IAP</h2>
         <p>The controller is in IAP. Give this browser permission to use the newly enumerated “ProShock 4 IAP” interface.</p>
@@ -39,63 +40,84 @@
     </section>
 
     <template v-else>
-      <section class="firmware-session-panel">
-        <header class="firmware-session-heading">
-          <div class="firmware-session-title">
-            <span class="firmware-session-icon" aria-hidden="true"><Usb /></span>
-            <div><span class="eyebrow">Current session</span><h2>ProShock 4 IAP</h2></div>
-          </div>
-          <div class="firmware-session-actions">
-            <span class="firmware-state-pill success"><i></i>IAP connected</span>
-            <button v-if="deviceInfo?.appValid" type="button" :disabled="working" @click="bootExistingApplication">Boot installed firmware</button>
-          </div>
-        </header>
-        <dl v-if="deviceInfo" class="firmware-device-summary">
-          <div><dt>Installed firmware</dt><dd>{{ deviceInfo.appValid ? formatVersion(deviceInfo.firmwareVersion) : "Invalid / interrupted" }}</dd></div>
-          <div><dt>IAP version</dt><dd>v{{ deviceInfo.iapVersion }}</dd></div>
-          <div><dt>Application capacity</dt><dd>{{ formatBytes(deviceInfo.appCapacity) }}</dd></div>
-          <div><dt>Recovery state</dt><dd>{{ deviceInfo.appValid ? "Application valid" : "Staying in IAP" }}</dd></div>
-        </dl>
-      </section>
+      <header class="firmware-session-heading">
+        <Gamepad2 aria-hidden="true" />
+        <div>
+          <h1>ProShock 4</h1>
+          <span class="firmware-connected">IAP connected</span>
+        </div>
+        <button v-if="deviceInfo?.appValid" type="button" :disabled="working" @click="bootExistingApplication">Exit IAP</button>
+      </header>
 
       <section v-if="!installationStarted" ref="updatePanel" class="firmware-update-panel firmware-install-stage">
-        <header>
-          <div><span class="eyebrow">Signed package</span><h2>Install firmware</h2></div>
-          <span :class="['firmware-state-pill', packageData ? 'success' : 'idle']"><i></i>{{ packageData ? "Verified" : "No file selected" }}</span>
-        </header>
-        <div class="firmware-update-grid">
-          <div class="firmware-package-picker">
-            <p>Select a signed ProShock firmware package. Verification and decryption happen locally before IAP erases the application.</p>
-            <label class="firmware-file-picker">
-              <input hidden type="file" accept=".ps4fw,application/octet-stream" :disabled="working" @change="selectFirmware">
-              <UploadCloud aria-hidden="true" />
-              <span>{{ fileName || "Choose a .ps4fw file" }}</span>
-              <small>{{ packageData ? "Choose a different package" : "Nothing is uploaded to a server" }}</small>
-            </label>
-            <p v-if="fileError" class="firmware-error" role="alert">{{ fileError }}</p>
-          </div>
-          <div class="firmware-package-details">
-            <div v-if="!packageData" class="firmware-package-empty">
-              <ShieldCheck aria-hidden="true" />
-              <strong>Waiting for a verified package</strong>
-              <span>Ed25519, SHA-512, CRC32, target, and payload range are checked locally.</span>
+        <input ref="localPicker" hidden type="file" accept=".ps4fw,application/octet-stream" :disabled="working" @change="selectFirmware">
+        <div class="firmware-release">
+          <div class="firmware-versions">
+            <div>
+              <span>Installed firmware</span>
+              <strong v-if="deviceInfo?.appValid">v{{ formatVersion(deviceInfo.firmwareVersion) }}</strong>
+              <strong v-else class="firmware-invalid">Invalid / interrupted</strong>
             </div>
-            <dl v-else class="firmware-manifest-grid">
-              <div><dt>Version</dt><dd>{{ packageVersion }}</dd></div>
-              <div><dt>Target board</dt><dd>CH32V305RBT6</dd></div>
-              <div><dt>Payload</dt><dd>{{ formatBytes(packageData.manifest.payloadLength) }}</dd></div>
-              <div><dt>Minimum IAP</dt><dd>v{{ packageData.manifest.minimumIapVersion }}</dd></div>
-              <div><dt>Key ID</dt><dd>0x{{ packageData.manifest.keyId.toString(16).padStart(8, "0") }}</dd></div>
-              <div><dt>Local checks</dt><dd>Ed25519 · SHA-512 · CRC32</dd></div>
-            </dl>
+            <template v-if="onlineLoaded || (onlineRelease && !upToDate)">
+              <ArrowRight aria-hidden="true" />
+              <div class="firmware-target">
+                <span>Latest release</span>
+                <strong>v{{ onlineLoaded ? packageVersion : onlineRelease.version }}</strong>
+              </div>
+            </template>
           </div>
-        </div>
-        <footer>
-          <span>Bootloader and configuration partitions are protected by IAP.</span>
-          <button type="button" class="primary" :disabled="working || !packageData" @click="installFirmware">
-            <UploadCloud class="firmware-button-icon" />Install verified firmware
+          <div class="firmware-status" role="status">
+            <template v-if="onlineLoaded">
+              <ShieldCheck aria-hidden="true" /><span>Signature verified</span>
+              <span>{{ formatBytes(packageData.manifest.payloadLength) }}</span>
+            </template>
+            <span v-else-if="downloading">Downloading and verifying firmware…</span>
+            <span v-else-if="!onlineRelease">No online package available. Choose a local .ps4fw file.</span>
+            <span v-else-if="upToDate">You have the latest firmware.</span>
+            <span v-else-if="deviceInfo.appValid && parseVersion(onlineRelease.version) < deviceInfo.firmwareVersion">The installed firmware is newer than this release.</span>
+            <span v-else>Download and verify the package before installing.</span>
+          </div>
+          <button v-if="onlineLoaded" type="button" class="primary firmware-install" :disabled="working || configurationDirty" @click="installFirmware">
+            <UploadCloud aria-hidden="true" />Install v{{ packageVersion }}
           </button>
-        </footer>
+          <button v-else-if="onlineRelease" type="button" class="firmware-download" :class="{ primary: !localSelected && !upToDate }" :disabled="working || downloading" @click="loadPackage(onlineRelease)">
+            <LoaderCircle v-if="downloading" class="spinning" aria-hidden="true" />
+            <Download v-else aria-hidden="true" />
+            <span v-if="downloading">Downloading…</span>
+            <span v-else>Download latest v{{ onlineRelease.version }}</span>
+          </button>
+        </div>
+        <div class="firmware-file-area">
+          <button
+            type="button" class="firmware-dropzone"
+            :class="{ dragging, loaded: packageData }" :disabled="working"
+            @click="localPicker.click()"
+            @dragover.prevent="dragging = !working"
+            @dragleave="dragging = false"
+            @drop.prevent="dropFirmware"
+          >
+            <template v-if="dragging">
+              <UploadCloud aria-hidden="true" />
+              <strong>Drop to verify</strong>
+            </template>
+            <template v-else-if="packageData">
+              <FileCheck2 aria-hidden="true" />
+              <strong data-i18n-ignore>{{ fileName }}</strong>
+              <span v-if="localSelected">Signature verified · {{ formatBytes(packageData.manifest.payloadLength) }}</span>
+              <span v-else>Online firmware loaded</span>
+              <small>Click or drop a .ps4fw file to replace</small>
+            </template>
+            <template v-else>
+              <UploadCloud aria-hidden="true" />
+              <strong>Drop a .ps4fw file here</strong>
+              <span>Choose local file</span>
+            </template>
+          </button>
+          <button v-if="localSelected" type="button" class="primary firmware-install" :disabled="working || configurationDirty" @click="installFirmware">
+            <UploadCloud aria-hidden="true" />Install local v{{ packageVersion }}
+          </button>
+        </div>
+        <p v-if="fileError" class="firmware-error" role="alert">{{ fileError }}</p>
       </section>
 
       <section
@@ -125,22 +147,34 @@
         </div>
       </section>
 
-      <section class="firmware-reset-panel">
-        <div class="firmware-reset-icon" aria-hidden="true"><RotateCcw /></div>
-        <div>
-          <span class="eyebrow">Configuration recovery</span>
-          <h2>Factory Reset</h2>
-          <p>Deletes all Profiles, calibration, and settings. Firmware and the IAP bootloader are kept.</p>
-          <p v-if="factoryResetMessage" class="firmware-reset-result">{{ factoryResetMessage }}</p>
-        </div>
-        <div class="firmware-reset-actions">
-          <template v-if="factoryResetAwaitingChoice">
-            <button type="button" :disabled="working" @click="stayInIapAfterFactoryReset">Stay in IAP</button>
-            <button v-if="deviceInfo?.appValid" type="button" class="primary" :disabled="working" @click="restartAfterFactoryReset">Restart controller</button>
+      <details v-if="!installationStarted" class="firmware-details">
+        <summary>Technical details</summary>
+        <dl>
+          <div><dt>IAP version</dt><dd>v{{ deviceInfo.iapVersion }}</dd></div>
+          <div><dt>Application capacity</dt><dd>{{ formatBytes(deviceInfo.appCapacity) }}</dd></div>
+          <template v-if="packageData">
+            <div><dt>Minimum IAP</dt><dd>v{{ packageData.manifest.minimumIapVersion }}</dd></div>
+            <div><dt>Key ID</dt><dd>0x{{ packageData.manifest.keyId.toString(16).padStart(8, "0") }}</dd></div>
+            <div><dt>Local checks</dt><dd>Ed25519 · SHA-512 · CRC32</dd></div>
           </template>
-          <button v-else type="button" class="danger-button" :disabled="working" @click="factoryReset">Erase settings and restore defaults</button>
+        </dl>
+      </details>
+      <details v-if="!installationStarted" class="firmware-details firmware-reset-panel" :open="factoryResetAwaitingChoice || undefined">
+        <summary>Factory Reset</summary>
+        <div class="firmware-reset-body">
+          <div>
+            <p>Deletes all Profiles, calibration, and settings. Firmware and the IAP bootloader are kept.</p>
+            <p v-if="factoryResetMessage" class="firmware-reset-result">{{ factoryResetMessage }}</p>
+          </div>
+          <div class="firmware-reset-actions">
+            <template v-if="factoryResetAwaitingChoice">
+              <button type="button" :disabled="working" @click="stayInIapAfterFactoryReset">Stay in IAP</button>
+              <button v-if="deviceInfo?.appValid" type="button" class="primary" :disabled="working" @click="restartAfterFactoryReset">Restart controller</button>
+            </template>
+            <button v-else type="button" class="danger-button" :disabled="working" @click="factoryReset">Erase settings and restore defaults</button>
+          </div>
         </div>
-      </section>
+      </details>
       <p v-if="operationError && !installationStarted" class="firmware-error" role="alert">{{ operationError }}</p>
     </template>
   </div>
@@ -149,21 +183,18 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import {
+  ArrowRight,
+  Download,
+  FileCheck2,
+  Gamepad2,
   LoaderCircle,
-  RotateCcw,
   ShieldCheck,
   TriangleAlert,
   UploadCloud,
   Usb,
 } from "@lucide/vue";
-import {
-  formatVersion,
-  verifyFirmwarePackage,
-} from "../firmware-format.js";
-import {
-  FIRMWARE_SIGNING_KEY_ID,
-  FIRMWARE_SIGNING_PUBLIC_KEY,
-} from "../firmware-public-key.js";
+import { APP_CAPACITY, MANIFEST_SIZE, formatVersion, parseVersion } from "../firmware-format.js";
+import { downloadFirmware, prepareFirmware } from "../services/firmware-releases.js";
 import { IapHidClient } from "../iap-client.js";
 import {
   FirmwareUpdater,
@@ -171,6 +202,9 @@ import {
 } from "../services/firmware-updater.js";
 
 const props = defineProps({
+  hardware: String,
+  firmwareUpdate: Object,
+  releases: { type: Object, default: () => ({}) },
   configClient: { type: Object, required: true },
   configConnected: { type: Boolean, default: false },
   configurationDirty: { type: Boolean, default: false },
@@ -179,9 +213,25 @@ const emit = defineEmits(["iap-session", "gate-state"]);
 
 const iapClient = new IapHidClient();
 const packageData = ref(null);
+const localPicker = ref(null);
+const dragging = ref(false);
+const localSelected = ref(false);
+const onlineLoaded = computed(() => !!packageData.value && !localSelected.value);
 const fileName = ref("");
 const fileError = ref("");
 const deviceInfo = ref(null);
+const downloading = ref(false);
+const iapHardware = ref(null);
+let packageRequest = null;
+// Standalone IAP cannot distinguish revisions. Never guess between multiple catalogs.
+const onlineRelease = computed(() => {
+  const boards = Object.keys(props.releases);
+  const hardware = iapHardware.value ?? (boards.length === 1 ? boards[0] : null);
+  const latest = props.releases[hardware]?.[0];
+  return latest?.url ? latest : null;
+});
+const upToDate = computed(() => deviceInfo.value?.appValid && onlineRelease.value
+  && parseVersion(onlineRelease.value.version) === deviceInfo.value.firmwareVersion);
 const iapConnected = ref(false);
 const iapActive = ref(false);
 const permissionRequired = ref(false);
@@ -264,25 +314,65 @@ function returnToFirmwareSelection() {
   resetOperation();
 }
 
-async function selectFirmware(event) {
+/** @brief Supersede any pending download when selecting another file or leaving IAP. */
+function clearPackage() {
+  packageRequest?.abort();
+  packageRequest = null;
+  downloading.value = false;
+  dragging.value = false;
   packageData.value = null;
+  localSelected.value = false;
+  fileName.value = "";
   fileError.value = "";
-  fileName.value = event.target.files?.[0]?.name || "";
-  const file = event.target.files?.[0];
-  if (!file) return;
+}
+
+/** @brief Stage a verified package in memory. Only the Install action writes flash. */
+async function loadPackage(release, file = null) {
+  if (!iapConnected.value || working.value) return;
+  clearPackage();
+  const request = new AbortController();
+  packageRequest = request;
+  downloading.value = !!release;
+  const info = deviceInfo.value;
   try {
-    const verified = await verifyFirmwarePackage(
-      new Uint8Array(await file.arrayBuffer()),
-      FIRMWARE_SIGNING_PUBLIC_KEY,
-    );
-    if (verified.manifest.keyId !== FIRMWARE_SIGNING_KEY_ID) {
-      throw new Error("Firmware key ID does not match the Portal release key.");
-    }
+    const verified = release
+      ? await downloadFirmware(release, info, request.signal)
+      : await prepareFirmware(new Uint8Array(await file.arrayBuffer()), info);
+    if (request.signal.aborted) return;
     packageData.value = verified;
+    localSelected.value = !!file;
+    fileName.value = file ? file.name : release.url.split("/").pop();
   } catch (error) {
-    fileError.value = error.message;
-    event.target.value = "";
+    if (!request.signal.aborted) fileError.value = error.message;
+  } finally {
+    if (!request.signal.aborted) downloading.value = false;
   }
+}
+
+/** @brief Validate a local selection before reading it, then use the shared signature checks. */
+function loadLocalFiles(files) {
+  if (working.value || !iapConnected.value || installationStarted.value) return;
+  if (files?.length === 1 && /\.ps4fw$/i.test(files[0].name)) {
+    if (files[0].size <= MANIFEST_SIZE + APP_CAPACITY) return loadPackage(null, files[0]);
+    clearPackage();
+    fileError.value = "Firmware package is too large.";
+  } else {
+    clearPackage();
+    fileError.value = "Choose one .ps4fw file.";
+  }
+}
+
+/** @brief Reset the input so the same file can be selected again after a failed check. */
+function selectFirmware(event) {
+  const files = Array.from(event.target.files ?? []);
+  event.target.value = "";
+  if (files.length) return loadLocalFiles(files);
+}
+
+/** @brief A drop replaces the pending online request without starting installation. */
+function dropFirmware(event) {
+  dragging.value = false;
+  return loadLocalFiles(event.dataTransfer?.files);
 }
 
 async function refreshIapInfo() {
@@ -298,6 +388,7 @@ async function connectIap() {
   currentPhase.value = "idle";
   try {
     const fromConfiguration = props.configConnected;
+    iapHardware.value = fromConfiguration ? props.hardware : null;
     let device;
     if (fromConfiguration) {
       setIapActive(true);
@@ -343,6 +434,8 @@ async function ensureIap() {
 }
 
 async function finishIapSession() {
+  clearPackage();
+  iapHardware.value = null;
   try {
     await iapClient.close();
   } catch {
@@ -354,7 +447,8 @@ async function finishIapSession() {
 }
 
 async function installFirmware() {
-  if (!packageData.value || props.configurationDirty) return;
+  if (working.value || !packageData.value || props.configurationDirty) return;
+  const version = packageVersion.value;
   resetOperation();
   working.value = true;
   try {
@@ -378,7 +472,7 @@ async function installFirmware() {
     progress.value = { completed: 0, total: 1 };
     await updater.bootApplication();
     progress.value = { completed: 1, total: 1 };
-    operationMessage.value = `Firmware ${packageVersion.value} was verified, committed, and started.`;
+    operationMessage.value = `Firmware ${version} was verified, committed, and started.`;
     await finishIapSession();
   } catch (error) {
     operationError.value = error.message;
@@ -454,11 +548,14 @@ async function restartAfterFactoryReset() {
 
 function handleIapDisconnect(event) {
   if (event.device !== iapClient.device) return;
+  clearPackage();
+  iapHardware.value = null;
   iapConnected.value = false;
   deviceInfo.value = null;
 }
 onMounted(() => navigator.hid?.addEventListener("disconnect", handleIapDisconnect));
 onUnmounted(() => {
+  clearPackage();
   navigator.hid?.removeEventListener("disconnect", handleIapDisconnect);
   void iapClient.close();
 });

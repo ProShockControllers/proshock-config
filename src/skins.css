@@ -1,0 +1,161 @@
+/* Skin selection is shared by the navigation bar and the connection dialog. */
+.gate-theme-toggle { display: flex; gap: 2px; }
+.skin-picker { display: flex; }
+.skin-menu { width: 204px; max-height: min(340px, 65dvh); overflow-y: auto; }
+.skin-menu button { gap: 10px; min-height: 39px; padding-inline: 10px; font-size: 13px; }
+.skin-menu button[aria-pressed="true"] { color: var(--accent); background: rgba(var(--accent-rgb),.08); }
+.skin-menu .menu-icon { margin-left: auto; }
+.skin-swatch {
+  width: 17px; height: 17px; border-radius: 50%;
+  background: linear-gradient(135deg, #1c364c 50%, #55d6ff 50%);
+  box-shadow: inset 0 0 0 1px #ffffff36;
+}
+[data-swatch="christmas"] { background: linear-gradient(135deg, #138862 45%, #fffefa 45% 55%, #d7354d 55%); }
+.app-navigation { justify-content: safe center; }
+@media (max-width: 700px) {
+  .app-header .skin-menu { right: -109px; }
+  .app-header-actions .icon-button, .header-disconnect-action { width: 32px; padding-inline: 0; }
+  .app-header-actions { gap: 3px; }
+  .gate-theme-toggle { top: 8px; right: 8px; gap: 3px; }
+  .gate-theme-toggle .skin-menu { right: -36px; }
+}
+
+/* Evergreen, cranberry and snow. */
+:root[data-skin="christmas"][data-theme="dark"] {
+  --bg-canvas: #061c1b;
+  --bg-device: #071a18;
+  --bg-tabs: #102e29;
+  --surface-1: #0e2926;
+  --surface-2: #163732;
+  --surface-hover: #21493f;
+  --border: rgba(196,239,220,.12);
+  --border-strong: rgba(196,239,220,.24);
+  --text: #fff9eb;
+  --secondary: #c1d8ce;
+  --muted: #8fb2a7;
+  --accent: #8ceac1;
+  --accent-2: #49bdab;
+  --accent-rgb: 140,234,193;
+  --page-glow: #175044;
+  --panel-background: #102d29;
+  --inset-background: #071e1c;
+  --selected-background: #29443a;
+  --ui-ink-rgb: 239,255,244;
+  --ui-surface-rgb: 6,28,27;
+}
+:root[data-skin="christmas"][data-theme="light"] {
+  --bg-canvas: #e8f3ef;
+  --bg-device: #dfede8;
+  --bg-tabs: #deeee7;
+  --surface-1: #fffefa;
+  --surface-2: #eff7f3;
+  --surface-hover: #d9ebe2;
+  --border: rgba(18,75,58,.15);
+  --border-strong: rgba(18,75,58,.28);
+  --text: #10382e;
+  --secondary: #385e51;
+  --muted: #4e6d63;
+  --accent: #09634a;
+  --accent-2: #2b9073;
+  --accent-rgb: 9,99,74;
+  --page-glow: #fffaf0;
+  --panel-background: #fffefa;
+  --inset-background: #e8f3ef;
+  --selected-background: #d9eee5;
+  --ui-ink-rgb: 16,56,46;
+  --ui-surface-rgb: 250,253,249;
+}
+:root[data-skin="christmas"] .skin-trigger { color: var(--accent); }
+:root[data-skin="christmas"] :is(.empty-state, .gate-actions) button.primary {
+  color: #fffaf0; background: #bc2d42; border-color: #e85764;
+  box-shadow: inset 0 1px #ffffff24, 0 4px 18px #83102f22;
+}
+:root[data-skin="christmas"] :is(.empty-state, .gate-actions) button.primary:hover:not(:disabled) {
+  background: #a32136;
+}
+
+/* Match each overlay to the original artwork's viewBox. Keep input highlights interactive. */
+:root[data-skin="christmas"] :is(.home-controller-icon, .controller-svg) { position: relative; }
+:root[data-skin="christmas"] .home-controller-icon {
+  opacity: 1; filter: drop-shadow(0 16px 24px rgba(0,30,23,.25));
+}
+:root[data-skin="christmas"] :is(.home-controller-icon, .mapping-artwork-svg, .controller-svg)::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url("./assets/snow-home.svg") center / contain no-repeat;
+}
+/* Clear the Share / Options labels and keep the mapping targets distinct. */
+:root[data-skin="christmas"] .mapping-artwork-svg::after { transform: translateY(-2.5%); }
+:root[data-skin="christmas"] .mapping-artwork::before { background: rgba(var(--accent-rgb), .13); }
+:root[data-skin="christmas"] .controller-svg::after {
+  right: 20%; background-image: url("./assets/snow-live.svg");
+}
+
+/* Fade the grove behind the live controller, above the row of stick readings. */
+:root[data-skin="christmas"] .home-stage .controller-visual {
+  position: relative; isolation: isolate;
+}
+:root[data-skin="christmas"] .home-stage .controller-visual::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  right: -16px; bottom: 22px; height: calc(100% - 22px);
+  width: clamp(36%, calc(100% - 440px), min(50%, 510px));
+  background: url("./assets/christmas-grove.svg") right bottom / contain no-repeat;
+  filter: saturate(.68) brightness(1.18); opacity: .36;
+}
+:root[data-skin="christmas"][data-theme="light"] .home-stage .controller-visual::before {
+  filter: saturate(.72); opacity: .3;
+}
+
+/* Frame the welcome artwork without covering the controls or live input data. */
+:root[data-skin="christmas"] .home-page .empty-state { position: relative; isolation: isolate; }
+:root[data-skin="christmas"] .home-page .empty-state::before,
+:root[data-skin="christmas"] .home-page .empty-state::after {
+  content: ""; position: absolute; bottom: clamp(12px, 2vh, 28px); left: 0; z-index: -1; pointer-events: none;
+  width: min(27%, 350px); aspect-ratio: 360 / 280;
+  background: url("./assets/christmas-grove.svg") center bottom / contain no-repeat;
+}
+:root[data-skin="christmas"] .home-page .empty-state::after {
+  left: auto; right: 0; width: min(24%, 310px);
+  background-image: url("./assets/christmas-gifts.svg");
+}
+:root[data-skin="christmas"] .gate-symbol {
+  color: transparent; border: 0; width: 78px; height: 60px;
+  background: url("./assets/christmas-grove.svg") center / contain no-repeat;
+}
+@media (max-width: 960px) {
+  :root[data-skin="christmas"] .home-page .empty-state { padding-bottom: 90px; }
+  :root[data-skin="christmas"] .home-page .empty-state::before,
+  :root[data-skin="christmas"] .home-page .empty-state::after { width: min(28%, 130px); }
+}
+
+/* Keep the controls above the shovel hit area. Only an armed shovel captures input. */
+body:has(> .snow-input) .app-header { pointer-events: none; }
+body:has(> .snow-input) .app-header-actions { pointer-events: auto; }
+.snow-tools { order: -1; display: flex; align-items: center; gap: 2px; }
+.snow-tools::after { content: ""; width: 1px; height: 16px; margin: 0 6px; background: var(--border-strong); }
+.snow-shovel-icon svg { display: block; width: 22px; height: 24px; pointer-events: none; }
+.snow-cursor {
+  position: fixed; z-index: 62; left: 0; top: 0; width: 110px; height: 120px;
+  pointer-events: none; transform-origin: 23px 105px;
+}
+.snow-tools .snow-shovel[aria-pressed=true] { background: rgba(var(--accent-rgb),.17); box-shadow: inset 0 0 0 1px var(--accent); }
+.snow-canvas, .snow-input { position: fixed; inset: 0; width: 100%; height: 100%; }
+.snow-canvas { z-index: 60; pointer-events: none; }
+.snow-input { z-index: 29; touch-action: none; user-select: none; }
+.snow-input:has(+ .snow-cursor) { cursor: none; }
+.connection-gate .gate-theme-toggle { z-index: 35; }
+.snow-hint {
+  position: fixed; z-index: 61; pointer-events: none; top: 66px; left: 50%; transform: translateX(-50%);
+  padding: 8px 14px; color: var(--text); background: var(--panel-background); border-radius: 18px;
+  border: 1px solid var(--border-strong); font: 600 12px var(--font-ui); box-shadow: 0 4px 18px #00180e25;
+}
+.snow-shelf {
+  position: fixed; z-index: 24; bottom: 32px; left: 50%; transform: translateX(-50%);
+}
+.snow-shelf button {
+  min-height: 32px; padding: 0 14px; gap: 9px; border-radius: 18px;
+  color: var(--secondary); background: var(--panel-background); font: 600 12px var(--font-ui);
+}
+.snow-shelf .icon { color: var(--accent); }
+@media (max-height: 650px) {
+  .snow-shelf { left: auto; right: 16px; transform: none; }
+}

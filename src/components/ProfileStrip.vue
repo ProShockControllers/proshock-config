@@ -9,7 +9,7 @@
         @click="$emit('select', profile.index)"
       >
         <i :style="{ background: profile.hex }"></i>
-        <span>
+        <span class="profile-label">
           <strong><span v-if="profile.name" data-i18n-ignore>{{ profile.name }}</span>Slot {{ profile.index + 1 }}</strong>
           <small>{{ profile.index === active ? "Active" : profile.index === boot ? "Boot" : "Profile" }}</small>
         </span>
@@ -17,7 +17,6 @@
           <b v-if="profile.index === active">Active</b>
           <b v-if="profile.index === boot" class="boot">Boot</b>
         </span>
-        <span class="edit-link" @click.stop="$emit('edit', profile.index)">Edit</span>
       </button>
       <ProfileRename v-if="profile.canRename" :name="profile.name || ''" @rename="$emit('rename', profile.index, $event)" />
     </div>
@@ -33,5 +32,5 @@ defineProps({
   selected: { type: Number, default: 0 },
   disabled: { type: Boolean, default: false },
 });
-defineEmits(["select", "edit", "rename"]);
+defineEmits(["select", "rename"]);
 </script>

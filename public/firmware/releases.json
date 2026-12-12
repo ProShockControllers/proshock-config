@@ -1,0 +1,17 @@
+{
+  "A": [
+    {
+      "version": "0.8.1",
+      "build": 2026121201,
+      "url": "/firmware/A/proshock4-0.8.1.ps4fw",
+      "changes": [
+        "Name all four Profiles in Portal and save the names on your controller.",
+        "Settings from v0.8.0 carry over on startup. Save to write the new format.",
+        "Export a backup before upgrading. Older firmware cannot read the new format."
+      ]
+    },
+    { "version": "0.8.0", "build": 2026111805, "url": null },
+    { "version": "0.7.0", "build": 2026110901, "url": null },
+    { "version": "0.6.2", "build": 2026102801, "url": null }
+  ]
+}

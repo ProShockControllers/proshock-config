@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 480" width="110" height="120">
+  <defs>
+    <linearGradient id="psSnowMaple">
+      <stop stop-color="#FFE6A8"/><stop offset=".32" stop-color="#F5C065"/>
+      <stop offset=".75" stop-color="#D98F36"/><stop offset="1" stop-color="#BB6B24"/>
+    </linearGradient>
+    <linearGradient id="psSnowCherry" x1=".1" y1=".1" x2=".85" y2=".8">
+      <stop stop-color="#FF6368"/><stop offset=".32" stop-color="#E8243A"/>
+      <stop offset=".76" stop-color="#C2142B"/><stop offset="1" stop-color="#9B0E22"/>
+    </linearGradient>
+    <linearGradient id="psSnowBasin" x1=".62" y1=".12" x2=".4" y2=".8">
+      <stop stop-color="#A20D25"/><stop offset=".28" stop-color="#D51833"/>
+      <stop offset=".76" stop-color="#FF4354"/><stop offset="1" stop-color="#E51D38"/>
+    </linearGradient>
+    <linearGradient id="psSnowSteel" x1="0" y1="0" x2=".1" y2="1">
+      <stop stop-color="#EFFAFF"/><stop offset=".65" stop-color="#BCD7F5"/><stop offset="1" stop-color="#7EA3D4"/>
+    </linearGradient>
+
+    <g id="psSnowHandle" stroke-linejoin="round" stroke-linecap="round">
+      <g transform="translate(186 306) rotate(35.4)">
+        <rect x="-13" y="-290" width="26" height="292" fill="url(#psSnowMaple)" stroke="#1B2B4B" stroke-width="9"/>
+        <path d="M-6 -261 V-132 M-6 -114 V-65" stroke="#FFF2CC" stroke-width="5"/>
+        <path d="M5 -215 V-183 M4 -137 V-88" stroke="#B96E20" stroke-width="3"/>
+      </g>
+      <g transform="translate(353 71) rotate(-8.6) scale(3.4) translate(-71.6 -27.2)">
+        <path fill-rule="evenodd" d="
+          M 67.5 25.4
+          L 69.6 23.2
+          C 66.2 19.0 66.6 13.6 71.2 8.8
+          C 74.0 5.9 77.6 5.9 80.6 8.8
+          L 90.0 17.8
+          C 93.0 20.7 93.1 24.3 90.2 27.3
+          C 85.6 32.0 80.2 32.3 75.8 29.0
+          L 73.7 31.2
+          C 72.7 32.2 71.0 31.8 69.5 30.3
+          C 68.0 28.8 66.6 26.4 67.5 25.4 Z
+          M 75.3 22.8
+          C 72.4 20.0 72.2 16.5 74.8 13.8
+          C 76.2 12.4 77.7 12.4 79.2 13.8
+          L 84.8 19.2
+          C 86.2 20.6 86.2 22.1 84.8 23.5
+          C 82.2 26.2 78.6 25.9 75.3 22.8 Z
+        " fill="url(#psSnowCherry)" stroke="#1B2B4B" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M 70.2 16.0 C 70.2 13.0 71.8 10.6 74.2 9.2 C 76.2 8.0 78.2 8.8 80.2 10.7 L 87.8 18.0" fill="none" stroke="#FF9294" stroke-width="1.5" stroke-linecap="round" opacity="0.88"/>
+        <path d="M 73.4 20.6 C 72.4 18.5 72.9 15.8 74.8 13.8 C 76.2 12.4 77.7 12.4 79.2 13.8 L 84.6 19.0" fill="none" stroke="#850B1D" stroke-width="1.25" stroke-linecap="round" opacity="0.55"/>
+        <path d="M 77.8 27.6 C 81.4 29.6 85.4 29.3 88.6 26.0" fill="none" stroke="#920C1F" stroke-width="1.5" stroke-linecap="round" opacity="0.55"/>
+        <path d="M 67.9 25.5 C 69.8 27.6 71.8 29.5 73.9 31.1" fill="none" stroke="#1B2B4B" stroke-width="1.2" stroke-linecap="round" opacity="0.5"/>
+        <path d="M 69.5 23.3 C 71.4 25.4 73.4 27.3 75.6 29.0" fill="none" stroke="#9B0E22" stroke-width="1.35" stroke-linecap="round" opacity="0.65"/>
+        <circle cx="71.6" cy="27.2" r="1.35" fill="#466287" stroke="#1B2B4B" stroke-width="0.7"/>
+        <circle cx="71.2" cy="26.8" r="0.5" fill="#F2FAFF"/>
+      </g>
+    </g>
+    <g id="psSnowRivet">
+      <circle r="5.2" fill="#466287" stroke="#1B2B4B" stroke-width="2.5"/>
+      <circle cx="-1.5" cy="-1.5" r="2" fill="#F2FAFF"/>
+    </g>
+    <g id="psSnowBlade" stroke-linejoin="round" stroke-linecap="round">
+      <!-- The curved sides meet the steel edge at (2,371) and (168,456). -->
+      <path d="M2 371 Q23 329 87 274 Q99 263 116 271 L252 327 Q271 334 263 354
+        Q234 421 168 456Z" fill="url(#psSnowBasin)" stroke="#1B2B4B" stroke-width="10"/>
+      <path d="M14 361 Q64 321 103 280 Q85 341 24 372Z" fill="#A30D26"/>
+      <path d="M158 431 Q227 383 245 332 Q265 339 256 355 Q222 421 171 447Z" fill="#B00E27"/>
+      <path d="M20 353 Q48 315 95 278 Q101 273 113 278 L248 334 Q262 339 254 354
+        Q233 396 200 422" fill="none" stroke="#FF8B8F" stroke-width="7"/>
+      <path d="M60 367 Q102 341 128 300 M108 389 Q151 357 177 322 M156 409 Q199 380 222 342"
+        fill="none" stroke="#A80F29" stroke-width="15"/>
+      <path d="M56 364 Q98 338 124 297 M104 386 Q147 354 173 319 M152 406 Q195 377 218 339"
+        fill="none" stroke="#FF777E" stroke-width="9"/>
+      <g transform="translate(186 306) rotate(35.4)">
+        <path d="M-18 -28 Q0 -34 18 -28 L17 4 Q15 25 0 28 Q-16 25 -17 4Z"
+          fill="url(#psSnowCherry)" stroke="#1B2B4B" stroke-width="8"/>
+        <path d="M-10 -19 V2" stroke="#FF9B98" stroke-width="5"/>
+        <use href="#psSnowRivet" y="7"/>
+      </g>
+      <g transform="translate(2 371) rotate(27.116)">
+        <path d="M0 0 L2 -22 H189 L186.44 0Z" fill="url(#psSnowSteel)" stroke="#1B2B4B" stroke-width="8"/>
+        <path d="M9 -16 H181" stroke="#FFF" stroke-width="3"/>
+        <use href="#psSnowRivet" x="23" y="-10"/><use href="#psSnowRivet" x="70" y="-10"/>
+        <use href="#psSnowRivet" x="117" y="-10"/><use href="#psSnowRivet" x="164" y="-10"/>
+      </g>
+    </g>
+    <path id="psSnowGlint" d="M0 -16 Q2 -3 14 0 Q2 2 0 16 Q-2 2 -14 0 Q-2 -3 0 -16Z"
+      fill="#FFF" stroke="#7CB6E6" stroke-width="3" stroke-linejoin="round"/>
+    <linearGradient id="psSnowPowder" x1=".4" y1=".3" x2=".1" y2="1">
+      <stop stop-color="#fff"/><stop offset=".52" stop-color="#effaff"/><stop offset="1" stop-color="#95caef"/>
+    </linearGradient>
+    <g id="psSnowHalf" transform="translate(7 -16)">
+      <path d="M56 380 Q55 358 75 354 Q77 337 102 336 C117 315 145 323 151 338
+        Q186 332 188 361 Q210 369 195 391 Q185 415 148 411 Q106 408 56 380Z"
+        fill="url(#psSnowPowder)" stroke="#1B2B4B" stroke-width="8"/>
+      <path d="M74 359 Q88 348 100 355 M134 348 Q151 333 162 341 M188 365 Q189 384 165 386"
+        fill="none" stroke="#bbe0f7" stroke-width="6" stroke-linecap="round"/>
+      <use href="#psSnowGlint" x="120" y="349"/>
+    </g>
+    <g id="psSnowFull" transform="translate(7 -18)">
+      <path d="M17 362 Q3 345 20 322 Q9 286 43 275 Q45 240 85 238
+        C97 201 158 202 173 243 Q216 240 222 280 Q257 291 245 323
+        Q259 354 226 370 C227 402 195 408 182 420 Q164 441 139 426
+        C119 417 86 394 68 390 Q29 383 17 362Z"
+        fill="url(#psSnowPowder)" stroke="#1B2B4B" stroke-width="8"/>
+      <path d="M22 322 Q41 301 64 312 M85 241 Q80 252 88 263 M138 291 Q146 264 173 271
+        M193 309 Q218 305 221 282 M225 369 Q198 377 182 357 M74 365 Q96 354 101 331"
+        fill="none" stroke="#badff7" stroke-width="7" stroke-linecap="round"/>
+      <use href="#psSnowGlint" x="130" y="250"/>
+      <g fill="#f9fdff" stroke="#1B2B4B" stroke-width="4">
+        <circle cx="35" cy="245" r="6"/><circle cx="205" cy="218" r="7"/><circle cx="60" cy="220" r="4"/>
+      </g>
+    </g>
+    <!-- The center of the steel edge is at (23, 105) in CSS pixels. -->
+    <g id="snow-shovel-0" transform="translate(7 7)">
+      <use href="#psSnowHandle"/>
+      <use href="#psSnowBlade"/>
+    </g>
+    <g id="snow-shovel-1">
+      <use href="#snow-shovel-0"/>
+      <use href="#psSnowHalf" x="7" y="7"/>
+    </g>
+    <g id="snow-shovel-2">
+      <use href="#snow-shovel-0"/>
+      <use href="#psSnowFull" x="7" y="7"/>
+    </g>
+  </defs>
+  <use href="#snow-shovel-0"/>
+</svg>

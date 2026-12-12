@@ -3,9 +3,8 @@
     <div :inert="connectionBlocked || (!!transferSession && !leaveGuardOpen) || undefined" :aria-hidden="connectionBlocked || undefined" :class="{ 'connection-covered': connectionBlocked, 'settings-footer-page': settingsFooterVisible || automaticCalibrationPage }">
     <div v-if="showSecureNote" class="secure-warning">WebHID requires HTTPS or localhost.</div>
     <AppHeader
-      :pro="adcForced"
-      :rename-enabled="connected && profileDraft?.name !== undefined && !busy && !saveInProgress && !iapMode && !calibrationOwnsHeaderActions"
-      @rename="profileDraft.name = $event"
+      :rename-enabled="profileCards[selectedProfile]?.canRename"
+      @rename="renameSlot(selectedProfile, $event)"
       :profiles="profileCards"
       :active="configInfo?.active_profile ?? selectedProfile"
       :boot="configInfo?.boot_profile ?? bootProfile"
@@ -16,6 +15,7 @@
       :profile-switch-blocked="hasUnsaved"
       :disconnecting="disconnecting"
       :current-page="iapMode ? 'firmware' : page"
+      :firmware-update="firmwareUpdate"
       :state="headerState"
       :allow-offline="developmentPreview"
       :iap-active="iapMode"
@@ -27,7 +27,6 @@
       @import-profile="chooseProfileImport"
       @export-profile="downloadProfile"
       @export-backup="downloadBackup"
-      @device-info="requestGo('diagnostics', 'device')"
       @factory-reset="requestGo('firmware')"
     />
     <div v-if="developmentPreview && devGateDismissed && !connected && !iapGate.ready" class="dev-preview-banner">
@@ -39,15 +38,13 @@
       :profiles="profileCards" :config-info="configInfo"
       :selected-profile="selectedProfile" :raw="latestRaw" :snapshot="liveInputSnapshot"
       :calibration="calibrationDraft || defaultCalibration" :state-label="stateLabel"
-      @connect="connectFlow" @switch-profile="requestProfileSwitch" @edit-profile="requestEditProfile" @rename="renameSlot"
+      @connect="connectFlow" @switch-profile="requestProfileSwitch" @rename="renameSlot"
     />
     <ConfiguratorPage :firmware-build-version="firmwareBuildVersion"
       v-else-if="page === 'configurator' && !iapMode"
       :section="configuratorSection" :selected-profile="selectedProfile"
       :profile="profileDraft" :baseline-profile="profileBackup" :pollrate-hz="pollrateHz"
-      :boot-profile="bootProfile" :ribbon-mode="ribbonMode" :adc-bits="adcBits"
-      :adc-source="adcSource" :adc-forced="adcForced" :external-bits="externalBits" :external-supported="externalSupported" :external-telemetry="externalTelemetry"
-      @adc-source="setAdcSource" @external-bits="setExternalBits" @adc-retry="retryExternalAdc" :raw="latestRaw" :snapshot="liveInputSnapshot"
+      :boot-profile="bootProfile" :ribbon-mode="ribbonMode" :adc-bits="adcBits" :raw="latestRaw" :snapshot="liveInputSnapshot"
       :calibration="calibrationDraft || defaultCalibration" :config-info="configInfo"
       :connected="connected" :read-digital-input="getDigitalInput"
       :usb-backend="usbBackend" :has-draft="hasDraft" :backend-persistent="!!configInfo?.boot_backend_supported" :backend-disabled="busy || modeDialogBusy || saveInProgress || calibrationOwnsHeaderActions" @usb-backend="requestModeSwitch" @apply-boot-mode="applyCurrentBootMode"
@@ -96,21 +93,23 @@
       v-else-if="page === 'firmware' || iapMode"
       :config-client="client"
       :config-connected="connected"
+      :firmware-update="firmwareUpdate"
+      :releases="firmwareReleases"
+      :hardware="updateHardware"
       :configuration-dirty="hasUnsaved"
       @iap-session="handleIapSession"
       @gate-state="iapGate = $event"
     />
     <AccessoryCenterPage
       v-else-if="page === 'accessories'"
-      :pollrate="Number(pollrateHz)" :adc-bits="adcSource === 'external' ? externalBits : adcBits"
-      :adc-source="adcSource" :adc-forced="adcForced" :external-supported="externalSupported" @adc-source="setAdcSource"
+      :pollrate="Number(pollrateHz)" :adc-bits="adcBits"
       :ribbon-mode="ribbonMode" :calibration="calibrationDraft || defaultCalibration"
       :config-info="configInfo" :connected="connected"
       :disabled="busy || saveInProgress || calibrationOwnsHeaderActions"
       :motion="motionDraft" :motion-supported="motionSupported" :motion-telemetry="motionTelemetry"
       :oled-enabled="oledEnabled" :oled-content="oledContent" :oled-yellow="oledYellow" :strip-style="stripStyle" :strip-supported="stripSupported" @strip-style="stripStyle = $event" :oled-automatic="oledAutomatic" :oled-contrast="oledContrast" :oled-contrast-supported="oledContrastSupported"
       :oled-upload="oledUpload" @oled-upload="uploadOledMedia" @oled-cancel="cancelOledUpload"
-      @oled="setOledEnabled" @oled-content="oledContent = $event" @oled-yellow="oledYellow = $event" @oled-automatic="oledAutomatic = $event" @oled-contrast="oledContrast = $event"
+      @oled="oledEnabled = $event" @oled-content="oledContent = $event" @oled-yellow="oledYellow = $event" @oled-automatic="oledAutomatic = $event" @oled-contrast="oledContrast = $event"
       :motion-calibration="motionCalibration"
       @motion="setMotionDraft" @motion-refresh="refreshMotionStatus"
       @motion-calibrate="startMotionCalibration" @motion-cancel="cancelMotionCalibration"
@@ -122,7 +121,7 @@
       v-else
       :section="diagnosticsSection" :raw="latestRaw" :snapshot="liveInputSnapshot"
       :calibration="calibrationDraft || defaultCalibration" :config-info="configInfo"
-      :profile="profileDraft" :connected="connected" :device-label="deviceLabel" :firmware-build-version="firmwareBuildVersion" :hardware-info="hardwareInfo" :logs="logs"
+      :profile="profileDraft" :connected="connected" :device-label="deviceLabel" :firmware-build-version="firmwareBuildVersion" :logs="logs"
       @section="requestGo('diagnostics', $event)" @export-log="downloadDiagnostics"
     />
     <SettingsApplyFooter v-if="settingsFooterVisible" :state="settingsActionState" :state-label="stateLabel"
@@ -159,13 +158,13 @@
     <ProfileTransferDialog v-if="transferSession" :session="transferSession"
       :profiles="profileCards" :capabilities="transferCapabilities" :connected="connected" :busy="busy || saveInProgress || transferBusy"
       :suspended="leaveGuardOpen" @close="closeProfileTransfer" @connect="connectForTransfer" @import="requestTransferImport" />
+    <SnowPlay v-if="currentSkin === 'christmas' && !transferSession" :key="connectionBlocked"
+      :gate="connectionBlocked" :page="page" :shelf="!settingsFooterVisible && !automaticCalibrationPage" />
   </main>
 </template>
 
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { isProHardware } from "./hardware-edition.js";
-import { setProAppearance } from "./theme.js";
 import {
   HEADER_ACTION,
   LEAVE_GUARD_KIND,
@@ -175,6 +174,7 @@ import {
   shouldGuardNavigation,
 } from "./app-shell-state.js";
 import { readUsbBackend, selectUsbBackend } from "./services/usb-backend.js";
+import { availableUpdate, fetchReleases, readUpdateHardware } from "./services/firmware-releases.js";
 import { isConnectionBlocked } from "./connection-gate.js";
 import ProfileTransferDialog from "./features/profile-transfer/ProfileTransferDialog.vue";
 import { MAX_DOCUMENT_BYTES, parseTransferDocument, parseShareRoute, mergeTransfer } from "./features/profile-transfer/document.js";
@@ -182,6 +182,8 @@ import ConnectionGate from "./components/ConnectionGate.vue";
 import AnalogDirectionEditor from "./components/AnalogDirectionEditor.vue";
 import { analogAxisInvert, changeAnalogDirection } from "./analog-direction.js";
 import ManualBoundsEditor from "./components/ManualBoundsEditor.vue";
+import { currentSkin } from "./theme.js";
+import SnowPlay from "./components/SnowPlay.vue";
 import AppHeader from "./components/AppHeader.vue";
 import SettingsApplyFooter from "./components/SettingsApplyFooter.vue";
 import UsbModeDialog from "./components/UsbModeDialog.vue";
@@ -220,12 +222,11 @@ import {
   oledContrastFlags, oledContrastFromFlags, OLED_CONTRAST_MIN_BUILD, OLED_CONTRAST_DEFAULT,
   FEATURE_OLED_AUTOMATIC,
   ADC_DEPTH_CODES,
-  FEATURE_ADC_EXTERNAL, externalAdcFlags, externalAdcBits, externalAdcSupported, EXTERNAL_ADC_PRESETS, parseExternalAdc,
   adcDepthFlags,
   CONFIG_STATUS_NAME,
   PROFILE_CHUNK_DATA_SIZE,
   PROFILE_COUNT,
-  PROFILE_SIZE, NAMED_PROFILE_SIZE, decodeProfileName,
+  PROFILE_SIZE, NAMED_PROFILE_SIZE, decodeProfileName, validProfileName, writeProfileName,
   PROFILE_VERSION,
   STATUS_NAME,
   createDefaultAnalogCalibration,
@@ -244,7 +245,6 @@ import {
   parseAnalogSnapshot,
   parseConfigInfo,
   parseFirmwareBuildVersion,
-  parseHardwareInfoResponse,
   parseDigitalInput,
   parseProfile,
   parseProfileChunk,
@@ -305,7 +305,10 @@ let expectedReconnect = null;
 try { expectedReconnect = JSON.parse(window.sessionStorage.getItem(reconnectKey)); } catch { /* In-memory fallback. */ }
 
 const firmwareBuildVersion = ref(null);
-const hardwareInfo = ref(null);
+const updateHardware = ref(null);
+const firmwareReleases = ref({});
+const firmwareUpdate = computed(() => connected.value && !iapMode.value
+  ? availableUpdate(firmwareReleases.value, updateHardware.value, firmwareBuildVersion.value) : null);
 const motionDraft = ref(null);
 const motionBackup = ref(null);
 const savedMotionBaseline = ref(null);
@@ -320,14 +323,6 @@ const selectedProfile = ref(0);
 const bootProfile = ref(0);
 const ribbonMode = ref(0);
 const adcBits = ref(12);
-const adcSourceDraft = ref('internal');
-const externalBits = ref(18);
-const externalTelemetry = ref(null);
-const adcForced = computed(() => isProHardware(hardwareInfo.value));
-watch(adcForced, setProAppearance, { immediate: true, flush: 'sync' });
-const adcSource = computed(() => adcForced.value ? 'external' : adcSourceDraft.value);
-const externalSupported = computed(() => externalAdcSupported(configInfo.value, firmwareBuildVersion.value));
-let externalStatusTick = 0;
 const oledEnabled = ref(false);
 const oledContent = ref(0);
 const stripStyle = ref(0);
@@ -447,25 +442,22 @@ const rcValid = computed(() => (
   && profileDraft.value.stick_rc.every(validateStickRc)
 ));
 const profileNames = ref([]);
+// The active name stays in the full draft for imports and exports. Other slots only stage names.
+const pendingNames = ref(new Map());
+const originalNames = ref(new Map());
+const canRenameProfiles = computed(() => connected.value && !busy.value && !saveInProgress.value
+  && !iapMode.value && !calibrationOwnsHeaderActions.value && configInfo.value?.profile_size === NAMED_PROFILE_SIZE);
 const profileCards = computed(() => Array.from({ length: PROFILE_COUNT }, (_, index) => ({
   index,
-  canRename: connected.value && !busy.value && !saveInProgress.value && configInfo.value?.profile_size === NAMED_PROFILE_SIZE && (index === selectedProfile.value || !hasUnsaved.value),
-  name: index === selectedProfile.value ? profileDraft.value?.name : profileNames.value[index],
+  canRename: canRenameProfiles.value,
+  name: index === selectedProfile.value ? profileDraft.value?.name : pendingNames.value.get(index) ?? profileNames.value[index],
   hex: (
     index === selectedProfile.value
       ? rgbToHex(profileDraft.value?.color_rgb)
       : null
   ) || rgbToHex(configInfo.value?.profiles[index]?.color_rgb) || profileColors[index],
 })));
-const navigation = [
-  { id: "home", label: "Home" },
-  { id: "configurator", label: "Configurator" },
-  { id: "calibration", label: "Analog Calibration" },
-  { id: "firmware", label: "Firmware Upgrade" },
-  { id: "accessories", label: "Accessory Center" },
-  { id: "diagnostics", label: "Diagnostics" },
-  { id: "about", label: "About" },
-];
+const pageIds = ["home", "configurator", "calibration", "firmware", "accessories", "about", "diagnostics"];
 const profileChanged = computed(() => (
   profileDraft.value && profileBackup.value
     ? JSON.stringify(profileDraft.value) !== JSON.stringify(profileBackup.value)
@@ -485,11 +477,6 @@ const draftFeatureFlags = computed(() => {
   if (configInfo.value?.oled_eye_behavior_supported) flags = oledEyeBehaviorFlags(flags, oledAutomatic.value);
   if (stripSupported.value) flags = (flags & ~0xe000) | (stripStyle.value << 13);
   if (oledContrastSupported.value) flags = oledContrastFlags(flags, oledContrast.value);
-  if (externalSupported.value) {
-    // B's fixed hardware source does not rewrite the stored A preference.
-    if (!adcForced.value) flags = (flags & ~FEATURE_ADC_EXTERNAL) | (adcSourceDraft.value === 'external' ? FEATURE_ADC_EXTERNAL : 0);
-    flags = externalAdcFlags(flags, externalBits.value);
-  }
   // Legacy firmware keeps its unknown ADC flag bytes exactly as received.
   return configInfo.value?.adc_depth_supported ? adcDepthFlags(flags, adcBits.value) : flags >>> 0;
 });
@@ -506,9 +493,9 @@ const calibrationDraftCanApply = computed(() => (
   calibrationChanged.value && (page.value !== "calibration" || calibrationSection.value === "manual")
 ));
 const hasApplyDraft = computed(() => (
-  profileChanged.value || globalChanged.value || calibrationDraftCanApply.value || motionDraftChanged.value
+  profileChanged.value || pendingNames.value.size > 0 || globalChanged.value || calibrationDraftCanApply.value || motionDraftChanged.value
 ));
-const hasDraft = computed(() => profileChanged.value || globalChanged.value || calibrationChanged.value || motionDraftChanged.value);
+const hasDraft = computed(() => hasApplyDraft.value || calibrationChanged.value);
 const applyValid = computed(() => (!motionDraftChanged.value || validMotion(motionDraft.value)) && debounceValid.value && responseValid.value && resolverValid.value && rcValid.value && calibrationValidation.value.pass);
 const canApply = computed(() => (
   connected.value
@@ -579,7 +566,8 @@ function returnHomeFromGate() {
 watch(connectionBlocked, (blocked) => { if (blocked) leaveGuardOpen.value = false; });
 
 const appliedRollbackRequired = computed(() => (
-  appliedChangeKinds.value.profile
+  originalNames.value.size > 0
+  || appliedChangeKinds.value.profile
   || appliedChangeKinds.value.calibration
   || appliedChangeKinds.value.global
   || appliedChangeKinds.value.motion
@@ -771,9 +759,7 @@ function performGo(nextPage, section = null) {
 
 function parseRouteHash(hash) {
   const parts = hash.replace(/^#\//, "").split("/");
-  const nextPage = navigation.some((item) => item.id === parts[0])
-    ? parts[0]
-    : "home";
+  const nextPage = pageIds.includes(parts[0]) ? parts[0] : "home";
   const route = {
     page: nextPage,
     section: null,
@@ -862,8 +848,6 @@ function handleIapSession(active) {
     performGo("firmware");
   } else {
     deviceLabel.value = "Disconnected";
-    hardwareInfo.value = null;
-    externalTelemetry.value = null;
   }
 }
 
@@ -881,28 +865,12 @@ function handleHashChange() {
   );
 }
 
-/** @brief Switch to an inactive slot only after the user confirms its name. */
-async function renameSlot(index, name) {
-  if (!profileCards.value[index]?.canRename) return;
-  if (index !== selectedProfile.value && !await switchProfile(index)) return;
-  if (connected.value && index === selectedProfile.value) profileDraft.value.name = name;
-}
-
-function requestEditProfile(index) {
-  if (index === selectedProfile.value) {
-    performGo("configurator", "general");
-    return;
-  }
-  if (hasUnsaved.value) {
-    notify("Save the current configuration before switching Profiles.");
-    return;
-  }
-  requestNavigation(async () => {
-    if (!await switchProfile(index)) {
-      return;
-    }
-    performGo("configurator", "general");
-  }, { targetProfile: index });
+/** @brief Stage a name locally without switching the controller's active slot. */
+function renameSlot(index, name) {
+  if (!profileCards.value[index]?.canRename || !validProfileName(name)) return;
+  if (index === selectedProfile.value) profileDraft.value.name = name;
+  else if (name === profileNames.value[index]) pendingNames.value.delete(index);
+  else pendingNames.value.set(index, name);
 }
 
 function setProfileColor(value) {
@@ -946,9 +914,6 @@ function setStickRc({ stickIndex, value }) {
 /** @brief Gate optional sensor drafts by actual device build and operation ownership. */
 function setMotionDraft(value) {
   if (!connected.value || !motionSupported.value || busy.value || saveInProgress.value || calibrationOwnsHeaderActions.value) return;
-  if (value?.enabled && !adcForced.value && adcSource.value === 'external') {
-    notify('Select internal ADC before enabling motion on hardware A.'); return;
-  }
   motionDraft.value = clone(value);
 }
 /** @brief Refresh runtime sensor state without replacing unsent filter edits. */
@@ -1012,34 +977,7 @@ function setRibbonMode(value) {
   ribbonMode.value = value;
 }
 
-/** @brief Keep A's shared connector choices mutually exclusive in the draft. */
-function setAdcSource(source) {
-  if (adcForced.value || !externalSupported.value || busy.value || saveInProgress.value || calibrationOwnsHeaderActions.value || !['internal', 'external'].includes(source)) return;
-  if (source === 'external' && (oledEnabled.value || motionDraft.value?.enabled)) {
-    notify('Turn off OLED and motion before selecting external ADC on hardware A.'); return;
-  }
-  adcSourceDraft.value = source;
-}
-/** @brief Change the converter preset independently of the internal ADC setting. */
-function setExternalBits(bits) {
-  if (!externalSupported.value || busy.value || saveInProgress.value || calibrationOwnsHeaderActions.value || !EXTERNAL_ADC_PRESETS.some(p => p.bits === bits)) return;
-  externalBits.value = bits;
-}
-/** @brief Retry startup without changing or saving the selected source. */
-async function retryExternalAdc() {
-  if (!connected.value || !externalSupported.value || busy.value || saveInProgress.value || calibrationOwnsHeaderActions.value) return;
-  try {
-    await command(COMMAND.PROBE_EXTERNAL_ADC);
-    externalTelemetry.value = parseExternalAdc((await command(COMMAND.GET_EXTERNAL_ADC)).payload);
-  } catch (error) { notify(error.message); }
-}
-/** @brief Reject A's shared SPI connector conflict; B uses independent SPI buses. */
-function setOledEnabled(enabled) {
-  if (enabled && !adcForced.value && adcSource.value === 'external') {
-    notify('Select internal ADC before enabling OLED on hardware A.'); return;
-  }
-  oledEnabled.value = enabled;
-}
+/** @brief Edit supported device-level depth; external acquisition is not available yet. */
 function setAdcBits(value) {
   if (!ADC_DEPTH_CODES.includes(value) || busy.value || saveInProgress.value || calibrationOwnsHeaderActions.value) return;
   if (connected.value && !configInfo.value?.adc_depth_supported) return;
@@ -1103,7 +1041,7 @@ function downloadProfile() {
   if (!profileDraft.value) return;
   transferSession.value = {
     mode: "export", profile: clone(profileDraft.value), targetIndex: selectedProfile.value,
-    source: { ...transferCapabilities.value, hardware_revision: hardwareInfo.value?.revision },
+    source: { ...transferCapabilities.value },
   };
 }
 
@@ -1210,12 +1148,11 @@ function downloadDiagnostics() {
     device: { label: deviceLabel.value, connected: connected.value, usb_backend: usbBackend.value },
     config_metadata: configInfo.value,
     firmware_build_version: firmwareBuildVersion.value,
-    hardware_info: hardwareInfo.value,
     analog_calibration: calibrationDraft.value,
     active_profile: profileDraft.value,
     analog: analogSnapshot.value,
     events: logs.value,
-    firmware_blocked: ["effective report telemetry", "jitter", "skip/coalesce", ...(firmwareBuildVersion.value == null ? ["firmware build"] : []), ...(hardwareInfo.value == null ? ["board revision"] : []), "USB speed", "factory reset"],
+    firmware_blocked: ["effective report telemetry", "jitter", "skip/coalesce", ...(firmwareBuildVersion.value == null ? ["firmware build"] : []), "board revision", "USB speed", "factory reset"],
   });
 }
 
@@ -1328,18 +1265,43 @@ async function writeProfileValue(value, profileIndex) {
     targetVersion: (configInfo.value?.schema_version ?? 0) >= 12 ? 2 : 1,
     gyroToggleSupported: firmwareBuildVersion.value >= GYRO_TOGGLE_MIN_BUILD,
   });
+  return commitProfileBytes(bytes, profileIndex);
+}
+
+/** @brief Commit one complete record to RAM and cache only acknowledged names. */
+async function commitProfileBytes(bytes, profileIndex) {
+  const profile = parseProfile(bytes, profileIndex);
   const packet = await writeChunked(
     COMMAND.BEGIN_PROFILE_WRITE,
     COMMAND.SET_PROFILE_CHUNK,
     COMMAND.COMMIT_PROFILE_WRITE,
     bytes,
-    makeBeginProfilePayload(profileIndex, value.profile_version),
+    makeBeginProfilePayload(profileIndex, profile.profile_version),
     profileIndex,
     new Uint8Array([profileIndex]),
   );
   configInfo.value = parseConfigInfo(packet.payload);
-  profileNames.value[profileIndex] = value.name;
-  return parseProfile(bytes, profileIndex);
+  profileNames.value[profileIndex] = profile.name;
+  return profile;
+}
+
+/** @brief Preserve every other byte of an inactive slot, including reserved settings. */
+async function writeSlotName(index, name) {
+  const bytes = await readChunked(COMMAND.GET_PROFILE_CHUNK, NAMED_PROFILE_SIZE, index);
+  const previous = decodeProfileName(bytes.subarray(PROFILE_SIZE));
+  writeProfileName(bytes, name);
+  await commitProfileBytes(bytes, index);
+  return previous;
+}
+
+/** @brief Check staged and applied slot names before resuming a disconnected session. */
+async function slotNamesMatch() {
+  const touched = new Set([...pendingNames.value.keys(), ...originalNames.value.keys()]);
+  for (const index of touched) {
+    const field = await readChunked(COMMAND.GET_PROFILE_CHUNK, NAMED_PROFILE_SIZE - PROFILE_SIZE, index, PROFILE_SIZE);
+    if (decodeProfileName(field) !== profileNames.value[index]) return false;
+  }
+  return true;
 }
 
 /** @brief Apply a Profile snapshot without replacing edits made in flight. */
@@ -1382,6 +1344,7 @@ async function writeProfileColor() {
 
 /** @brief Capture only configuration acknowledged by the controller. */
 function captureSavedBaselines(available = true) {
+  originalNames.value.clear();
   savedMotionBaseline.value = motionBackup.value ? clone(motionBackup.value) : null;
   savedProfileBaseline.value = profileBackup.value
     ? clone(profileBackup.value)
@@ -1402,6 +1365,17 @@ function captureSavedBaselines(available = true) {
     global: false,
     motion: false,
   };
+}
+
+/** @brief Query the optional board identity while the configuration transport is still exclusive. */
+async function readConnectionInfo() {
+  usbBackend.value = await scheduler.enqueue(() => readUsbBackend(client), 1);
+  updateHardware.value = null;
+  try {
+    updateHardware.value = await scheduler.enqueue(() => readUpdateHardware(client), 4);
+  } catch (error) {
+    log(error.message);
+  }
 }
 
 /** Open a device, validate its configuration, then release the connection gate. */
@@ -1429,7 +1403,8 @@ async function connectFlow() {
           || (!!motionBackup.value !== !!sensor)
           || (sensor && motionChanged(sensor.config, motionBackup.value))
           || info.boot_profile !== configInfo.value.boot_profile
-          || info.feature_flags !== configInfo.value.feature_flags) {
+          || info.feature_flags !== configInfo.value.feature_flags
+          || !await slotNamesMatch()) {
         connectionConflict.value = true;
         throw new Error("Device settings differ from this draft. Export your draft or discard it before continuing.");
       }
@@ -1438,7 +1413,7 @@ async function connectFlow() {
     } else if (!await refreshAll()) {
       throw new Error("Could not load device settings. Please reconnect.");
     }
-    usbBackend.value = await scheduler.enqueue(() => readUsbBackend(client), 1);
+    await readConnectionInfo();
     retainedDevice = device;
     connected.value = true;
     devGateDismissed.value = false;
@@ -1544,8 +1519,6 @@ async function switchUsbBackend(mode) {
     analogSnapshot.value = null;
     latestRaw.value = null;
     deviceLabel.value = "Disconnected";
-    hardwareInfo.value = null;
-    externalTelemetry.value = null;
     devGateDismissed.value = false;
     connectionError.value = "USB mode changed. Reconnect the controller to continue.";
     notify(connectionError.value);
@@ -1584,7 +1557,7 @@ async function reloadConnectedDevice() {
   beginBusy();
   try {
     if (!await refreshAll()) throw new Error("Could not load device settings. Please reconnect.");
-    usbBackend.value = await scheduler.enqueue(() => readUsbBackend(client), 1);
+    await readConnectionInfo();
     retainedDevice = client.device;
     connected.value = true;
     connectionConflict.value = false;
@@ -1622,8 +1595,6 @@ async function disconnectDevice() {
   } finally {
     connected.value = false;
     deviceLabel.value = "Disconnected";
-    hardwareInfo.value = null;
-    externalTelemetry.value = null;
     analogSnapshot.value = null;
     latestRaw.value = null;
     devGateDismissed.value = false;
@@ -1653,24 +1624,12 @@ async function readFirmwareBuildVersion() {
   return parseFirmwareBuildVersion(packet.payload);
 }
 
-/** @brief Query hardware without conflating transport failures with legacy firmware. */
-async function readHardwareInfo() {
-  const packet = await scheduler.enqueue(
-    () => client.sendCommand(COMMAND.GET_HARDWARE_INFO, new Uint8Array()), 4,
-  );
-  return parseHardwareInfoResponse(packet);
-}
-
 async function refreshAll() {
   try {
     const infoPacket = await command(COMMAND.GET_CONFIG_INFO);
     configInfo.value = parseConfigInfo(infoPacket.payload);
     try { firmwareBuildVersion.value = await readFirmwareBuildVersion(); }
     catch (error) { firmwareBuildVersion.value = null; log(error.message); }
-    hardwareInfo.value = null;
-    externalTelemetry.value = null;
-    try { hardwareInfo.value = await readHardwareInfo(); }
-    catch (error) { log(error.message); }
     motionDraft.value = null; motionBackup.value = null; motionTelemetry.value = null;
     if (motionSupported.value) {
       const sensor = parseMotion((await command(MOTION_GET)).payload);
@@ -1683,8 +1642,6 @@ async function refreshAll() {
     bootProfile.value = configInfo.value.boot_profile;
     ribbonMode.value = (configInfo.value.feature_flags & FEATURE_RIBBON_HML) ? 1 : 0;
     adcBits.value = configInfo.value.adc_bits;
-    adcSourceDraft.value = configInfo.value.adc_source;
-    externalBits.value = externalAdcBits(configInfo.value.feature_flags);
     oledEnabled.value = configInfo.value.oled_enabled;
     oledContent.value = configInfo.value.oled_content;
     stripStyle.value = (configInfo.value.feature_flags >>> 13) & 7;
@@ -1692,6 +1649,7 @@ async function refreshAll() {
     oledAutomatic.value = configInfo.value.oled_automatic;
     oledContrast.value = oledContrastFromFlags(configInfo.value.feature_flags);
     profileNames.value = [];
+    pendingNames.value.clear();
     profileDraft.value = await readProfile(selectedProfile.value);
     if (configInfo.value.profile_size === NAMED_PROFILE_SIZE) {
       for (let index = 0; index < PROFILE_COUNT; ++index) {
@@ -1763,9 +1721,6 @@ function cancelOledUpload() { oledUploadAbort?.abort(); }
 /** @brief Store selected media, then stage its display mode for the normal Apply/Save flow. */
 async function uploadOledMedia(asset) {
   if (!connected.value || busy.value || saveInProgress.value || !configInfo.value?.oled_modes_supported) return false;
-  if (!adcForced.value && adcSource.value === 'external') {
-    notify('Select internal ADC before configuring OLED on hardware A.'); return false;
-  }
   const mediaKind = asset.kind;
   return runBusyOperation(async () => {
     oledUploadAbort = new AbortController();
@@ -1787,15 +1742,6 @@ async function applyDraft() {
   if (!canApply.value) return false;
   return runBusyOperation(async () => {
     try {
-      // A must relinquish its applied ADC source before motion can claim PB8/PB9.
-      // The reverse transition still disables motion before enabling the ADC.
-      if (!adcForced.value && configInfo.value?.adc_source === 'external'
-          && adcSource.value === 'internal' && globalChanged.value) {
-        const packet = await command(COMMAND.SET_GLOBAL_CONFIG,
-          makeGlobalConfigPayload(profileDraft.value.pollrate_hz, bootProfile.value, draftFeatureFlags.value));
-        configInfo.value = parseConfigInfo(packet.payload);
-        appliedChangeKinds.value = { ...appliedChangeKinds.value, global: true };
-      }
       if (motionDraftChanged.value) {
         const submitted = clone(motionDraft.value);
         const sensor = parseMotion((await command(MOTION_SET, encodeMotion(submitted))).payload);
@@ -1821,12 +1767,14 @@ async function applyDraft() {
         if (profileColorOnlyChanged.value) await writeProfileColor();
         else await writeProfile();
       }
+      // A failed transfer leaves only unacknowledged slots queued for retry.
+      for (const [index, name] of pendingNames.value) {
+        const previous = await writeSlotName(index, name);
+        if (!originalNames.value.has(index)) originalNames.value.set(index, previous);
+        pendingNames.value.delete(index);
+      }
       if (calibrationChanged.value) await writeCalibration();
       await pollAnalogSnapshot();
-      if (externalSupported.value && adcSource.value === 'external' && Date.now() - externalStatusTick >= 1000) {
-        externalStatusTick = Date.now();
-        externalTelemetry.value = parseExternalAdc((await command(COMMAND.GET_EXTERNAL_ADC, new Uint8Array(), false)).payload);
-      }
       notify("Draft applied to firmware RAM.");
       return true;
     } catch (error) {
@@ -1919,6 +1867,7 @@ function setCalibrationMode(mode) {
 }
 
 function restoreLocalBaselines() {
+  pendingNames.value.clear();
   motionDraft.value = motionBackup.value ? clone(motionBackup.value) : null;
   if (profileBackup.value) {
     profileDraft.value = clone(profileBackup.value);
@@ -1930,8 +1879,6 @@ function restoreLocalBaselines() {
     bootProfile.value = configInfo.value.boot_profile;
     ribbonMode.value = (configInfo.value.feature_flags & FEATURE_RIBBON_HML) ? 1 : 0;
     adcBits.value = configInfo.value.adc_bits;
-    adcSourceDraft.value = configInfo.value.adc_source;
-    externalBits.value = externalAdcBits(configInfo.value.feature_flags);
     oledEnabled.value = configInfo.value.oled_enabled;
     oledContent.value = configInfo.value.oled_content;
     stripStyle.value = (configInfo.value.feature_flags >>> 13) & 7;
@@ -1978,6 +1925,9 @@ async function rollbackAppliedChanges() {
         selectedProfile.value,
       );
     }
+    for (const [index, name] of originalNames.value) {
+      await writeSlotName(index, name);
+    }
     if (
       appliedChangeKinds.value.calibration
       && savedCalibrationBaseline.value
@@ -1994,8 +1944,6 @@ async function rollbackAppliedChanges() {
     bootProfile.value = savedGlobalBaseline.value.boot_profile;
     ribbonMode.value = (savedGlobalBaseline.value.feature_flags & FEATURE_RIBBON_HML) ? 1 : 0;
     adcBits.value = ADC_DEPTH_CODES[(savedGlobalBaseline.value.feature_flags >>> 1) & 3];
-    adcSourceDraft.value = (savedGlobalBaseline.value.feature_flags & FEATURE_ADC_EXTERNAL) ? 'external' : 'internal';
-    externalBits.value = externalAdcBits(savedGlobalBaseline.value.feature_flags);
     oledEnabled.value = !!(savedGlobalBaseline.value.feature_flags & FEATURE_OLED);
     oledContent.value = (savedGlobalBaseline.value.feature_flags >>> 8) & 3;
     stripStyle.value = (savedGlobalBaseline.value.feature_flags >>> 13) & 7;
@@ -2588,10 +2536,6 @@ async function pollLiveState() {
         }
       }
       await pollAnalogSnapshot();
-      if (externalSupported.value && adcSource.value === 'external' && Date.now() - externalStatusTick >= 1000) {
-        externalStatusTick = Date.now();
-        externalTelemetry.value = parseExternalAdc((await command(COMMAND.GET_EXTERNAL_ADC, new Uint8Array(), false)).payload);
-      }
     }
   } catch (error) {
     log(error.message);
@@ -2650,6 +2594,21 @@ function handleHidDisconnect(event) {
 }
 
 onMounted(async () => {
+  // A slow or offline website must never delay controller configuration.
+  watch(() => page.value === "firmware" ? "firmware" : connected.value ? "connected" : null, async (source, _, onCleanup) => {
+    if (!source) return;
+    const controller = new AbortController();
+    onCleanup(() => controller.abort());
+    try {
+      const releases = await fetchReleases(controller.signal);
+      if (!controller.signal.aborted) firmwareReleases.value = releases;
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        firmwareReleases.value = {};
+        log(error.message);
+      }
+    }
+  }, { immediate: true });
   profileDraft.value = createFallbackProfile();
   calibrationDraft.value = clone(defaultCalibration);
   profileBackup.value = clone(profileDraft.value);

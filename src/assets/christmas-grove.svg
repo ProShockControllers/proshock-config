@@ -1,0 +1,520 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" width="360" height="280">
+  <defs>
+    <radialGradient id="gGndShd" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#072226" stop-opacity="0.34"/>
+      <stop offset="56%" stop-color="#0d353b" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0d353b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gBackGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffe17d" stop-opacity="0.18"/>
+      <stop offset="55%" stop-color="#f2a93b" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#f2a93b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gStarAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff8cc" stop-opacity="0.78"/>
+      <stop offset="26%" stop-color="#ffd24c" stop-opacity="0.42"/>
+      <stop offset="60%" stop-color="#f09a1e" stop-opacity="0.13"/>
+      <stop offset="100%" stop-color="#f09a1e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gL1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fffce6" stop-opacity="0.95"/>
+      <stop offset="24%" stop-color="#ffda59" stop-opacity="0.62"/>
+      <stop offset="56%" stop-color="#f5a223" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#f5a223" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gL2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff7db" stop-opacity="0.92"/>
+      <stop offset="26%" stop-color="#ffbd45" stop-opacity="0.56"/>
+      <stop offset="60%" stop-color="#e87f1a" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#e87f1a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gSnowWarm" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffe082" stop-opacity="0.32"/>
+      <stop offset="60%" stop-color="#ffc94d" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#ffc94d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gRuby" cx="34%" cy="29%" r="68%">
+      <stop offset="0%" stop-color="#ff8c9b"/>
+      <stop offset="30%" stop-color="#df1c3d"/>
+      <stop offset="72%" stop-color="#960c26"/>
+      <stop offset="100%" stop-color="#4e0513"/>
+    </radialGradient>
+    <radialGradient id="gGoldOrb" cx="34%" cy="28%" r="68%">
+      <stop offset="0%" stop-color="#fff8cc"/>
+      <stop offset="38%" stop-color="#f2bd42"/>
+      <stop offset="76%" stop-color="#b87414"/>
+      <stop offset="100%" stop-color="#6b3e07"/>
+    </radialGradient>
+    <linearGradient id="gHero" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#2c8f75"/>
+      <stop offset="46%" stop-color="#175e4e"/>
+      <stop offset="100%" stop-color="#0b362d"/>
+    </linearGradient>
+    <linearGradient id="gHeroHi" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#52be9e"/>
+      <stop offset="52%" stop-color="#25826a"/>
+      <stop offset="100%" stop-color="#134e40"/>
+    </linearGradient>
+    <linearGradient id="gLeft" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#2e8379"/>
+      <stop offset="50%" stop-color="#185955"/>
+      <stop offset="100%" stop-color="#0c3232"/>
+    </linearGradient>
+    <linearGradient id="gLeftHi" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#4ba89b"/>
+      <stop offset="100%" stop-color="#1f6d65"/>
+    </linearGradient>
+    <linearGradient id="gRight" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#308c77"/>
+      <stop offset="52%" stop-color="#185d4f"/>
+      <stop offset="100%" stop-color="#0b352d"/>
+    </linearGradient>
+    <linearGradient id="gRightHi" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#50b699"/>
+      <stop offset="100%" stop-color="#207460"/>
+    </linearGradient>
+    <linearGradient id="gTrunk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6e452f"/>
+      <stop offset="52%" stop-color="#452719"/>
+      <stop offset="100%" stop-color="#26130b"/>
+    </linearGradient>
+    <linearGradient id="gSnowCap" x1="0.2" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="48%" stop-color="#ebf6f6"/>
+      <stop offset="86%" stop-color="#b8d8dc"/>
+      <stop offset="100%" stop-color="#8bb6be"/>
+    </linearGradient>
+    <linearGradient id="gSnowBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eaf6f6"/>
+      <stop offset="54%" stop-color="#c4dfe3"/>
+      <stop offset="100%" stop-color="#8db6bf"/>
+    </linearGradient>
+    <linearGradient id="gSnowMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f7fcfc"/>
+      <stop offset="48%" stop-color="#d4e9ec"/>
+      <stop offset="100%" stop-color="#8bb6bf"/>
+    </linearGradient>
+    <linearGradient id="gSnowFront" x1="0.2" y1="0" x2="0.3" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="34%" stop-color="#eff8f8"/>
+      <stop offset="72%" stop-color="#c9e2e6"/>
+      <stop offset="93%" stop-color="#8eb8c1"/>
+      <stop offset="100%" stop-color="#6b99a4"/>
+    </linearGradient>
+    <linearGradient id="gStarLit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fffce6"/>
+      <stop offset="52%" stop-color="#ffe06b"/>
+      <stop offset="100%" stop-color="#eba92d"/>
+    </linearGradient>
+    <linearGradient id="gStarShd" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e8a124"/>
+      <stop offset="62%" stop-color="#bf7112"/>
+      <stop offset="100%" stop-color="#8a4b08"/>
+    </linearGradient>
+    <linearGradient id="gRedLit" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#df2947"/>
+      <stop offset="100%" stop-color="#9e122b"/>
+    </linearGradient>
+    <linearGradient id="gRedShd" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#890e24"/>
+      <stop offset="100%" stop-color="#540615"/>
+    </linearGradient>
+    <linearGradient id="gRedTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f24b67"/>
+      <stop offset="100%" stop-color="#c41a37"/>
+    </linearGradient>
+    <linearGradient id="gGoldLit" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#fae08c"/>
+      <stop offset="100%" stop-color="#cf9228"/>
+    </linearGradient>
+    <linearGradient id="gGoldShd" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#bf8420"/>
+      <stop offset="100%" stop-color="#87570f"/>
+    </linearGradient>
+    <linearGradient id="gGoldTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff2bd"/>
+      <stop offset="100%" stop-color="#e0aa3d"/>
+    </linearGradient>
+
+    <g id="bLg">
+      <ellipse cx="0.8" cy="2.2" rx="6.3" ry="5.9" fill="#061b18" opacity="0.34"/>
+      <path d="M-1.5 -8.3 A1.5 1.5 0 1 1 1.5 -8.3" fill="none" stroke="#f0c24d" stroke-width="0.9"/>
+      <rect x="-2.1" y="-7.6" width="4.2" height="2.2" rx="0.6" fill="url(#gGoldLit)" stroke="#9e6712" stroke-width="0.35"/>
+      <circle cx="0" cy="0" r="6.2" fill="url(#gRuby)"/>
+      <path d="M-4.3 -1.2 A4.7 4.7 0 0 1 -0.6 -4.5 A3.2 3.2 0 0 0 -3.2 -0.6 Z" fill="#fff3f5" opacity="0.86"/>
+      <circle cx="-1.8" cy="-3.2" r="0.7" fill="#ffffff" opacity="0.9"/>
+      <path d="M1.2 4.6 A4.8 4.8 0 0 0 4.8 0.9 A5.3 5.3 0 0 1 1.2 4.6 Z" fill="#ffd980" opacity="0.48"/>
+      <path d="M-5.7 0.2 Q0 2.5 5.7 0.2" fill="none" stroke="#ffd873" stroke-width="0.55" stroke-opacity="0.45"/>
+    </g>
+    <g id="bMd">
+      <ellipse cx="0.6" cy="1.8" rx="4.9" ry="4.6" fill="#061b18" opacity="0.32"/>
+      <path d="M-1.1 -6.5 A1.1 1.1 0 1 1 1.1 -6.5" fill="none" stroke="#f0c24d" stroke-width="0.75"/>
+      <rect x="-1.6" y="-5.9" width="3.2" height="1.7" rx="0.5" fill="url(#gGoldLit)" stroke="#9e6712" stroke-width="0.3"/>
+      <circle cx="0" cy="0" r="4.8" fill="url(#gRuby)"/>
+      <path d="M-3.3 -0.9 A3.6 3.6 0 0 1 -0.5 -3.5 A2.5 2.5 0 0 0 -2.5 -0.4 Z" fill="#fff3f5" opacity="0.84"/>
+      <path d="M1 3.5 A3.7 3.7 0 0 0 3.7 0.7 A4.1 4.1 0 0 1 1 3.5 Z" fill="#ffd980" opacity="0.44"/>
+    </g>
+    <g id="bSm">
+      <ellipse cx="0.5" cy="1.3" rx="3.7" ry="3.5" fill="#061b18" opacity="0.28"/>
+      <rect x="-1.2" y="-4.5" width="2.4" height="1.3" rx="0.4" fill="url(#gGoldLit)"/>
+      <circle cx="0" cy="0" r="3.6" fill="url(#gRuby)"/>
+      <circle cx="-1.3" cy="-1.3" r="1.05" fill="#fff2f4" opacity="0.78"/>
+      <path d="M0.8 2.6 A2.7 2.7 0 0 0 2.7 0.5" fill="none" stroke="#ffd873" stroke-width="0.6" stroke-opacity="0.4"/>
+    </g>
+    <g id="bGd">
+      <ellipse cx="0.4" cy="1.2" rx="3.3" ry="3.1" fill="#061b18" opacity="0.28"/>
+      <circle cx="0" cy="0" r="3.2" fill="url(#gGoldOrb)"/>
+      <circle cx="-1.1" cy="-1.1" r="0.95" fill="#fffbe6" opacity="0.85"/>
+    </g>
+    <g id="fL">
+      <circle cx="0" cy="0" r="11.5" fill="url(#gL1)"/>
+      <circle cx="0" cy="0" r="2.2" fill="#ffd957"/>
+      <circle cx="0" cy="0" r="1.05" fill="#fffef2"/>
+    </g>
+    <g id="fM">
+      <circle cx="0" cy="0" r="8.5" fill="url(#gL2)"/>
+      <circle cx="0" cy="0" r="1.75" fill="#ffbf42"/>
+      <circle cx="0" cy="0" r="0.82" fill="#fffbec"/>
+    </g>
+    <g id="fS">
+      <circle cx="0" cy="0" r="5.8" fill="url(#gL1)"/>
+      <circle cx="0" cy="0" r="1.25" fill="#ffd95c"/>
+      <circle cx="0" cy="0" r="0.58" fill="#fffef2"/>
+    </g>
+    <g id="spG">
+      <path d="M0 -6.5 Q0.8 -0.8 6.5 0 Q0.8 0.8 0 6.5 Q-0.8 0.8 -6.5 0 Q-0.8 -0.8 0 -6.5 Z" fill="#f7cb4f"/>
+      <circle cx="0" cy="0" r="1.15" fill="#fffbe6"/>
+    </g>
+    <g id="spI">
+      <path d="M0 -5.2 Q0.7 -0.7 5.2 0 Q0.7 0.7 0 5.2 Q-0.7 0.7 -5.2 0 Q-0.7 -0.7 0 -5.2 Z" fill="#a8dde2"/>
+      <circle cx="0" cy="0" r="0.9" fill="#ffffff"/>
+    </g>
+  </defs>
+
+  <ellipse cx="174" cy="264" rx="166" ry="12.5" fill="url(#gGndShd)"/>
+  <ellipse cx="148" cy="128" rx="92" ry="88" fill="url(#gBackGlow)"/>
+
+  <path d="M24 252 Q70 227 134 233 Q192 238 242 230 Q292 224 328 251 Q270 264 176 264 Q80 264 24 252 Z" fill="url(#gSnowBack)"/>
+  <path d="M36 245 Q84 229 132 235" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.65"/>
+  <path d="M214 234 Q256 226 306 241" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+
+  <g id="left-fir">
+    <path d="M62 224 L69 224 L71 243 Q66 245 60 243 Z" fill="url(#gTrunk)"/>
+    <ellipse cx="64" cy="243" rx="34" ry="5.5" fill="#4f838f" opacity="0.32"/>
+
+    <path d="M64 192 Q41 205 18 224 Q24 228 31 226 Q35 232 46 230 Q55 235 66 231 Q78 234 88 228 Q99 229 108 221 Q89 206 64 192 Z" fill="url(#gLeft)"/>
+    <path d="M58 201 Q43 213 32 223 Q44 226 55 221 Q66 227 78 222 Q86 225 94 218 Q77 209 58 201 Z" fill="url(#gLeftHi)" opacity="0.72"/>
+    <path d="M24 218 Q35 210 47 204 Q39 214 31 223 Q22 226 18 223 Q20 220 24 218 Z" fill="url(#gSnowCap)"/>
+    <path d="M46 222 Q55 218 65 221 Q59 228 50 227 Q44 226 46 222 Z" fill="url(#gSnowCap)"/>
+    <path d="M77 215 Q90 212 104 219 Q95 225 85 223 Q79 220 77 215 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M62 167 Q42 180 24 198 Q31 203 39 201 Q46 207 57 204 Q68 208 78 203 Q90 205 101 196 Q84 182 62 167 Z" fill="url(#gLeft)"/>
+    <path d="M40 198 Q59 206 84 199 Q66 209 40 198 Z" fill="#072222" opacity="0.45"/>
+    <path d="M58 176 Q44 188 37 197 Q49 200 60 196 Q70 201 82 195 Q73 184 58 176 Z" fill="url(#gLeftHi)" opacity="0.76"/>
+    <path d="M24 197 Q34 184 48 178 Q42 189 35 198 Q28 201 24 197 Z" fill="url(#gSnowCap)"/>
+    <path d="M68 189 Q82 185 98 194 Q89 200 79 197 Q72 194 68 189 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M61 144 Q45 157 32 173 Q39 178 47 176 Q55 182 65 178 Q75 180 84 175 Q91 174 95 169 Q79 157 61 144 Z" fill="url(#gLeft)"/>
+    <path d="M58 153 Q47 165 42 173 Q53 175 63 171 Q73 175 82 169 Q72 160 58 153 Z" fill="url(#gLeftHi)" opacity="0.78"/>
+    <path d="M32 172 Q42 161 52 155 Q46 165 41 173 Q35 176 32 172 Z" fill="url(#gSnowCap)"/>
+    <path d="M67 164 Q79 161 92 168 Q84 173 75 171 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M60 124 Q48 136 40 150 Q47 154 54 152 Q62 157 71 153 Q80 153 86 147 Q73 136 60 124 Z" fill="url(#gLeft)"/>
+    <path d="M40 149 Q48 139 56 134 Q51 143 47 150 Q42 152 40 149 Z" fill="url(#gSnowCap)"/>
+    <path d="M66 141 Q76 139 84 146 Q77 150 70 147 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M59 105 Q52 118 47 130 Q53 134 59 131 Q65 134 73 128 Q67 117 59 105 Z" fill="url(#gLeftHi)"/>
+    <path d="M59 105 Q54 114 50 122 Q56 123 61 119 Q65 122 69 120 Q64 112 59 105 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M38 172 Q58 183 84 175" fill="none" stroke="#c99535" stroke-width="0.8" stroke-opacity="0.65"/>
+    <path d="M29 201 Q56 214 91 202" fill="none" stroke="#c99535" stroke-width="0.8" stroke-opacity="0.65"/>
+    <use href="#fS" x="42" y="174"/>
+    <use href="#fM" x="59" y="179"/>
+    <use href="#fS" x="77" y="176"/>
+    <use href="#fS" x="34" y="203"/>
+    <use href="#fM" x="54" y="209"/>
+    <use href="#fS" x="75" y="207"/>
+    <use href="#fS" x="56" y="146"/>
+    <use href="#bSm" x="46" y="191"/>
+    <use href="#bGd" x="71" y="163"/>
+  </g>
+
+  <g id="right-fir">
+    <path d="M242 229 L249 229 L251 248 Q245 250 239 248 Z" fill="url(#gTrunk)"/>
+    <ellipse cx="248" cy="248" rx="40" ry="6" fill="#4f838f" opacity="0.32"/>
+
+    <path d="M246 199 Q220 214 198 232 Q207 237 216 235 Q224 242 236 239 Q248 243 261 239 Q274 242 284 236 Q292 237 298 231 Q276 214 246 199 Z" fill="url(#gRight)"/>
+    <path d="M244 208 Q227 220 217 230 Q231 234 245 229 Q259 235 273 229 Q281 231 288 224 Q268 215 244 208 Z" fill="url(#gRightHi)" opacity="0.72"/>
+    <path d="M204 227 Q215 219 226 216 Q218 225 211 231 Q205 232 204 227 Z" fill="url(#gSnowCap)"/>
+    <path d="M236 227 Q248 224 259 229 Q251 235 241 233 Z" fill="url(#gSnowCap)"/>
+    <path d="M268 219 Q283 218 297 230 Q288 235 277 231 Q270 227 268 219 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M247 175 Q225 189 206 206 Q215 211 224 209 Q234 215 246 212 Q259 216 271 211 Q283 213 292 204 Q273 190 247 175 Z" fill="url(#gRight)"/>
+    <path d="M246 184 Q230 196 222 204 Q235 208 248 203 Q261 208 274 202 Q264 191 246 184 Z" fill="url(#gRightHi)" opacity="0.75"/>
+    <path d="M208 204 Q218 192 231 186 Q224 197 217 205 Q211 208 208 204 Z" fill="url(#gSnowCap)"/>
+    <path d="M264 195 Q278 193 291 203 Q282 208 272 205 Q266 201 264 195 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M248 153 Q229 166 214 182 Q222 187 231 185 Q240 190 251 187 Q263 190 274 185 Q280 185 284 179 Q269 166 248 153 Z" fill="url(#gRight)"/>
+    <path d="M248 162 Q235 173 229 180 Q241 183 251 179 Q263 183 272 177 Q262 168 248 162 Z" fill="url(#gRightHi)" opacity="0.78"/>
+    <path d="M215 181 Q224 170 236 164 Q230 174 224 182 Q218 184 215 181 Z" fill="url(#gSnowCap)"/>
+    <path d="M260 171 Q273 170 283 178 Q275 183 266 179 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M249 133 Q235 145 225 159 Q232 164 240 162 Q249 166 259 163 Q268 163 274 157 Q263 145 249 133 Z" fill="url(#gRight)"/>
+    <path d="M226 158 Q234 148 243 143 Q238 152 233 159 Q228 161 226 158 Z" fill="url(#gSnowCap)"/>
+    <path d="M256 150 Q266 149 273 156 Q266 160 259 156 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M250 116 Q241 129 235 140 Q242 144 249 141 Q256 144 264 139 Q258 128 250 116 Z" fill="url(#gRightHi)"/>
+    <path d="M250 116 Q245 124 240 132 Q246 133 251 129 Q256 132 260 130 Q255 123 250 116 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M221 182 Q249 194 277 183" fill="none" stroke="#c99535" stroke-width="0.8" stroke-opacity="0.68"/>
+    <path d="M214 210 Q249 224 287 211" fill="none" stroke="#c99535" stroke-width="0.8" stroke-opacity="0.68"/>
+    <use href="#fS" x="228" y="185"/>
+    <use href="#fM" x="249" y="190"/>
+    <use href="#fS" x="269" y="186"/>
+    <use href="#fS" x="223" y="213"/>
+    <use href="#fM" x="247" y="218"/>
+    <use href="#fS" x="272" y="215"/>
+    <use href="#fS" x="252" y="156"/>
+    <use href="#bSm" x="240" y="175"/>
+    <use href="#bSm" x="266" y="205"/>
+    <use href="#bGd" x="257" y="150"/>
+  </g>
+
+  <g id="mini-sapling">
+    <path d="M308 242 L312 242 L313 253 Q310 254 307 253 Z" fill="url(#gTrunk)"/>
+    <path d="M310 227 Q297 236 289 246 Q296 250 303 248 Q311 251 319 248 Q325 249 329 245 Q321 236 310 227 Z" fill="url(#gLeft)"/>
+    <path d="M291 245 Q298 238 305 236 Q301 242 296 246 Z" fill="url(#gSnowCap)"/>
+    <path d="M315 239 Q323 239 328 244 Q322 247 316 244 Z" fill="url(#gSnowCap)"/>
+    <path d="M310 215 Q300 224 295 233 Q302 236 309 234 Q317 237 324 232 Q318 223 310 215 Z" fill="url(#gRight)"/>
+    <path d="M296 232 Q302 225 307 223 Q304 229 300 233 Z" fill="url(#gSnowCap)"/>
+    <path d="M310 204 Q304 212 301 220 Q306 222 311 220 Q316 222 320 219 Q315 212 310 204 Z" fill="url(#gRightHi)"/>
+    <path d="M310 204 Q307 210 304 215 Q309 216 313 213 Q315 215 317 214 Q313 209 310 204 Z" fill="url(#gSnowCap)"/>
+    <use href="#fS" x="306" y="227"/>
+    <use href="#fS" x="316" y="239"/>
+  </g>
+
+  <path d="M16 256 Q76 236 148 243 Q226 249 282 242 Q322 238 342 257 Q278 271 174 270 Q70 269 16 256 Z" fill="url(#gSnowMid)"/>
+  <ellipse cx="148" cy="249" rx="74" ry="8.5" fill="#3a6f7c" opacity="0.34"/>
+  <ellipse cx="148" cy="247" rx="52" ry="7" fill="url(#gSnowWarm)"/>
+
+  <g id="hero-fir">
+    <path d="M142 222 L154 222 L157 251 Q148 254 139 251 Z" fill="url(#gTrunk)"/>
+    <path d="M144 224 L144 250" stroke="#8c5c42" stroke-width="1.3" stroke-linecap="round" opacity="0.45"/>
+
+    <path d="M148 189 Q104 205 64 228 Q73 235 84 232 Q93 240 107 236 Q119 242 134 236 Q148 242 164 236 Q179 241 193 235 Q208 238 218 230 Q224 230 227 224 Q194 205 148 189 Z" fill="url(#gHero)"/>
+    <path d="M146 198 Q115 211 86 226 Q100 232 115 227 Q131 234 147 228 Q163 234 179 227 Q195 231 208 222 Q181 208 146 198 Z" fill="url(#gHeroHi)" opacity="0.78"/>
+    <path d="M84 208 Q148 221 210 207 Q184 223 148 221 Q110 223 84 208 Z" fill="#07211d" opacity="0.58"/>
+    <path d="M64 227 Q78 214 97 209 Q88 221 80 230 Q70 233 64 227 Z" fill="url(#gSnowCap)"/>
+    <path d="M105 225 Q120 221 134 226 Q126 234 113 233 Q104 231 105 225 Z" fill="url(#gSnowCap)"/>
+    <path d="M156 224 Q171 221 184 226 Q175 233 163 232 Q156 229 156 224 Z" fill="url(#gSnowCap)"/>
+    <path d="M196 213 Q213 213 227 223 Q217 230 205 226 Q197 221 196 213 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M147 162 Q108 178 74 199 Q83 206 94 203 Q104 211 118 207 Q132 212 146 206 Q161 212 175 207 Q190 211 203 204 Q214 205 221 196 Q190 179 147 162 Z" fill="url(#gHero)"/>
+    <path d="M146 171 Q118 184 94 198 Q109 203 123 198 Q138 205 152 198 Q167 204 182 197 Q196 200 205 192 Q180 180 146 171 Z" fill="url(#gHeroHi)" opacity="0.8"/>
+    <path d="M90 179 Q147 194 203 179 Q179 195 147 193 Q115 195 90 179 Z" fill="#07211d" opacity="0.55"/>
+    <path d="M74 198 Q87 185 106 180 Q98 192 90 201 Q80 204 74 198 Z" fill="url(#gSnowCap)"/>
+    <path d="M126 196 Q141 192 155 197 Q147 205 134 204 Q126 201 126 196 Z" fill="url(#gSnowCap)"/>
+    <path d="M188 185 Q206 184 221 195 Q211 202 199 198 Q191 193 188 185 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M146 137 Q112 152 81 173 Q90 180 101 177 Q112 184 125 180 Q139 185 153 179 Q168 184 181 178 Q194 180 208 170 Q181 153 146 137 Z" fill="url(#gHero)"/>
+    <path d="M145 146 Q121 158 100 171 Q114 176 128 171 Q143 177 157 171 Q171 176 185 169 Q193 171 198 165 Q176 154 145 146 Z" fill="url(#gHeroHi)" opacity="0.82"/>
+    <path d="M98 153 Q146 168 195 154 Q173 169 146 167 Q119 169 98 153 Z" fill="#07211d" opacity="0.52"/>
+    <path d="M81 172 Q94 159 111 154 Q104 166 96 175 Q87 178 81 172 Z" fill="url(#gSnowCap)"/>
+    <path d="M134 169 Q148 166 161 171 Q153 178 141 176 Z" fill="url(#gSnowCap)"/>
+    <path d="M179 160 Q195 159 208 169 Q199 175 188 172 Q181 168 179 160 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M146 113 Q116 128 92 148 Q101 154 111 151 Q122 157 135 153 Q148 158 161 153 Q174 157 186 151 Q194 152 200 145 Q176 129 146 113 Z" fill="url(#gHero)"/>
+    <path d="M145 122 Q124 134 108 146 Q121 150 134 145 Q148 151 162 145 Q174 149 186 142 Q169 131 145 122 Z" fill="url(#gHeroHi)" opacity="0.84"/>
+    <path d="M108 128 Q146 141 185 129 Q166 142 146 140 Q125 142 108 128 Z" fill="#07211d" opacity="0.48"/>
+    <path d="M92 147 Q104 135 119 130 Q112 141 105 149 Q97 152 92 147 Z" fill="url(#gSnowCap)"/>
+    <path d="M172 135 Q187 135 199 144 Q190 150 180 146 Q174 142 172 135 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M145 92 Q121 106 103 124 Q112 129 121 127 Q131 132 143 128 Q155 133 166 128 Q178 129 188 121 Q168 106 145 92 Z" fill="url(#gHero)"/>
+    <path d="M145 100 Q128 111 116 122 Q128 125 139 121 Q151 126 163 121 Q172 123 178 117 Q163 107 145 100 Z" fill="url(#gHeroHi)" opacity="0.85"/>
+    <path d="M103 123 Q113 112 126 108 Q120 118 114 125 Q107 127 103 123 Z" fill="url(#gSnowCap)"/>
+    <path d="M163 113 Q176 112 187 120 Q179 126 170 122 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M144 71 Q127 85 115 101 Q123 106 131 104 Q140 109 149 105 Q159 108 168 103 Q173 103 177 98 Q162 85 144 71 Z" fill="url(#gHero)"/>
+    <path d="M144 79 Q132 90 125 99 Q135 102 144 98 Q154 102 164 97 Q156 87 144 79 Z" fill="url(#gHeroHi)" opacity="0.88"/>
+    <path d="M115 100 Q124 90 134 86 Q129 95 124 102 Q118 104 115 100 Z" fill="url(#gSnowCap)"/>
+    <path d="M156 91 Q167 90 176 97 Q169 102 161 99 Z" fill="url(#gSnowCap)"/>
+
+    <path d="M144 52 Q134 66 126 80 Q134 85 142 82 Q150 86 163 78 Q154 65 144 52 Z" fill="url(#gHeroHi)"/>
+    <path d="M144 52 Q138 62 132 72 Q139 74 145 70 Q151 74 157 71 Q150 61 144 52 Z" fill="url(#gSnowCap)"/>
+
+    <g id="hero-garlands">
+      <path d="M123 88 Q145 103 171 97" fill="none" stroke="#ffd257" stroke-width="3.6" stroke-opacity="0.18" stroke-linecap="round"/>
+      <path d="M107 120 Q146 144 190 136" fill="none" stroke="#ffd257" stroke-width="4" stroke-opacity="0.18" stroke-linecap="round"/>
+      <path d="M88 158 Q144 191 204 176" fill="none" stroke="#ffd257" stroke-width="4.4" stroke-opacity="0.18" stroke-linecap="round"/>
+      <path d="M74 199 Q144 235 216 217" fill="none" stroke="#ffd257" stroke-width="4.6" stroke-opacity="0.18" stroke-linecap="round"/>
+
+      <path d="M123 88 Q145 103 171 97" fill="none" stroke="#d9a136" stroke-width="1.05" stroke-opacity="0.82"/>
+      <path d="M107 120 Q146 144 190 136" fill="none" stroke="#d9a136" stroke-width="1.1" stroke-opacity="0.82"/>
+      <path d="M88 158 Q144 191 204 176" fill="none" stroke="#d9a136" stroke-width="1.15" stroke-opacity="0.82"/>
+      <path d="M74 199 Q144 235 216 217" fill="none" stroke="#d9a136" stroke-width="1.2" stroke-opacity="0.82"/>
+
+      <use href="#fM" x="131" y="93"/>
+      <use href="#fL" x="146" y="98"/>
+      <use href="#fM" x="162" y="98"/>
+
+      <use href="#fM" x="115" y="125"/>
+      <use href="#fL" x="133" y="134"/>
+      <use href="#fM" x="152" y="139"/>
+      <use href="#fL" x="171" y="139"/>
+      <use href="#fS" x="186" y="137"/>
+
+      <use href="#fM" x="98" y="164"/>
+      <use href="#fL" x="118" y="173"/>
+      <use href="#fM" x="139" y="179"/>
+      <use href="#fL" x="160" y="182"/>
+      <use href="#fM" x="180" y="181"/>
+      <use href="#fL" x="197" y="177"/>
+
+      <use href="#fL" x="86" y="205"/>
+      <use href="#fM" x="108" y="213"/>
+      <use href="#fL" x="132" y="220"/>
+      <use href="#fM" x="155" y="223"/>
+      <use href="#fL" x="179" y="223"/>
+      <use href="#fM" x="200" y="220"/>
+      <use href="#fS" x="213" y="217"/>
+
+      <use href="#fS" x="144" y="75"/>
+      <use href="#fS" x="117" y="102"/>
+      <use href="#fS" x="181" y="119"/>
+      <use href="#fS" x="84" y="175"/>
+      <use href="#fS" x="215" y="196"/>
+      <use href="#fS" x="69" y="225"/>
+    </g>
+
+    <g id="hero-baubles">
+      <use href="#bSm" x="155" y="85"/>
+      <use href="#bMd" x="122" y="111"/>
+      <use href="#bGd" x="137" y="117"/>
+      <use href="#bLg" x="173" y="124"/>
+      <use href="#bMd" x="106" y="145"/>
+      <use href="#bLg" x="147" y="157"/>
+      <use href="#bGd" x="163" y="143"/>
+      <use href="#bMd" x="189" y="164"/>
+      <use href="#bLg" x="96" y="190"/>
+      <use href="#bGd" x="119" y="186"/>
+      <use href="#bMd" x="128" y="205"/>
+      <use href="#bLg" x="167" y="200"/>
+      <use href="#bSm" x="203" y="203"/>
+      <use href="#bGd" x="185" y="210"/>
+    </g>
+  </g>
+
+  <g id="christmas-star">
+    <circle cx="144" cy="42" r="39" fill="url(#gStarAura)"/>
+    <path d="M144 10 L145.4 39 L175 42 L145.4 45 L144 73 L142.6 45 L113 42 L142.6 39 Z" fill="#ffe78c" opacity="0.52"/>
+    <path d="M124 22 L144 39.8 L164 22 L146.2 42 L164 62 L144 44.2 L124 62 L141.8 42 Z" fill="#ffd966" opacity="0.4"/>
+    <path d="M144 42 L153.2 29.4 L148.9 35.2 Z M144 42 L159 46.9 L152 44.6 Z M144 42 L144 58 L144 50.4 Z M144 42 L129 46.9 L136 44.6 Z M144 42 L134.8 29.4 L139.1 35.2 Z" fill="#f7c84d" stroke="#f7c84d" stroke-width="1.3" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M142 52 L146 52 L145.3 61 L142.7 61 Z" fill="url(#gGoldShd)"/>
+
+    <polygon points="144,42 139.1,35.2 144,20.5" fill="url(#gStarLit)"/>
+    <polygon points="144,42 144,20.5 148.9,35.2" fill="url(#gStarShd)"/>
+    <polygon points="144,42 148.9,35.2 164.5,35.4" fill="url(#gStarLit)"/>
+    <polygon points="144,42 164.5,35.4 152,44.6" fill="url(#gStarShd)"/>
+    <polygon points="144,42 152,44.6 156.6,59.4" fill="url(#gStarLit)"/>
+    <polygon points="144,42 156.6,59.4 144,50.4" fill="url(#gStarShd)"/>
+    <polygon points="144,42 144,50.4 131.4,59.4" fill="url(#gStarLit)"/>
+    <polygon points="144,42 131.4,59.4 136,44.6" fill="url(#gStarShd)"/>
+    <polygon points="144,42 136,44.6 123.5,35.4" fill="url(#gStarLit)"/>
+    <polygon points="144,42 123.5,35.4 139.1,35.2" fill="url(#gStarShd)"/>
+
+    <polygon points="144,20.5 148.9,35.2 164.5,35.4 152,44.6 156.6,59.4 144,50.4 131.4,59.4 136,44.6 123.5,35.4 139.1,35.2" fill="none" stroke="#b86f12" stroke-width="0.6" stroke-linejoin="round" opacity="0.58"/>
+    <path d="M144 36.2 Q144.8 41.2 149.8 42 Q144.8 42.8 144 47.8 Q143.2 42.8 138.2 42 Q143.2 41.2 144 36.2 Z" fill="#fffdf0"/>
+  </g>
+
+  <g id="front-snow-base">
+    <path d="M12 257 Q48 242 94 246 Q146 250 202 246 Q256 242 302 251 Q330 256 346 260 Q320 268 256 270 Q168 273 84 269 Q34 266 12 257 Z" fill="url(#gSnowFront)"/>
+    <path d="M26 254 Q64 244 102 248" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.88"/>
+    <path d="M206 248 Q254 244 298 252" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity="0.84"/>
+    <ellipse cx="122" cy="260" rx="26" ry="5" fill="#2c5e69" opacity="0.34"/>
+    <ellipse cx="179" cy="261" rx="22" ry="4.5" fill="#2c5e69" opacity="0.34"/>
+    <ellipse cx="152" cy="257" rx="44" ry="6.5" fill="url(#gSnowWarm)"/>
+  </g>
+
+  <g id="gift-ruby">
+    <polygon points="97,234 126,240 126,262 97,256" fill="url(#gRedLit)"/>
+    <polygon points="126,240 141,232 141,254 126,262" fill="url(#gRedShd)"/>
+    <polygon points="97,235 126,241.5 141,233.5 141,236.5 126,244.5 97,238" fill="#3a040e" opacity="0.45"/>
+
+    <polygon points="108,236.3 114,237.5 114,259.5 108,258.3" fill="url(#gGoldLit)"/>
+    <polygon points="131.5,237 136,234.6 136,256.6 131.5,259" fill="url(#gGoldShd)"/>
+
+    <polygon points="95,229.5 126,236 126,241.5 95,235" fill="url(#gRedLit)"/>
+    <polygon points="126,236 143,227 143,232.5 126,241.5" fill="url(#gRedShd)"/>
+    <polygon points="95,229.5 112,220.5 143,227 126,236" fill="url(#gRedTop)"/>
+
+    <polygon points="107.7,232.2 124.7,223.2 130.3,224.3 113.3,233.3" fill="url(#gGoldTop)"/>
+    <polygon points="107.7,232.2 113.3,233.3 113.3,238.8 107.7,237.7" fill="url(#gGoldLit)"/>
+    <polygon points="101.4,226.1 105.6,223.9 136.6,230.4 132.4,232.6" fill="url(#gGoldTop)"/>
+    <polygon points="132.4,232.6 136.6,230.4 136.6,235.9 132.4,238.1" fill="url(#gGoldShd)"/>
+    <polyline points="95,229.5 126,236 143,227" fill="none" stroke="#ff9aad" stroke-width="0.6" opacity="0.5"/>
+
+    <path d="M117 227 C109 216 100 218 104 225 C107 229 114 229 117 228 Z" fill="url(#gGoldShd)"/>
+    <path d="M121 227 C128 215 138 217 134 224 C131 228 124 229 121 228 Z" fill="url(#gGoldShd)"/>
+    <path d="M117 227 C108 213 96 218 101 226 C105 231 113 229 117 228 Z" fill="url(#gGoldTop)" stroke="#a86d14" stroke-width="0.45"/>
+    <path d="M121 227 C130 212 142 218 137 226 C133 230 125 229 121 228 Z" fill="url(#gGoldLit)" stroke="#a86d14" stroke-width="0.45"/>
+    <path d="M117 229 Q111 234 106 239 L109.5 239.5 Q114 234.5 118.5 230 Z" fill="url(#gGoldLit)"/>
+    <path d="M120.5 229 Q124 234 127 239.5 L123.5 240 Q121 234.5 119 230 Z" fill="url(#gGoldShd)"/>
+    <ellipse cx="119" cy="227.5" rx="3.4" ry="2.7" fill="url(#gGoldTop)" stroke="#a86d14" stroke-width="0.45"/>
+  </g>
+
+  <g id="gift-gold">
+    <polygon points="160,240 173,246 173,263 160,257" fill="url(#gGoldShd)"/>
+    <polygon points="173,246 196,240 196,257 173,263" fill="url(#gGoldLit)"/>
+    <polygon points="160,240.5 173,247 196,240.5 196,243 173,249.5 160,243" fill="#633a08" opacity="0.38"/>
+
+    <polygon points="164,241.8 168,243.7 168,260.7 164,258.8" fill="url(#gRedShd)"/>
+    <polygon points="182.8,243.4 187.6,242.1 187.6,259.1 182.8,260.4" fill="url(#gRedLit)"/>
+
+    <polygon points="158.5,236 173,242.5 173,247 158.5,240.5" fill="url(#gGoldShd)"/>
+    <polygon points="173,242.5 197.5,236 197.5,240.5 173,247" fill="url(#gGoldLit)"/>
+    <polygon points="158.5,236 183,229.5 197.5,236 173,242.5" fill="url(#gGoldTop)"/>
+
+    <polygon points="168.3,233.4 173.2,232.1 187.7,238.6 182.8,239.9" fill="url(#gRedTop)"/>
+    <polygon points="182.8,239.9 187.7,238.6 187.7,243.1 182.8,244.4" fill="url(#gRedLit)"/>
+    <polygon points="163.9,238.4 188.4,231.9 192.1,233.6 167.6,240.1" fill="url(#gRedTop)"/>
+    <polygon points="163.9,238.4 167.6,240.1 167.6,244.6 163.9,242.9" fill="url(#gRedShd)"/>
+    <polyline points="158.5,236 173,242.5 197.5,236" fill="none" stroke="#fff8d6" stroke-width="0.6" opacity="0.6"/>
+
+    <path d="M176 234.5 C169 224.5 161 226.5 165 233 C168 236.5 173 236 176 235.5 Z" fill="url(#gRedShd)"/>
+    <path d="M180 234.5 C186 224 195 226 191 232.5 C188 236 183 236 180 235.5 Z" fill="url(#gRedShd)"/>
+    <path d="M176 234.5 C168 222.5 159 227 163.5 234 C167 238 173 236.5 176 235.5 Z" fill="url(#gRedTop)" stroke="#6e091b" stroke-width="0.4"/>
+    <path d="M180 234.5 C188 222.5 196.5 227 192.5 233.5 C189 237.5 183 236.5 180 235.5 Z" fill="url(#gRedLit)" stroke="#6e091b" stroke-width="0.4"/>
+    <path d="M176.5 236.5 Q172.5 241 169 245 L172 245.4 Q175 241.5 178 237 Z" fill="url(#gRedShd)"/>
+    <path d="M179.5 236.5 Q183 240.5 186.5 244.5 L183.5 245 Q181 241 178.5 237 Z" fill="url(#gRedLit)"/>
+    <ellipse cx="178" cy="235" rx="3" ry="2.3" fill="url(#gRedTop)" stroke="#6e091b" stroke-width="0.4"/>
+  </g>
+
+  <path d="M84 257 Q114 263 147 259 Q178 264 206 257 Q190 269 148 270 Q104 269 84 257 Z" fill="url(#gSnowFront)"/>
+  <path d="M90 258 Q116 263 144 260" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.88"/>
+  <path d="M158 261 Q180 264 202 258" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
+
+  <g id="sparkles">
+    <use href="#spG" x="100" y="54" transform="translate(100 54) scale(0.95) translate(-100 -54)"/>
+    <use href="#spG" x="193" y="48" transform="translate(193 48) scale(1.1) translate(-193 -48)"/>
+    <use href="#spI" x="172" y="21" transform="translate(172 21) scale(0.85) translate(-172 -21)"/>
+    <use href="#spI" x="115" y="26" transform="translate(115 26) scale(0.75) translate(-115 -26)"/>
+    <use href="#spG" x="59" y="88" transform="translate(59 88) scale(0.85) translate(-59 -88)"/>
+    <use href="#spI" x="24" y="138" transform="translate(24 138) scale(0.8) translate(-24 -138)"/>
+    <use href="#spG" x="220" y="96" transform="translate(220 96) scale(0.9) translate(-220 -96)"/>
+    <use href="#spI" x="278" y="114" transform="translate(278 114) scale(0.85) translate(-278 -114)"/>
+    <use href="#spG" x="308" y="182" transform="translate(308 182) scale(0.75) translate(-308 -182)"/>
+    <use href="#spI" x="215" y="150" transform="translate(215 150) scale(0.7) translate(-215 -150)"/>
+
+    <circle cx="84" cy="76" r="1.4" fill="#f7cf59" opacity="0.82"/>
+    <circle cx="208" cy="72" r="1.2" fill="#9fd6dc" opacity="0.82"/>
+    <circle cx="38" cy="116" r="1.3" fill="#f7cf59" opacity="0.72"/>
+    <circle cx="195" cy="116" r="1.4" fill="#ffe68c" opacity="0.8"/>
+    <circle cx="295" cy="154" r="1.3" fill="#9fd6dc" opacity="0.78"/>
+    <circle cx="326" cy="212" r="1.2" fill="#f7cf59" opacity="0.72"/>
+    <circle cx="22" cy="190" r="1.1" fill="#9fd6dc" opacity="0.7"/>
+    <circle cx="128" cy="18" r="1.1" fill="#f7cf59" opacity="0.75"/>
+    <circle cx="163" cy="67" r="1.2" fill="#ffe999" opacity="0.82"/>
+    <circle cx="76" cy="253" r="1.1" fill="#ffffff" opacity="0.9"/>
+    <circle cx="232" cy="255" r="1.1" fill="#ffffff" opacity="0.88"/>
+  </g>
+</svg>

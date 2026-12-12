@@ -123,7 +123,7 @@ export function createTransferDocument(profile, selected, source = {}) {
     return { id, version: 1, data: cloneConfigData(values[id]) };
   });
   const document = { format: TRANSFER_FORMAT, format_version: 1, exported_at: new Date().toISOString(),
-    source: { profile_version: profile.profile_version, ...pick(source, ["schema_version", "firmware_build", "hardware_revision"]) },
+    source: { profile_version: profile.profile_version, ...pick(source, ["schema_version", "firmware_build"]) },
     modules, crc32: checksum(modules) };
   if (new TextEncoder().encode(JSON.stringify(document, null, 2)).length > MAX_DOCUMENT_BYTES) throw new Error("Profile document exceeds 64 KiB.");
   return document;

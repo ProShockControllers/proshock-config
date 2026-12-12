@@ -25,7 +25,7 @@
         <div class="system-pollrate"><div class="help-label"><label for="boot-profile">Boot profile</label><HelpTip id="R04" /></div><select id="boot-profile" :value="bootProfile" @change="$emit('boot-profile', Number($event.target.value))"><option v-for="index in 4" :key="index" :value="index - 1">Slot {{ index }}</option></select></div>
         <div class="system-pollrate"><div class="help-label"><label for="ribbon-mode">Ribbon mode</label><HelpTip id="R05" /></div><div><select id="ribbon-mode" :value="ribbonMode" :disabled="directionDisabled || (connected && !configInfo?.ribbon_mode_supported)" @change="$emit('ribbon-mode', Number($event.target.value))"><option :value="0">Original</option><option :value="1">HML</option></select></div></div>
       </section>
-      <AdcSettings :bits="adcBits" :source="adcSource" :forced-external="adcForced" :external-bits="externalBits" :external-supported="externalSupported" :telemetry="externalTelemetry" @source="$emit('adc-source', $event)" @external-bits="$emit('external-bits', $event)" @retry="$emit('adc-retry')" :supported="!connected || configInfo?.adc_depth_supported" :disabled="directionDisabled" @update="$emit('adc-bits', $event)" />
+      <AdcSettings :bits="adcBits" :supported="!connected || configInfo?.adc_depth_supported" :disabled="directionDisabled" @update="$emit('adc-bits', $event)" />
       <AnalogDirectionEditor :calibration="calibration" :raw="raw" :legacy-axis-invert="configInfo?.axis_invert" :disabled="directionDisabled" @direction="$emit('direction', $event)" />
     </div>
     <div v-else-if="section === 'sticks' || section === 'triggers'" class="editor-split">
@@ -163,11 +163,11 @@ import HelpTip from "../components/HelpTip.vue";
 const props = defineProps({
   firmwareBuildVersion: Number, usbBackend: { type: Number, default: null }, backendDisabled: Boolean, backendPersistent: Boolean, hasDraft: Boolean,
   section: String, selectedProfile: Number, profile: Object,
-  baselineProfile: Object, pollrateHz: String, bootProfile: Number, ribbonMode: Number, adcBits: Number, adcSource: String, adcForced: Boolean, externalBits: Number, externalSupported: Boolean, externalTelemetry: Object, raw: Object,
+  baselineProfile: Object, pollrateHz: String, bootProfile: Number, ribbonMode: Number, adcBits: Number, raw: Object,
   snapshot: Object, calibration: Object, configInfo: Object,
   directionDisabled: Boolean, connected: Boolean, readDigitalInput: Function, canTest: Boolean, curveClipboardBlocked: Boolean,
 });
-const emit = defineEmits(["adc-source", "external-bits", "adc-retry", "apply-boot-mode", "usb-backend", "adc-bits", "ribbon-mode", "direction", "section", "profile-color", "pollrate", "boot-profile", "response", "resolver", "button-debounce", "stick-shape", "stick-rc", "debounce-validity", "reset-curves", "copy-curve", "curve-clipboard-status", "calibrate"]);
+const emit = defineEmits(["apply-boot-mode", "usb-backend", "adc-bits", "ribbon-mode", "direction", "section", "profile-color", "pollrate", "boot-profile", "response", "resolver", "button-debounce", "stick-shape", "stick-rc", "debounce-validity", "reset-curves", "copy-curve", "curve-clipboard-status", "calibrate"]);
 function requestMode(select) {
   const target = Number(select.value);
   select.value = String(props.usbBackend);
