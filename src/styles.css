@@ -47,6 +47,10 @@ label { display: grid; gap: 8px; color: var(--secondary); font-size: 13px; }
 .app-header { height: 52px; display: grid; grid-template-columns: minmax(120px, 180px) minmax(0, 1fr) max-content; align-items: center; gap: 16px; padding: 0 max(18px, calc((100vw - 1600px)/2)); border-bottom: 1px solid var(--border); background: rgba(var(--ui-surface-rgb, 7,9,12),.96); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 30; }
 .profile-slot-full, .profile-label strong > span, .profile-quick-menu strong { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .profile-quick-switch { display: flex; align-items: center; min-width: 0; max-width: 100%; justify-self: start; position: relative; }
+.profile-quick-switch::after {
+  content: ""; position: absolute; right: -8px; width: 1px; height: 24px;
+  background: rgba(var(--ui-ink-rgb, 255,255,255),.32); pointer-events: none;
+}
 .profile-quick-trigger { min-width: 0; display: grid; grid-template-columns: 4px minmax(0, auto) 14px; align-items: center; gap: 9px; padding: 0 8px; border: 0; background: transparent; color: var(--text); font-size: 12px; font-weight: 650; }
 .profile-quick-trigger > i { width: 4px; height: 17px; border-radius: 2px; }
 .profile-quick-trigger:hover:not(:disabled), .profile-quick-trigger[aria-expanded=true] { background: transparent; color: var(--accent); }
