@@ -46,7 +46,7 @@ function drawCrystal(ctx, f) {
 }
 
 /** @brief Paint the foreground in CSS pixels. The canvas never receives control clicks. */
-export function drawSnow(ctx, field, light) {
+export function drawSnow(ctx, field, light, paused) {
   ctx.clearRect(0, 0, field.width, field.height);
   if (light) {
     ctx.shadowColor = "rgba(40,95,134,.6)";
@@ -58,12 +58,14 @@ export function drawSnow(ctx, field, light) {
   ctx.lineWidth = 1.15;
   ctx.beginPath();
   for (const f of field.flakes) {
-    if (f.crystal) continue;
+    if (f.crystal || (paused && !f.tossed)) continue;
     const radius = f.tossed ? f.r : f.r * f.growth;
     ctx.moveTo(f.x + radius, f.y);
     ctx.arc(f.x, f.y, radius, 0, Math.PI * 2);
   }
   ctx.fill();
-  for (const f of field.flakes) if (f.crystal) drawCrystal(ctx, f);
+  if (!paused) {
+    for (const f of field.flakes) if (f.crystal) drawCrystal(ctx, f);
+  }
   ctx.shadowColor = "transparent";
 }

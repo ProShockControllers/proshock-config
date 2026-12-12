@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { SnowBank, SnowField } from "./snow.js";
+import { drawSnow } from "./snow-render.js";
 
 /** @brief A narrow control floats above a full-width bottom menu. */
 function scene() {
@@ -96,6 +97,26 @@ test("layout moves the drift with its control, caps depth and clear removes all 
   assert.equal(field.load, 0);
   assert.equal(field.flakes.length, 0);
   assert.ok(field.banks.every(bank => bank.depth.every(v => v === 0)));
+});
+
+test("pause hides ambient flakes without removing them or hiding shoveled snow", () => {
+  const field = new SnowField();
+  field.layout(400, 360, []);
+  field.addFlake(50, 1);
+  field.flakes[0].crystal = false;
+  field.flakes.push(powder(100, 90, -100));
+  const arcs = [];
+  const ctx = {
+    clearRect() { arcs.length = 0; }, beginPath() {}, moveTo() {}, fill() {},
+    arc(x, y) { arcs.push(y); },
+  };
+  field.step(.03, false);
+  drawSnow(ctx, field, false, true);
+  assert.equal(arcs.length, 1);
+  assert.ok(arcs[0] < 90);
+  drawSnow(ctx, field, false, false);
+  assert.equal(arcs.length, 2);
+  assert.equal(arcs[0], 50);
 });
 
 test("while paused a clear stays empty, and resumed snow grows on both levels", () => {

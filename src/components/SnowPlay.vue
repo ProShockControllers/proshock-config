@@ -1,6 +1,11 @@
 <template>
   <Teleport defer :to="gate ? '.gate-theme-toggle' : '.app-header-actions'">
     <div class="snow-tools" role="group" aria-label="Snow tools">
+      <button type="button" class="icon-button snow-pause" :title="pauseLabel" :aria-label="pauseLabel"
+        @click="toggleSnow">
+        <Play v-if="paused" class="icon" aria-hidden="true" />
+        <Pause v-else class="icon" aria-hidden="true" />
+      </button>
       <button type="button" class="icon-button snow-shovel" :aria-pressed="armed"
         title="Snow shovel" aria-label="Snow shovel" @click="toggleShovel">
         <span class="snow-shovel-icon" aria-hidden="true" v-html="shovelSvg"></span>
@@ -21,9 +26,9 @@
     </svg>
     <div v-if="armed" class="snow-hint" role="status">Drag to scoop and push, release to throw · Esc to exit</div>
     <div v-if="shelf" class="snow-shelf" role="toolbar" aria-label="Snowfall">
-      <button type="button" @click="paused = !paused">
+      <button type="button" @click="toggleSnow">
         <Snowflake class="icon" aria-hidden="true" />
-        <span>{{ paused ? "Resume snow" : "Pause snow" }}</span>
+        <span>{{ pauseLabel }}</span>
         <Play v-if="paused" class="menu-icon" aria-hidden="true" />
         <Pause v-else class="menu-icon" aria-hidden="true" />
       </button>
@@ -32,7 +37,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { BrushCleaning, Pause, Play, Snowflake } from "@lucide/vue";
 import shovelSvg from "../assets/snow-shovel.svg?raw";
 import { currentTheme } from "../theme.js";
@@ -44,12 +49,31 @@ const canvas = ref(null);
 const cursor = shallowRef(null);
 const armed = ref(false);
 const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const paused = ref(motion.matches);
+const pauseKey = "proshock4.webhid.snowPaused";
+const paused = ref(initialPause());
+const pauseLabel = computed(() => paused.value ? "Resume snow" : "Pause snow");
 const field = new SnowField();
 let cache = new WeakMap();
 let ctx, frame, resize, observer, lastTime, pointerId;
 let dirty = true;
 let seed = true;
+
+/** @brief Keep both controls in sync across reloads and connection overlay changes in this tab. */
+function initialPause() {
+  try {
+    if (sessionStorage.getItem(pauseKey) === "true") return true;
+  } catch { /* Storage may be disabled. */ }
+  return motion.matches;
+}
+
+/** @brief Pause ambient snow independently of the shovel and the existing drifts. */
+function toggleSnow() {
+  paused.value = !paused.value;
+  try {
+    if (paused.value) sessionStorage.setItem(pauseKey, "true");
+    else sessionStorage.removeItem(pauseKey);
+  } catch { /* Keep the controls usable without storage. */ }
+}
 
 // Only standalone panels and bottom bars catch snow, never navigation or row dividers.
 const ledges = [
@@ -123,7 +147,7 @@ function paint(now) {
   else if (!paused.value && !armed.value && elapsed < 32) return schedule();
   lastTime = now;
   field.step(Math.min(elapsed, 50) / 1000, !paused.value);
-  drawSnow(ctx, field, currentTheme.value === "light");
+  drawSnow(ctx, field, currentTheme.value === "light", paused.value);
   if (!paused.value || field.flakes.some(f => f.tossed)) schedule();
 }
 
@@ -135,7 +159,7 @@ function clearSnow() {
   // Discard offscreen banks too, including panels revisited after scrolling.
   cache = new WeakMap();
   invalidate();
-  drawSnow(ctx, field, currentTheme.value === "light");
+  drawSnow(ctx, field, currentTheme.value === "light", paused.value);
 }
 
 /** @brief Catch a single primary pointer and scoop the first shovelful on press. */
@@ -205,7 +229,7 @@ function visibility() {
   } else invalidate();
 }
 function motionChanged() {
-  paused.value = motion.matches;
+  paused.value = initialPause();
 }
 
 watch([paused, currentTheme], schedule);
