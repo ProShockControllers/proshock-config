@@ -1119,3 +1119,125 @@ test('imported drafts pass through explicit Apply then verified Save', async () 
   assert.equal(run('saves'), 1);
   assert.equal(run('canSave.value'), false);
 });
+
+/** @brief Exercise slot renames over the real chunk protocol with a four-slot RAM image. */
+function namedSlots() {
+  const run = harness();
+  run(`connected.value = true;
+    const info = new Uint8Array(56);
+    new DataView(info.buffer).setUint16(0, 14, true);
+    new DataView(info.buffer).setUint16(2, NAMED_PROFILE_SIZE, true);
+    info[4] = PROFILE_COUNT;
+    configInfo.value = parseConfigInfo(info);
+    const slots = Array.from({length:PROFILE_COUNT}, (_, index) => {
+      const raw = new Uint8Array(NAMED_PROFILE_SIZE);
+      writeProfileDraftToPayload(raw, {...profileDraft.value, name:"Old" + index});
+      raw[350] = 90 + index;
+      return raw;
+    });
+    const names = () => slots.map((raw, index) => parseProfile(raw,index).name).join(",");
+    const cards = () => profileCards.value.map(card => card.name).join(",");
+    profileNames.value = slots.map((raw,index) => parseProfile(raw,index).name);
+    profileDraft.value = parseProfile(slots[0]);
+    profileBackup.value = clone(profileDraft.value);
+    captureSavedBaselines(true);
+    pollAnalogSnapshot = async () => {};
+    let saves = 0, failIndex = -1, staged, requests = 0;
+    const commits = [];
+    command = async (id, payload) => {
+      requests++;
+      const index = payload?.[0];
+      if (id === COMMAND.GET_PROFILE_CHUNK) {
+        const view = new DataView(payload.buffer);
+        const start = view.getUint16(2,true);
+        return {payload:makeProfileChunkWrite(index, start, slots[index].slice(start, start + view.getUint16(4,true)))};
+      } else if (id === COMMAND.BEGIN_PROFILE_WRITE) {
+        staged = new Uint8Array(NAMED_PROFILE_SIZE);
+      } else if (id === COMMAND.SET_PROFILE_CHUNK) {
+        const chunk = parseProfileChunk(payload);
+        staged.set(chunk.data, chunk.offset);
+      } else if (id === COMMAND.COMMIT_PROFILE_WRITE) {
+        if (index === failIndex) throw new Error('Simulated write failure');
+        commits.push(index);
+        slots[index] = staged;
+        info[7] = 1;
+      } else if (id === COMMAND.SAVE_CONFIG) {
+        saves++; info[7] = 0;
+        return {payload:new Uint8Array(16)};
+      } else if (id !== COMMAND.GET_CONFIG_INFO) throw new Error('Unexpected command ' + id);
+      return {payload:info};
+    };`);
+  return run;
+}
+
+test('rename four slots without switching, then Apply once and Save once', async () => {
+  const run = namedSlots();
+  run(`renameSlot(0,"主力"); renameSlot(1,"FPS"); renameSlot(2,""); renameSlot(3,"赛车");
+    slots[2][350] = 173;
+    const otherBytes = () => slots.slice(1).map(raw => String(raw.slice(0,PROFILE_SIZE))).join("/");
+    const before = otherBytes();`);
+  assert.equal(run('cards()'), '主力,FPS,,赛车');
+  assert.equal(run('requests'), 0);
+  assert.equal(run('hasUnsaved.value && canApply.value && !canSave.value'), true);
+  assert.equal(await run('applyDraft()'), true);
+  assert.equal(run('names()'), '主力,FPS,,赛车');
+  assert.equal(run('otherBytes() === before'), true);
+  assert.equal(run('selectedProfile.value'), 0);
+  assert.equal(run('saves'), 0);
+  assert.equal(run('canSave.value && !hasDraft.value'), true);
+  assert.equal(await run('saveConfig()'), true);
+  assert.equal(run('saves'), 1);
+  assert.equal(run('hasUnsaved.value || appliedRollbackRequired.value'), false);
+});
+
+test('inactive names alone support undo, discard and rollback across repeated Apply', async () => {
+  const run = namedSlots();
+  run('renameSlot(2,"Two"); renameSlot(2,"Old2")');
+  assert.equal(run('hasDraft.value'), false);
+  run('renameSlot(1,"One"); restoreLocalBaselines()');
+  assert.equal(run('cards()'), 'Old0,Old1,Old2,Old3');
+  assert.equal(run('requests'), 0);
+  run('renameSlot(1,"One")');
+  assert.equal(run('canApply.value && hasDraft.value && hasUnsaved.value'), true);
+  assert.equal(await run('applyDraft()'), true);
+  run('renameSlot(1,"Next"); renameSlot(3,"Three")');
+  assert.equal(await run('applyDraft()'), true);
+  assert.equal(run('names()'), 'Old0,Next,Old2,Three');
+  assert.equal(await run('rollbackAppliedChanges()'), true);
+  assert.equal(run('cards()'), 'Old0,Old1,Old2,Old3');
+  assert.equal(run('names()'), 'Old0,Old1,Old2,Old3');
+  assert.equal(run('commits.includes(0)'), false);
+});
+
+test('failed slot writes stay pending and retry skips acknowledged slots', async () => {
+  const run = namedSlots();
+  run('renameSlot(1,"One"); renameSlot(2,"Two"); failIndex = 2');
+  assert.equal(await run('applyDraft()'), false);
+  assert.equal(run('names()'), 'Old0,One,Old2,Old3');
+  assert.equal(run('cards()'), 'Old0,One,Two,Old3');
+  assert.equal(run('canApply.value && !canSave.value && appliedRollbackRequired.value'), true);
+  run('failIndex = -1');
+  assert.equal(await run('applyDraft()'), true);
+  assert.equal(run('commits.join()'), '1,2');
+  assert.equal(run('saves'), 0);
+});
+
+test('older firmware and busy sessions cannot stage slot names', () => {
+  const run = namedSlots();
+  run('busy.value = true; renameSlot(2,"No"); busy.value = false; configInfo.value.profile_size = PROFILE_SIZE; renameSlot(1,"No")');
+  assert.equal(run('hasDraft.value'), false);
+  assert.equal(run('cards()'), 'Old0,Old1,Old2,Old3');
+});
+
+test('reconnect compares pending and applied names against acknowledged RAM', async () => {
+  const run = namedSlots();
+  run('renameSlot(1,"New")');
+  assert.equal(await run('slotNamesMatch()'), true);
+  run('writeProfileName(slots[1],"External")');
+  assert.equal(await run('slotNamesMatch()'), false);
+  run('writeProfileName(slots[1],"Old1")');
+  assert.equal(await run('applyDraft()'), true);
+  assert.equal(await run('slotNamesMatch()'), true);
+  run('writeProfileName(slots[1],"Old1")');
+  assert.equal(await run('slotNamesMatch()'), false);
+});

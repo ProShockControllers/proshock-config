@@ -3,8 +3,8 @@
     <div :inert="connectionBlocked || (!!transferSession && !leaveGuardOpen) || undefined" :aria-hidden="connectionBlocked || undefined" :class="{ 'connection-covered': connectionBlocked, 'settings-footer-page': settingsFooterVisible || automaticCalibrationPage }">
     <div v-if="showSecureNote" class="secure-warning">WebHID requires HTTPS or localhost.</div>
     <AppHeader
-      :rename-enabled="connected && profileDraft?.name !== undefined && !busy && !saveInProgress && !iapMode && !calibrationOwnsHeaderActions"
-      @rename="profileDraft.name = $event"
+      :rename-enabled="profileCards[selectedProfile]?.canRename"
+      @rename="renameSlot(selectedProfile, $event)"
       :profiles="profileCards"
       :active="configInfo?.active_profile ?? selectedProfile"
       :boot="configInfo?.boot_profile ?? bootProfile"
@@ -218,7 +218,7 @@ import {
   CONFIG_STATUS_NAME,
   PROFILE_CHUNK_DATA_SIZE,
   PROFILE_COUNT,
-  PROFILE_SIZE, NAMED_PROFILE_SIZE, decodeProfileName,
+  PROFILE_SIZE, NAMED_PROFILE_SIZE, decodeProfileName, validProfileName, writeProfileName,
   PROFILE_VERSION,
   STATUS_NAME,
   createDefaultAnalogCalibration,
@@ -430,10 +430,15 @@ const rcValid = computed(() => (
   && profileDraft.value.stick_rc.every(validateStickRc)
 ));
 const profileNames = ref([]);
+// The active name stays in the full draft for imports and exports. Other slots only stage names.
+const pendingNames = ref(new Map());
+const originalNames = ref(new Map());
+const canRenameProfiles = computed(() => connected.value && !busy.value && !saveInProgress.value
+  && !iapMode.value && !calibrationOwnsHeaderActions.value && configInfo.value?.profile_size === NAMED_PROFILE_SIZE);
 const profileCards = computed(() => Array.from({ length: PROFILE_COUNT }, (_, index) => ({
   index,
-  canRename: connected.value && !busy.value && !saveInProgress.value && configInfo.value?.profile_size === NAMED_PROFILE_SIZE && (index === selectedProfile.value || !hasUnsaved.value),
-  name: index === selectedProfile.value ? profileDraft.value?.name : profileNames.value[index],
+  canRename: canRenameProfiles.value,
+  name: index === selectedProfile.value ? profileDraft.value?.name : pendingNames.value.get(index) ?? profileNames.value[index],
   hex: (
     index === selectedProfile.value
       ? rgbToHex(profileDraft.value?.color_rgb)
@@ -484,9 +489,9 @@ const calibrationDraftCanApply = computed(() => (
   calibrationChanged.value && (page.value !== "calibration" || calibrationSection.value === "manual")
 ));
 const hasApplyDraft = computed(() => (
-  profileChanged.value || globalChanged.value || calibrationDraftCanApply.value || motionDraftChanged.value
+  profileChanged.value || pendingNames.value.size > 0 || globalChanged.value || calibrationDraftCanApply.value || motionDraftChanged.value
 ));
-const hasDraft = computed(() => profileChanged.value || globalChanged.value || calibrationChanged.value || motionDraftChanged.value);
+const hasDraft = computed(() => hasApplyDraft.value || calibrationChanged.value);
 const applyValid = computed(() => (!motionDraftChanged.value || validMotion(motionDraft.value)) && debounceValid.value && responseValid.value && resolverValid.value && rcValid.value && calibrationValidation.value.pass);
 const canApply = computed(() => (
   connected.value
@@ -557,7 +562,8 @@ function returnHomeFromGate() {
 watch(connectionBlocked, (blocked) => { if (blocked) leaveGuardOpen.value = false; });
 
 const appliedRollbackRequired = computed(() => (
-  appliedChangeKinds.value.profile
+  originalNames.value.size > 0
+  || appliedChangeKinds.value.profile
   || appliedChangeKinds.value.calibration
   || appliedChangeKinds.value.global
   || appliedChangeKinds.value.motion
@@ -857,11 +863,12 @@ function handleHashChange() {
   );
 }
 
-/** @brief Switch to an inactive slot only after the user confirms its name. */
-async function renameSlot(index, name) {
-  if (!profileCards.value[index]?.canRename) return;
-  if (index !== selectedProfile.value && !await switchProfile(index)) return;
-  if (connected.value && index === selectedProfile.value) profileDraft.value.name = name;
+/** @brief Stage a name locally without switching the controller's active slot. */
+function renameSlot(index, name) {
+  if (!profileCards.value[index]?.canRename || !validProfileName(name)) return;
+  if (index === selectedProfile.value) profileDraft.value.name = name;
+  else if (name === profileNames.value[index]) pendingNames.value.delete(index);
+  else pendingNames.value.set(index, name);
 }
 
 function requestEditProfile(index) {
@@ -1273,18 +1280,43 @@ async function writeProfileValue(value, profileIndex) {
     targetVersion: (configInfo.value?.schema_version ?? 0) >= 12 ? 2 : 1,
     gyroToggleSupported: firmwareBuildVersion.value >= GYRO_TOGGLE_MIN_BUILD,
   });
+  return commitProfileBytes(bytes, profileIndex);
+}
+
+/** @brief Commit one complete record to RAM and cache only acknowledged names. */
+async function commitProfileBytes(bytes, profileIndex) {
+  const profile = parseProfile(bytes, profileIndex);
   const packet = await writeChunked(
     COMMAND.BEGIN_PROFILE_WRITE,
     COMMAND.SET_PROFILE_CHUNK,
     COMMAND.COMMIT_PROFILE_WRITE,
     bytes,
-    makeBeginProfilePayload(profileIndex, value.profile_version),
+    makeBeginProfilePayload(profileIndex, profile.profile_version),
     profileIndex,
     new Uint8Array([profileIndex]),
   );
   configInfo.value = parseConfigInfo(packet.payload);
-  profileNames.value[profileIndex] = value.name;
-  return parseProfile(bytes, profileIndex);
+  profileNames.value[profileIndex] = profile.name;
+  return profile;
+}
+
+/** @brief Preserve every other byte of an inactive slot, including reserved settings. */
+async function writeSlotName(index, name) {
+  const bytes = await readChunked(COMMAND.GET_PROFILE_CHUNK, NAMED_PROFILE_SIZE, index);
+  const previous = decodeProfileName(bytes.subarray(PROFILE_SIZE));
+  writeProfileName(bytes, name);
+  await commitProfileBytes(bytes, index);
+  return previous;
+}
+
+/** @brief Check staged and applied slot names before resuming a disconnected session. */
+async function slotNamesMatch() {
+  const touched = new Set([...pendingNames.value.keys(), ...originalNames.value.keys()]);
+  for (const index of touched) {
+    const field = await readChunked(COMMAND.GET_PROFILE_CHUNK, NAMED_PROFILE_SIZE - PROFILE_SIZE, index, PROFILE_SIZE);
+    if (decodeProfileName(field) !== profileNames.value[index]) return false;
+  }
+  return true;
 }
 
 /** @brief Apply a Profile snapshot without replacing edits made in flight. */
@@ -1327,6 +1359,7 @@ async function writeProfileColor() {
 
 /** @brief Capture only configuration acknowledged by the controller. */
 function captureSavedBaselines(available = true) {
+  originalNames.value.clear();
   savedMotionBaseline.value = motionBackup.value ? clone(motionBackup.value) : null;
   savedProfileBaseline.value = profileBackup.value
     ? clone(profileBackup.value)
@@ -1374,7 +1407,8 @@ async function connectFlow() {
           || (!!motionBackup.value !== !!sensor)
           || (sensor && motionChanged(sensor.config, motionBackup.value))
           || info.boot_profile !== configInfo.value.boot_profile
-          || info.feature_flags !== configInfo.value.feature_flags) {
+          || info.feature_flags !== configInfo.value.feature_flags
+          || !await slotNamesMatch()) {
         connectionConflict.value = true;
         throw new Error("Device settings differ from this draft. Export your draft or discard it before continuing.");
       }
@@ -1619,6 +1653,7 @@ async function refreshAll() {
     oledAutomatic.value = configInfo.value.oled_automatic;
     oledContrast.value = oledContrastFromFlags(configInfo.value.feature_flags);
     profileNames.value = [];
+    pendingNames.value.clear();
     profileDraft.value = await readProfile(selectedProfile.value);
     if (configInfo.value.profile_size === NAMED_PROFILE_SIZE) {
       for (let index = 0; index < PROFILE_COUNT; ++index) {
@@ -1736,6 +1771,12 @@ async function applyDraft() {
         if (profileColorOnlyChanged.value) await writeProfileColor();
         else await writeProfile();
       }
+      // A failed transfer leaves only unacknowledged slots queued for retry.
+      for (const [index, name] of pendingNames.value) {
+        const previous = await writeSlotName(index, name);
+        if (!originalNames.value.has(index)) originalNames.value.set(index, previous);
+        pendingNames.value.delete(index);
+      }
       if (calibrationChanged.value) await writeCalibration();
       await pollAnalogSnapshot();
       notify("Draft applied to firmware RAM.");
@@ -1830,6 +1871,7 @@ function setCalibrationMode(mode) {
 }
 
 function restoreLocalBaselines() {
+  pendingNames.value.clear();
   motionDraft.value = motionBackup.value ? clone(motionBackup.value) : null;
   if (profileBackup.value) {
     profileDraft.value = clone(profileBackup.value);
@@ -1886,6 +1928,9 @@ async function rollbackAppliedChanges() {
         savedProfileBaseline.value,
         selectedProfile.value,
       );
+    }
+    for (const [index, name] of originalNames.value) {
+      await writeSlotName(index, name);
     }
     if (
       appliedChangeKinds.value.calibration

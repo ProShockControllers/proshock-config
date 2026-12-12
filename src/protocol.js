@@ -91,6 +91,16 @@ export function decodeProfileName(field) {
   if (!validProfileName(name)) throw new Error("Invalid Profile name.");
   return name;
 }
+
+/** @brief Replace only the 64-byte name field of a named Profile. */
+export function writeProfileName(payload, name) {
+  if (payload.byteLength !== NAMED_PROFILE_SIZE || !validProfileName(name)) throw new Error("Invalid Profile name.");
+  const encoded = new TextEncoder().encode(name);
+  payload.fill(0, PROFILE_SIZE);
+  payload[PROFILE_SIZE] = encoded.length;
+  payload.set(encoded, PROFILE_SIZE + 1);
+}
+
 export const PROFILE_CHUNK_DATA_SIZE = 48;
 export const PROFILE_CHUNK_HEADER_SIZE = 8;
 export const PROFILE_COUNT = 4;
@@ -372,13 +382,7 @@ export function writeProfileDraftToPayload(payload, draft, resolverOptions = {})
   }
   const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
   const named = payload.byteLength === NAMED_PROFILE_SIZE;
-  if (named) {
-    if (!validProfileName(draft.name)) throw new Error("Invalid Profile name.");
-    const encoded = new TextEncoder().encode(draft.name);
-    payload.fill(0, PROFILE_SIZE);
-    payload[PROFILE_SIZE] = encoded.length;
-    payload.set(encoded, PROFILE_SIZE + 1);
-  }
+  if (named) writeProfileName(payload, draft.name);
   view.setUint16(0, named ? NAMED_PROFILE_VERSION : PROFILE_VERSION, true);
   view.setUint16(2, draft.flags || 0, true);
   payload.set(draft.color_rgb.map((value) => Math.max(0, Math.min(255, value))), 4);
