@@ -1,0 +1,329 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="96" viewBox="0 0 288 96">
+  <defs>
+    <linearGradient id="woodGrad" x1="48" y1="36" x2="64" y2="51" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE6A8"/>
+      <stop offset="28%" stop-color="#F5C065"/>
+      <stop offset="68%" stop-color="#D98F36"/>
+      <stop offset="90%" stop-color="#B96E20"/>
+      <stop offset="100%" stop-color="#CE832E"/>
+    </linearGradient>
+
+    <linearGradient id="gripRedGrad" x1="70" y1="9" x2="88" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF6368"/>
+      <stop offset="32%" stop-color="#E8243A"/>
+      <stop offset="76%" stop-color="#C2142B"/>
+      <stop offset="100%" stop-color="#9B0E22"/>
+    </linearGradient>
+
+    <linearGradient id="gripCollarGrad" x1="67" y1="24" x2="75" y2="31" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF5B60"/>
+      <stop offset="45%" stop-color="#DC1D34"/>
+      <stop offset="100%" stop-color="#9A0F23"/>
+    </linearGradient>
+
+    <linearGradient id="scoopBasinGrad" x1="20" y1="45" x2="54" y2="87" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#AD1228"/>
+      <stop offset="26%" stop-color="#D81B33"/>
+      <stop offset="64%" stop-color="#F02D41"/>
+      <stop offset="100%" stop-color="#FF555C"/>
+    </linearGradient>
+
+    <linearGradient id="leftCheekGrad" x1="12" y1="53" x2="27" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8E0C20"/>
+      <stop offset="55%" stop-color="#B9142B"/>
+      <stop offset="100%" stop-color="#D91E35"/>
+    </linearGradient>
+
+    <linearGradient id="rightCheekGrad" x1="49" y1="70" x2="64" y2="79" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF6A6D"/>
+      <stop offset="52%" stop-color="#EA293E"/>
+      <stop offset="100%" stop-color="#B6142A"/>
+    </linearGradient>
+
+    <linearGradient id="rimLightGrad" x1="16" y1="44" x2="63" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF9494"/>
+      <stop offset="50%" stop-color="#FF656A"/>
+      <stop offset="100%" stop-color="#FF8385"/>
+    </linearGradient>
+
+    <linearGradient id="socketGrad" x1="41" y1="49" x2="53" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF6E71"/>
+      <stop offset="42%" stop-color="#E32238"/>
+      <stop offset="85%" stop-color="#A81126"/>
+      <stop offset="100%" stop-color="#8C0D1F"/>
+    </linearGradient>
+
+    <linearGradient id="steelGrad" x1="9" y1="71" x2="53" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9AC0DF"/>
+      <stop offset="16%" stop-color="#EEF8FF"/>
+      <stop offset="30%" stop-color="#FFFFFF"/>
+      <stop offset="48%" stop-color="#95B8D8"/>
+      <stop offset="66%" stop-color="#F2FAFF"/>
+      <stop offset="82%" stop-color="#B4D3EC"/>
+      <stop offset="100%" stop-color="#769BC0"/>
+    </linearGradient>
+
+    <linearGradient id="snowHalfGrad" x1="25" y1="54" x2="43" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="48%" stop-color="#F5FBFF"/>
+      <stop offset="78%" stop-color="#D4ECFC"/>
+      <stop offset="100%" stop-color="#A4D1F2"/>
+    </linearGradient>
+
+    <linearGradient id="snowFullGrad" x1="20" y1="28" x2="51" y2="83" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="42%" stop-color="#F7FCFF"/>
+      <stop offset="72%" stop-color="#D7EEFD"/>
+      <stop offset="100%" stop-color="#9BCBF0"/>
+    </linearGradient>
+
+    <linearGradient id="snowIceShadow" x1="24" y1="55" x2="54" y2="84" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BCE0F9"/>
+      <stop offset="55%" stop-color="#96C6EC"/>
+      <stop offset="100%" stop-color="#72A9D8"/>
+    </linearGradient>
+
+    <g id="shovel">
+      <!-- Golden maple wood shaft -->
+      <path d="M 45.2 49.8 L 70.6 23.4 L 75.6 28.2 L 50.2 54.6 Z" fill="url(#woodGrad)" stroke="#1B2B4B" stroke-width="2" stroke-linejoin="round"/>
+      <!-- Wood specular highlight and subtle grain -->
+      <path d="M 49.0 47.6 L 69.2 26.6" fill="none" stroke="#FFF2CC" stroke-width="1.35" stroke-linecap="round" opacity="0.85"/>
+      <path d="M 52.8 47.5 L 64.5 35.4" fill="none" stroke="#B66B1F" stroke-width="0.95" stroke-linecap="round" opacity="0.45"/>
+      <path d="M 59.5 43.2 L 69.8 32.5" fill="none" stroke="#9F5A16" stroke-width="0.85" stroke-linecap="round" opacity="0.4"/>
+      <!-- Shaft ambient occlusion near socket and grip collars -->
+      <path d="M 48.0 47.0 L 53.0 51.8 L 50.8 54.0 L 45.8 49.2 Z" fill="#6E390B" opacity="0.28"/>
+      <path d="M 67.0 27.2 L 72.0 32.0 L 74.2 29.8 L 69.2 25.0 Z" fill="#6E390B" opacity="0.25"/>
+
+      <!-- Prominent RED hollow D-grip (genuine transparent cutout via evenodd) -->
+      <path fill-rule="evenodd" d="
+        M 67.5 25.4
+        L 69.6 23.2
+        C 66.2 19.0 66.6 13.6 71.2 8.8
+        C 74.0 5.9 77.6 5.9 80.6 8.8
+        L 90.0 17.8
+        C 93.0 20.7 93.1 24.3 90.2 27.3
+        C 85.6 32.0 80.2 32.3 75.8 29.0
+        L 73.7 31.2
+        C 72.7 32.2 71.0 31.8 69.5 30.3
+        C 68.0 28.8 66.6 26.4 67.5 25.4 Z
+        M 75.3 22.8
+        C 72.4 20.0 72.2 16.5 74.8 13.8
+        C 76.2 12.4 77.7 12.4 79.2 13.8
+        L 84.8 19.2
+        C 86.2 20.6 86.2 22.1 84.8 23.5
+        C 82.2 26.2 78.6 25.9 75.3 22.8 Z
+      " fill="url(#gripRedGrad)" stroke="#1B2B4B" stroke-width="2" stroke-linejoin="round"/>
+      <!-- D-grip molded highlights and inner bevel -->
+      <path d="M 70.2 16.0 C 70.2 13.0 71.8 10.6 74.2 9.2 C 76.2 8.0 78.2 8.8 80.2 10.7 L 87.8 18.0" fill="none" stroke="#FF9294" stroke-width="1.5" stroke-linecap="round" opacity="0.88"/>
+      <path d="M 73.4 20.6 C 72.4 18.5 72.9 15.8 74.8 13.8 C 76.2 12.4 77.7 12.4 79.2 13.8 L 84.6 19.0" fill="none" stroke="#850B1D" stroke-width="1.25" stroke-linecap="round" opacity="0.55"/>
+      <path d="M 77.8 27.6 C 81.4 29.6 85.4 29.3 88.6 26.0" fill="none" stroke="#920C1F" stroke-width="1.5" stroke-linecap="round" opacity="0.55"/>
+      <!-- D-grip collar cuff band and pin -->
+      <path d="M 67.9 25.5 C 69.8 27.6 71.8 29.5 73.9 31.1" fill="none" stroke="#1B2B4B" stroke-width="1.2" stroke-linecap="round" opacity="0.5"/>
+      <path d="M 69.5 23.3 C 71.4 25.4 73.4 27.3 75.6 29.0" fill="none" stroke="#9B0E22" stroke-width="1.35" stroke-linecap="round" opacity="0.65"/>
+      <circle cx="71.6" cy="27.2" r="1.35" fill="#466287" stroke="#1B2B4B" stroke-width="0.7"/>
+      <circle cx="71.2" cy="26.8" r="0.5" fill="#F2FAFF"/>
+
+      <!-- Broad curved cherry-red snow pusher scoop -->
+      <path d="
+        M 9.0 72.5
+        C 10.8 60.2 16.4 49.5 23.2 43.8
+        C 24.7 42.5 26.6 42.6 28.6 43.4
+        C 36.2 46.5 44.5 50.2 51.8 54.4
+        C 56.8 57.3 61.5 60.6 64.6 63.5
+        C 66.2 65.0 66.2 66.7 65.2 68.5
+        C 61.8 75.4 56.8 83.8 51.0 91.0
+        Q 33.5 87.5 9.0 72.5
+      " fill="url(#scoopBasinGrad)"/>
+
+      <!-- Raised left cheek inner shaded wall -->
+      <path d="
+        M 10.8 70.5
+        C 12.6 59.8 17.8 50.4 24.2 45.2
+        L 28.0 47.2
+        C 22.4 52.8 18.2 60.8 16.5 70.2 Z
+      " fill="url(#leftCheekGrad)"/>
+
+      <!-- Raised right cheek inner sunlit wall -->
+      <path d="
+        M 50.2 88.2
+        C 55.2 81.4 59.8 73.8 63.0 66.5
+        L 59.2 64.2
+        C 56.0 70.8 51.8 78.2 46.5 85.4 Z
+      " fill="url(#rightCheekGrad)"/>
+
+      <!-- Outer dark thickness bevel along right cheek edge -->
+      <path d="
+        M 64.4 64.5
+        C 65.6 65.6 65.6 67.0 64.8 68.4
+        C 61.5 75.0 56.6 83.4 51.0 90.6
+        L 49.2 89.4
+        C 54.6 82.4 59.6 74.2 62.6 67.4
+        C 63.2 66.2 63.4 65.2 62.8 64.3 Z
+      " fill="#9E1024" opacity="0.85"/>
+
+      <!-- Rolled rim specular highlight (left cheek, back rim, right cheek lip) -->
+      <path d="
+        M 11.4 68.5
+        C 13.0 58.6 18.0 49.4 24.1 44.6
+        C 25.3 43.7 26.8 43.8 28.6 44.6
+        C 35.4 47.4 42.6 50.8 49.5 54.6
+        C 54.8 57.6 59.8 61.0 63.1 64.1
+        C 64.2 65.1 64.0 66.3 63.2 67.8
+        C 60.2 73.8 56.0 80.8 51.6 86.8
+      " fill="none" stroke="url(#rimLightGrad)" stroke-width="2.2" stroke-linecap="round" opacity="0.9"/>
+
+      <!-- Deep basin ambient curvature shadow along upper-back hollow -->
+      <path d="
+        M 23.8 49.8
+        C 33.0 53.5 46.5 59.8 58.0 67.0
+        C 54.2 71.0 48.0 67.8 39.5 63.5
+        C 31.2 59.4 25.0 55.0 21.8 53.2 Z
+      " fill="#8C0C20" opacity="0.32"/>
+
+      <!-- Pressed longitudinal ribs (3 distinct sculpted ribs) -->
+      <!-- Left pressed rib -->
+      <path d="M 21.6 70.6 Q 26.4 59.6 32.0 49.8" fill="none" stroke="#8C0D20" stroke-width="2.6" stroke-linecap="round" opacity="0.62"/>
+      <path d="M 20.6 70.0 Q 25.3 59.0 30.8 49.2" fill="none" stroke="#FF7578" stroke-width="1.9" stroke-linecap="round" opacity="0.88"/>
+
+      <!-- Right pressed rib -->
+      <path d="M 42.8 79.8 Q 47.8 69.2 53.8 59.6" fill="none" stroke="#8C0D20" stroke-width="2.6" stroke-linecap="round" opacity="0.62"/>
+      <path d="M 41.8 79.2 Q 46.7 68.6 52.6 59.0" fill="none" stroke="#FF7578" stroke-width="1.9" stroke-linecap="round" opacity="0.88"/>
+
+      <!-- Center pressed spine merging into raised socket housing -->
+      <path d="M 32.2 75.5 Q 37.2 65.2 42.6 56.2" fill="none" stroke="#880B1E" stroke-width="3.2" stroke-linecap="round" opacity="0.65"/>
+      <path d="M 31.2 74.8 Q 36.1 64.6 41.4 55.6" fill="none" stroke="#FF7B7D" stroke-width="2.2" stroke-linecap="round" opacity="0.92"/>
+
+      <!-- Raised molded red socket housing where shaft enters blade -->
+      <path d="
+        M 40.4 55.2
+        L 47.4 47.4
+        C 48.6 46.2 50.6 46.8 52.2 48.3
+        C 53.8 49.8 54.4 51.8 53.2 53.0
+        L 46.4 60.4
+        C 44.5 62.4 41.8 62.6 40.0 60.8
+        C 38.4 59.2 38.6 57.1 40.4 55.2 Z
+      " fill="url(#socketGrad)" stroke="#1B2B4B" stroke-width="1.8" stroke-linejoin="round"/>
+      <!-- Socket highlight and fastener bolt -->
+      <path d="M 41.5 56.0 L 47.9 49.0" fill="none" stroke="#FF9294" stroke-width="1.4" stroke-linecap="round" opacity="0.88"/>
+      <path d="M 47.5 47.6 C 49.3 49.3 51.1 51.0 53.0 52.6" fill="none" stroke="#8C0D1F" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/>
+      <circle cx="46.2" cy="54.0" r="1.35" fill="#466287" stroke="#1B2B4B" stroke-width="0.7"/>
+      <circle cx="45.8" cy="53.6" r="0.5" fill="#F2FAFF"/>
+
+      <!-- Contact shadow behind steel cutting strip -->
+      <path d="M 12.2 67.2 Q 35.8 81.4 54.0 85.7 L 54.8 84.0 Q 36.4 79.6 13.0 65.6 Z" fill="#6E091A" opacity="0.38"/>
+
+      <!-- Shiny icy steel silver cutting strip across bottom lip -->
+      <path d="
+        M 9.0 72.5
+        Q 33.5 87.5 51.0 91.0
+        L 54.0 85.8
+        Q 35.8 81.6 11.9 67.4
+        Z
+      " fill="url(#steelGrad)" stroke="#1B2B4B" stroke-width="1.5" stroke-linejoin="round"/>
+      <!-- Bright icy cutting edge bevel glint -->
+      <path d="M 10.6 72.4 Q 33.5 86.4 49.8 89.8" fill="none" stroke="#FFFFFF" stroke-width="1.45" stroke-linecap="round" opacity="0.92"/>
+      <!-- Four metallic rivets across the steel cutting strip -->
+      <g>
+        <circle cx="17.0" cy="73.8" r="1.4" fill="#3B5578" stroke="#1B2B4B" stroke-width="0.65"/>
+        <circle cx="16.6" cy="73.4" r="0.52" fill="#FFFFFF"/>
+        <circle cx="28.0" cy="79.8" r="1.4" fill="#3B5578" stroke="#1B2B4B" stroke-width="0.65"/>
+        <circle cx="27.6" cy="79.4" r="0.52" fill="#FFFFFF"/>
+        <circle cx="38.6" cy="84.3" r="1.4" fill="#3B5578" stroke="#1B2B4B" stroke-width="0.65"/>
+        <circle cx="38.2" cy="83.9" r="0.52" fill="#FFFFFF"/>
+        <circle cx="47.8" cy="87.4" r="1.4" fill="#3B5578" stroke="#1B2B4B" stroke-width="0.65"/>
+        <circle cx="47.4" cy="87.0" r="0.52" fill="#FFFFFF"/>
+      </g>
+
+      <!-- Crisp outer navy silhouette outline around scoop & cutting edge -->
+      <path d="
+        M 9.0 72.5
+        C 10.8 60.2 16.4 49.5 23.2 43.8
+        C 24.7 42.5 26.6 42.6 28.6 43.4
+        C 34.4 45.8 40.6 48.6 46.6 51.6
+        M 53.0 55.1
+        C 57.6 57.8 61.8 60.8 64.6 63.5
+        C 66.2 65.0 66.2 66.7 65.2 68.5
+        C 61.8 75.4 56.8 83.8 51.0 91.0
+        Q 33.5 87.5 9.0 72.5
+      " fill="none" stroke="#1B2B4B" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <!-- FRAME 1: EMPTY (x = 0) -->
+  <use href="#shovel" x="0" y="0"/>
+
+  <!-- FRAME 2: HALF (x = 96) -->
+  <use href="#shovel" x="96" y="0"/>
+  <g transform="translate(96,0)">
+    <!-- Soft contact shadow under snow inside scoop -->
+    <path d="M 18.2 68.2 C 26.5 74.8 41.8 79.4 49.8 77.6 C 51.8 75.5 51.2 71.2 49.0 68.5 C 42.2 75.5 27.2 72.2 18.2 68.2 Z" fill="#1B2B4B" opacity="0.26"/>
+
+    <!-- Small soft white snow pile nestled IN the blade -->
+    <path d="
+      M 19.2 67.2
+      C 17.6 62.6 21.6 58.0 27.0 58.2
+      C 29.8 53.4 38.0 53.4 41.0 58.8
+      C 46.4 58.6 51.0 63.2 49.6 69.2
+      C 51.4 72.4 50.2 76.0 47.4 76.6
+      C 39.2 78.2 26.8 73.6 19.2 67.2 Z
+    " fill="url(#snowHalfGrad)" stroke="#1B2B4B" stroke-width="1.85" stroke-linejoin="round"/>
+
+    <!-- Ice-blue lower sculptural shading -->
+    <path d="
+      M 20.8 66.8
+      C 26.8 71.8 39.0 75.8 46.8 75.2
+      C 49.2 74.8 49.8 71.8 48.2 69.4
+      C 49.2 65.8 46.8 62.2 43.2 61.5
+      C 44.2 65.4 42.4 68.8 38.2 69.5
+      C 32.0 70.6 25.0 68.8 20.8 66.8 Z
+    " fill="url(#snowIceShadow)" opacity="0.72"/>
+
+    <!-- Soft pillow crease & sunlit white crests -->
+    <path d="M 27.2 61.4 C 29.5 63.4 33.4 64.2 36.8 63.2" fill="none" stroke="#85BBE8" stroke-width="1.35" stroke-linecap="round" opacity="0.75"/>
+    <path d="M 30.2 56.6 C 32.2 55.2 35.8 55.2 37.8 56.8" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M 21.8 61.6 C 22.8 60.2 24.6 59.6 26.4 60.0" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+
+    <!-- Crisp frost glint + tiny snow crumb inside scoop -->
+    <path d="M 35.0 56.4 L 35.7 58.3 L 37.6 59.0 L 35.7 59.7 L 35.0 61.6 L 34.3 59.7 L 32.4 59.0 L 34.3 58.3 Z" fill="#FFFFFF" stroke="#7CB6E6" stroke-width="0.45" stroke-linejoin="round"/>
+    <circle cx="16.8" cy="64.8" r="1.3" fill="#FFFFFF" stroke="#1B2B4B" stroke-width="0.9"/>
+    <circle cx="51.6" cy="75.0" r="1.2" fill="#F2FAFF" stroke="#1B2B4B" stroke-width="0.9"/>
+  </g>
+
+  <!-- FRAME 3: FULL (x = 192) -->
+  <use href="#shovel" x="192" y="0"/>
+  <g transform="translate(192,0)">
+    <!-- Soft contact shadow under huge snow mound -->
+    <path d="M 12.6 67.6 C 23.0 75.8 41.2 83.6 51.2 84.8 C 54.8 82.8 58.6 76.8 59.8 70.6 C 54.0 79.4 45.2 82.2 34.8 79.2 C 25.0 76.2 17.8 71.2 12.6 67.6 Z" fill="#1B2B4B" opacity="0.28"/>
+
+    <!-- Huge fluffy overflowing snow mound (metal lip, red edges, socket collar & shaft stay visible!) -->
+    <path d="
+      M 13.4 67.0
+      C 8.4 63.2 7.4 55.4 11.6 50.0
+      C 10.2 42.6 16.0 35.2 24.0 35.8
+      C 26.8 27.6 38.4 26.8 43.2 34.8
+      C 49.0 34.8 52.8 40.2 49.6 45.6
+      C 55.6 47.4 59.4 53.6 57.6 60.0
+      C 61.4 64.4 60.6 72.0 56.2 76.2
+      C 55.4 80.8 52.4 83.4 48.8 83.4
+      C 38.8 83.0 22.8 74.8 13.4 67.0 Z
+    " fill="url(#snowFullGrad)" stroke="#1B2B4B" stroke-width="1.95" stroke-linejoin="round"/>
+
+    <!-- Sculpted ice-blue lower belly and pillow shadows -->
+    <path d="
+      M 14.8 66.2
+      C 23.2 73.2 38.8 81.4 48.2 82.0
+      C 51.6 82.0 54.2 79.6 54.8 75.6
+      C 58.8 72.0 59.6 65.4 56.2 61.2
+      C 57.4 56.2 54.6 51.2 50.2 49.2
+      C 55 61 45 67 40 64
+      C 45 73 26 72 14.8 66.2 Z
+    " fill="url(#snowIceShadow)" opacity="0.65"/>
+    <path d="M 12 51 Q 15 46 21 46 M 25 36 Q 23 39 24 42 M 41 57 Q 48 56 50 49"
+      fill="none" stroke="#9BCBF0" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M 36 39 L 37.5 44 L 42 45 L 37.5 46 L 36 51 L 34.5 46 L 30 45 L 34.5 44 Z"
+      fill="#fff" stroke="#7CB6E6" stroke-width=".75" stroke-linejoin="round"/>
+    <circle cx="7" cy="42" r="2" fill="#fff" stroke="#1B2B4B" stroke-width="1.2"/>
+    <circle cx="18" cy="30" r="1.4" fill="#fff" stroke="#1B2B4B"/>
+    <circle cx="62" cy="58" r="1.8" fill="#fff" stroke="#1B2B4B"/>
+  </g>
+</svg>

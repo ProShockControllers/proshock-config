@@ -158,6 +158,8 @@
     <ProfileTransferDialog v-if="transferSession" :session="transferSession"
       :profiles="profileCards" :capabilities="transferCapabilities" :connected="connected" :busy="busy || saveInProgress || transferBusy"
       :suspended="leaveGuardOpen" @close="closeProfileTransfer" @connect="connectForTransfer" @import="requestTransferImport" />
+    <SnowPlay v-if="currentSkin === 'christmas' && !transferSession" :key="connectionBlocked"
+      :gate="connectionBlocked" :page="page" :shelf="!settingsFooterVisible && !automaticCalibrationPage" />
   </main>
 </template>
 
@@ -180,6 +182,8 @@ import ConnectionGate from "./components/ConnectionGate.vue";
 import AnalogDirectionEditor from "./components/AnalogDirectionEditor.vue";
 import { analogAxisInvert, changeAnalogDirection } from "./analog-direction.js";
 import ManualBoundsEditor from "./components/ManualBoundsEditor.vue";
+import { currentSkin } from "./theme.js";
+import SnowPlay from "./components/SnowPlay.vue";
 import AppHeader from "./components/AppHeader.vue";
 import SettingsApplyFooter from "./components/SettingsApplyFooter.vue";
 import UsbModeDialog from "./components/UsbModeDialog.vue";

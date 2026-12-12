@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { currentSkinMode, initializeTheme, resolveSkin, setSkinMode, setTheme } from "./theme.js";
+import { currentSkin, currentSkinMode, initializeTheme, resolveSkin, setSkinMode, setTheme } from "./theme.js";
 
 test("automatic Christmas follows local dates, including both endpoints every year", () => {
   for (const year of [2026, 2027, 2028]) {
@@ -47,7 +47,9 @@ test("the saved choice survives light and dark mode changes, auto resumes at mid
 
   initializeTheme();
   assert.equal(dataset.skin, "classic");
+  assert.equal(currentSkin.value, "classic");
   setSkinMode("christmas");
+  assert.equal(currentSkin.value, "christmas");
   setTheme("light");
   assert.equal(color, "#e8f3ef");
   assert.equal(saved.get(key), "christmas");
@@ -56,8 +58,10 @@ test("the saved choice survives light and dark mode changes, auto resumes at mid
   setSkinMode("auto");
   assert.equal(saved.has(key), false);
   assert.equal(dataset.skin, "christmas");
+  assert.equal(currentSkin.value, "christmas");
   t.mock.timers.tick(1000);
   assert.equal(currentSkinMode.value, "auto");
+  assert.equal(currentSkin.value, "classic");
   assert.equal(dataset.skin, "classic");
   assert.equal(dataset.theme, "light");
   assert.equal(color, "#f3f6fa");

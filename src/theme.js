@@ -4,9 +4,11 @@ const STORAGE_KEY = "proshock4.webhid.theme";
 const SKIN_KEY = "proshock4.webhid.skin";
 const theme = ref("dark");
 const skinMode = ref("auto");
+const skin = ref("classic");
 let midnightTimer;
 export const currentTheme = readonly(theme);
 export const currentSkinMode = readonly(skinMode);
+export const currentSkin = readonly(skin);
 
 // A seasonal skin supplies a local calendar rule. Other palettes are manual only.
 export const skins = [
@@ -44,7 +46,8 @@ export function setTheme(value) {
 /** @brief Recheck at the next local midnight, including days with a clock change. */
 function refreshSkin() {
   const now = new Date();
-  document.documentElement.dataset.skin = resolveSkin(skinMode.value, now);
+  skin.value = resolveSkin(skinMode.value, now);
+  document.documentElement.dataset.skin = skin.value;
   updateThemeColor();
   window.clearTimeout(midnightTimer);
   if (skinMode.value === "auto") {

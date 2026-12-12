@@ -91,9 +91,19 @@
   right: 20%; background-image: url("./assets/snow-live.svg");
 }
 
-/* The live controller artwork occupies 80% of its box. Keep the grove in the right margin. */
+/* Fade the grove behind the live controller, above the row of stick readings. */
 :root[data-skin="christmas"] .home-stage .controller-visual {
-  background: url("./assets/christmas-grove.svg") right bottom / min(18%, 152px) auto no-repeat;
+  position: relative; isolation: isolate;
+}
+:root[data-skin="christmas"] .home-stage .controller-visual::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  right: -16px; bottom: 22px; height: calc(100% - 22px);
+  width: clamp(36%, calc(100% - 440px), min(50%, 510px));
+  background: url("./assets/christmas-grove.svg") right bottom / contain no-repeat;
+  filter: saturate(.68) brightness(1.18); opacity: .36;
+}
+:root[data-skin="christmas"][data-theme="light"] .home-stage .controller-visual::before {
+  filter: saturate(.72); opacity: .3;
 }
 
 /* Frame the welcome artwork without covering the controls or live input data. */
@@ -118,31 +128,33 @@
   :root[data-skin="christmas"] .home-page .empty-state::after { width: min(28%, 130px); }
 }
 
-/* Translate each tile by exactly one repeat. No animation loop on the JS thread. */
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-skin="christmas"] :is(.app-shell, .connection-gate)::before,
-  :root[data-skin="christmas"] :is(.app-shell, .connection-gate)::after {
-    content: ""; position: fixed; inset: -300px -16px 0; z-index: 10; pointer-events: none;
-    background: url("./assets/snow.svg") repeat; background-size: 360px 300px;
-    opacity: .65; animation: snow-fall 13s linear infinite;
-  }
-  :root[data-skin="christmas"] :is(.app-shell, .connection-gate)::after {
-    background-size: 240px 200px; background-position: 70px 35px;
-    inset-block-start: -200px; opacity: .36; animation-duration: 16s;
-    --snow-step: 200px; --snow-drift: -12px;
-  }
-  /* Keep readings and charts easy to follow during configuration. */
-  :root[data-skin="christmas"] .app-shell:not(:has(.empty-state))::before { opacity: .22; }
-  :root[data-skin="christmas"] .app-shell:not(:has(.empty-state))::after { display: none; }
-  :root[data-skin="christmas"] .connection-gate-panel { z-index: 11; }
-  :root[data-skin="christmas"] .app-shell:has(.connection-gate)::before,
-  :root[data-skin="christmas"] .app-shell:has(.connection-gate)::after { display: none; }
-  :root[data-skin="christmas"][data-theme="light"] :is(.app-shell, .connection-gate)::before,
-  :root[data-skin="christmas"][data-theme="light"] :is(.app-shell, .connection-gate)::after {
-    filter: drop-shadow(0 1px 1px #19684e99);
-  }
+/* Keep the controls above the shovel hit area. Only an armed shovel captures input. */
+/* Keep the navigation underline visible above its drift and let the blade reach the lip. */
+:root[data-skin="christmas"] :is(.app-navigation, .subtabs) button.active::after { bottom: 5px; }
+body:has(> .snow-input) .app-header { pointer-events: none; }
+body:has(> .snow-input) .app-header-actions { pointer-events: auto; }
+.snow-tools { order: -1; display: flex; gap: 3px; margin-right: 3px; padding-right: 9px; border-right: 1px solid var(--border-strong); }
+.snow-tools .icon-button { color: var(--secondary); min-height: 34px; height: 34px; }
+.snow-shovel-icon { width: 26px; height: 26px; overflow: hidden; pointer-events: none; }
+.snow-shovel-icon img { display: block; width: 300%; max-width: none; height: 100%; }
+.snow-tools .snow-shovel[aria-pressed=true] { background: #b22b40; color: #fff; border-color: #ff8293; }
+.snow-canvas, .snow-input { position: fixed; inset: 0; width: 100%; height: 100%; }
+.snow-canvas { z-index: 60; pointer-events: none; }
+.snow-input { z-index: 29; cursor: none; touch-action: none; user-select: none; }
+.connection-gate .gate-theme-toggle { z-index: 35; }
+.snow-hint {
+  position: fixed; z-index: 61; pointer-events: none; top: 66px; left: 50%; transform: translateX(-50%);
+  padding: 8px 14px; color: var(--text); background: var(--panel-background); border-radius: 18px;
+  border: 1px solid var(--border-strong); font: 600 12px var(--font-ui); box-shadow: 0 4px 18px #00180e25;
 }
-@keyframes snow-fall {
-  50% { transform: translate(var(--snow-drift, 16px), calc(var(--snow-step, 300px) / 2)); }
-  to { transform: translateY(var(--snow-step, 300px)); }
+.snow-shelf {
+  position: fixed; z-index: 24; bottom: 32px; left: 50%; transform: translateX(-50%);
+}
+.snow-shelf button {
+  min-height: 32px; padding: 0 14px; gap: 9px; border-radius: 18px;
+  color: var(--secondary); background: var(--panel-background); font: 600 12px var(--font-ui);
+}
+.snow-shelf .icon { color: var(--accent); }
+@media (max-height: 650px) {
+  .snow-shelf { left: auto; right: 16px; transform: none; }
 }
