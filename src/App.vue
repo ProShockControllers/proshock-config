@@ -38,7 +38,7 @@
       :profiles="profileCards" :config-info="configInfo"
       :selected-profile="selectedProfile" :raw="latestRaw" :snapshot="liveInputSnapshot"
       :calibration="calibrationDraft || defaultCalibration" :state-label="stateLabel"
-      @connect="connectFlow" @switch-profile="requestProfileSwitch" @edit-profile="requestEditProfile" @rename="renameSlot"
+      @connect="connectFlow" @switch-profile="requestProfileSwitch" @rename="renameSlot"
     />
     <ConfiguratorPage :firmware-build-version="firmwareBuildVersion"
       v-else-if="page === 'configurator' && !iapMode"
@@ -869,23 +869,6 @@ function renameSlot(index, name) {
   if (index === selectedProfile.value) profileDraft.value.name = name;
   else if (name === profileNames.value[index]) pendingNames.value.delete(index);
   else pendingNames.value.set(index, name);
-}
-
-function requestEditProfile(index) {
-  if (index === selectedProfile.value) {
-    performGo("configurator", "general");
-    return;
-  }
-  if (hasUnsaved.value) {
-    notify("Save the current configuration before switching Profiles.");
-    return;
-  }
-  requestNavigation(async () => {
-    if (!await switchProfile(index)) {
-      return;
-    }
-    performGo("configurator", "general");
-  }, { targetProfile: index });
 }
 
 function setProfileColor(value) {
