@@ -108,10 +108,11 @@ const release = {hardware:"A", version:"0.8.0", build:2026111805, url:"/firmware
 test("new version appears above the IAP entry and standalone IAP offers a single manual download", async () => {
   const h = harness();
   h.api.iapConnected.value = false;
-  h.props.firmwareUpdate = release;
+  h.props.firmwareUpdate = { ...release, changes: ["Profile names"] };
   h.props.releases = {A:[release]};
   const entry = await renderPage(h);
   assert.match(entry, /New firmware v0.8.0 is available/);
+  assert.match(entry, /<li>Profile names<\/li>/);
   h.api.iapConnected.value = true;
   await Vue.nextTick();
   const html = await renderPage(h);

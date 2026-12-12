@@ -24,14 +24,16 @@ export function parseReleases(catalog) {
   for (const [hardware, entries] of Object.entries(catalog)) {
     if (!/^[A-Z]$/.test(hardware) || !Array.isArray(entries)) throw new Error("Invalid hardware list.");
     let lastBuild = Infinity;
-    releases[hardware] = entries.map(({ build, version, url }) => {
+    releases[hardware] = entries.map(({ build, version, url, changes }) => {
       if (!validBuild(build) || build >= lastBuild || formatVersion(parseVersion(version)) !== version) {
         throw new Error("Invalid release version or build order.");
       }
       if (url != null && (typeof url !== "string" || !/^\/firmware\/[A-Z]\/[\w.-]+\.ps4fw$/.test(url)
           || !url.startsWith(`/firmware/${hardware}/`))) throw new Error("Invalid firmware download path.");
       lastBuild = build;
-      return { hardware, version, build, url: url ?? null };
+      const release = { hardware, version, build, url: url ?? null };
+      if (Array.isArray(changes) && changes.every(line => typeof line === "string")) release.changes = changes;
+      return release;
     });
   }
   return releases;

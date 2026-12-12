@@ -8,6 +8,9 @@ const entry = { version: "0.8.0", build: 2026111805, url: "/firmware/A/proshock4
 
 test("shipped catalog maps official builds and verifies every published file", async () => {
   const releases = parseReleases(catalog);
+  const update = availableUpdate(releases, "A", 2026111805);
+  assert.equal(update.version, "0.8.1");
+  assert.ok(update.changes.length > 0);
   assert.equal(releases.A.find(item => item.build === 2026111805).version, "0.8.0");
   for (const release of Object.values(releases).flat()) {
     if (release.url == null) continue;

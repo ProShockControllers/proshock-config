@@ -4,6 +4,12 @@
       <div class="firmware-entry-icon" aria-hidden="true"><Usb /></div>
       <span class="eyebrow">WebHID IAP</span>
       <strong v-if="firmwareUpdate" class="firmware-update-notice" role="status">New firmware v{{ firmwareUpdate.version }} is available</strong>
+      <details v-if="firmwareUpdate?.changes?.length" class="firmware-release-notes">
+        <summary>What's new</summary>
+        <ul>
+          <li v-for="change in firmwareUpdate.changes" :key="change">{{ change }}</li>
+        </ul>
+      </details>
       <template v-if="permissionRequired">
         <h2 id="iap-entry-title">Reconnect to IAP</h2>
         <p>The controller is in IAP. Give this browser permission to use the newly enumerated “ProShock 4 IAP” interface.</p>
