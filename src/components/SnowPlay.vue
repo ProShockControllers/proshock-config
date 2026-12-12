@@ -51,15 +51,16 @@ let ctx, frame, resize, observer, lastTime, pointerId;
 let dirty = true;
 let seed = true;
 
-// Use actual borders. Never measure individual live ADC labels, chart points or slider thumbs.
+// Only standalone panels and bottom bars catch snow, never navigation or row dividers.
 const ledges = [
-  [".app-header, .subtabs", 5, true],
-  [".profile-strip, .telemetry-band, .system-group, .about-footer", 8],
-  [".roundness-stick, .response-trigger, .curve-editor, .rc-stick-card, .rc-stage-card", 10],
+  [".telemetry-band, .about-footer", 8],
+  [".roundness-stick, .response-trigger, .curve-editor, .rc-stick-card", 10],
   [".controller-stage, .assignment-panel, .manual-card, .community-card, .firmware-install-stage", 11],
-  [".empty-state .primary, .firmware-entry-action, .more-menu, .profile-quick-menu, .snow-ledge", 9],
+  [".empty-state .primary, .firmware-entry-action, .snow-ledge", 9],
   [".configurator-apply-footer, .snow-shelf", 15],
 ];
+// System settings use just the footer, even when the direction preview scrolls into view.
+const excludedParents = [".system-settings", ...ledges.map(([selector]) => selector)].join(", ");
 
 /** @brief Keep each element's own snow while it moves, including on nested scroll. */
 function layout() {
@@ -89,12 +90,13 @@ function layout() {
   }
 
   const groups = props.gate ? [[".connection-gate-panel, .snow-shelf", 14]] : ledges;
-  for (const [selector, limit, lower] of groups) {
+  for (const [selector, limit] of groups) {
     for (const target of document.querySelectorAll(selector)) {
+      if (target.parentElement?.closest(excludedParents)) continue;
       const rect = target.getBoundingClientRect();
-      const y = lower ? rect.bottom : rect.top;
+      const y = rect.top;
       if (!rect.height || rect.width < 20 || rect.right < 0 || rect.left > width) continue;
-      if ((target !== header && y <= top + 2) || (target !== footer && y >= bottom)) continue;
+      if (y - limit <= top || (target !== footer && y >= bottom)) continue;
       const inset = target.classList.contains("snow-shelf") ? 10 : 0;
       add(target, rect.left + inset, y, rect.width - inset * 2, limit);
     }

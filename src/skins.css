@@ -129,8 +129,6 @@
 }
 
 /* Keep the controls above the shovel hit area. Only an armed shovel captures input. */
-/* Keep the navigation underline visible above its drift and let the blade reach the lip. */
-:root[data-skin="christmas"] :is(.app-navigation, .subtabs) button.active::after { bottom: 5px; }
 body:has(> .snow-input) .app-header { pointer-events: none; }
 body:has(> .snow-input) .app-header-actions { pointer-events: auto; }
 .snow-tools { order: -1; display: flex; gap: 3px; margin-right: 3px; padding-right: 9px; border-right: 1px solid var(--border-strong); }
