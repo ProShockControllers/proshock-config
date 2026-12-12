@@ -29,7 +29,7 @@
   --ui-ink-rgb: 25,49,75;
   --ui-surface-rgb: 255,255,255;
 }
-.theme-toggle { flex-shrink: 0; height: 34px; min-height: 34px; color: var(--secondary); }
+.theme-toggle { flex-shrink: 0; }
 .connection-gate-panel { position: relative; }
 .gate-theme-toggle { position: absolute; top: 12px; right: 12px; }
 :root[data-theme="light"] button.primary { color: #fff; }

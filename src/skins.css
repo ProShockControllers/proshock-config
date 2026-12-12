@@ -1,6 +1,5 @@
 /* Skin selection is shared by the navigation bar and the connection dialog. */
-.gate-theme-toggle { display: flex; gap: 6px; }
-.skin-trigger { height: 34px; min-height: 34px; color: var(--secondary); }
+.gate-theme-toggle { display: flex; gap: 2px; }
 .skin-picker { display: flex; }
 .skin-menu { width: 204px; max-height: min(340px, 65dvh); overflow-y: auto; }
 .skin-menu button { gap: 10px; min-height: 39px; padding-inline: 10px; font-size: 13px; }
@@ -131,14 +130,14 @@
 /* Keep the controls above the shovel hit area. Only an armed shovel captures input. */
 body:has(> .snow-input) .app-header { pointer-events: none; }
 body:has(> .snow-input) .app-header-actions { pointer-events: auto; }
-.snow-tools { order: -1; display: flex; gap: 3px; margin-right: 3px; padding-right: 9px; border-right: 1px solid var(--border-strong); }
-.snow-tools .icon-button { color: var(--secondary); min-height: 34px; height: 34px; }
-.snow-shovel-icon svg { display: block; width: 27px; height: 29px; pointer-events: none; }
+.snow-tools { order: -1; display: flex; align-items: center; gap: 2px; }
+.snow-tools::after { content: ""; width: 1px; height: 16px; margin: 0 6px; background: var(--border-strong); }
+.snow-shovel-icon svg { display: block; width: 22px; height: 24px; pointer-events: none; }
 .snow-cursor {
   position: fixed; z-index: 62; left: 0; top: 0; width: 110px; height: 120px;
   pointer-events: none; transform-origin: 23px 105px;
 }
-.snow-tools .snow-shovel[aria-pressed=true] { background: #b22b40; color: #fff; border-color: #ff8293; }
+.snow-tools .snow-shovel[aria-pressed=true] { background: rgba(var(--accent-rgb),.17); box-shadow: inset 0 0 0 1px var(--accent); }
 .snow-canvas, .snow-input { position: fixed; inset: 0; width: 100%; height: 100%; }
 .snow-canvas { z-index: 60; pointer-events: none; }
 .snow-input { z-index: 29; touch-action: none; user-select: none; }
