@@ -4,12 +4,13 @@ import { currentSkin, currentSkinMode, initializeTheme, resolveSkin, setSkinMode
 
 test("automatic Christmas follows local dates, including both endpoints every year", () => {
   for (const year of [2026, 2027, 2028]) {
-    assert.equal(resolveSkin("auto", new Date(year, 9, 30, 23, 59, 59)), "classic");
-    assert.equal(resolveSkin("auto", new Date(year, 9, 31)), "christmas");
+    assert.equal(resolveSkin("auto", new Date(year, 9, 31)), "classic");
+    assert.equal(resolveSkin("auto", new Date(year, 10, 30, 23, 59, 59, 999)), "classic");
+    assert.equal(resolveSkin("auto", new Date(year, 11, 1)), "christmas");
     assert.equal(resolveSkin("auto", new Date(year, 11, 25)), "christmas");
     assert.equal(resolveSkin("auto", new Date(year + 1, 0, 1)), "christmas");
-    assert.equal(resolveSkin("auto", new Date(year + 1, 0, 10, 23, 59, 59)), "christmas");
-    assert.equal(resolveSkin("auto", new Date(year + 1, 0, 11)), "classic");
+    assert.equal(resolveSkin("auto", new Date(year + 1, 0, 1, 23, 59, 59, 999)), "christmas");
+    assert.equal(resolveSkin("auto", new Date(year + 1, 0, 2)), "classic");
   }
 });
 
@@ -25,7 +26,7 @@ test("the saved choice survives light and dark mode changes, auto resumes at mid
   const saved = new Map([[key, "classic"]]);
   const dataset = {};
   let color;
-  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: new Date(2027, 0, 10, 23, 59, 59) });
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: new Date(2027, 0, 1, 23, 59, 59) });
   globalThis.document = {
     documentElement: { dataset },
     querySelector: () => ({ setAttribute: (_, value) => { color = value; } }),

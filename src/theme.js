@@ -16,8 +16,8 @@ export const skins = [
   {
     id: "christmas", label: "Christmas edition",
     inSeason(date) {
-      const monthDay = (date.getMonth() + 1) * 100 + date.getDate();
-      return monthDay >= 1031 || monthDay <= 110;
+      const month = date.getMonth() + 1;
+      return month === 12 || (month === 1 && date.getDate() === 1);
     },
   },
 ];
