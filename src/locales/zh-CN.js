@@ -788,6 +788,7 @@ registerLocale("zh-CN", "中文", {
   "Detection has started. Press L2 and R2 fully, then release both; repeat five times. No extra clicks are needed.": "检测已开始。将 L2 和 R2 完全按下再一起松开，重复五次，无需额外点击。",
   "Review and apply calibration": "检查并应用校准",
   "Review the physical bounds, sector coverage, and return stability. Apply updates RAM after automatic firmware and Profile integrity checks.": "检查物理边界、扇区覆盖和回中稳定性。固件与槽位完整性自动检查通过后，应用会更新 RAM。",
+  "Test the live output with the current Profile. For a circle, use circular shape and a 100% curve endpoint.": "这里显示当前槽位的实际输出。测试正圆时，请使用正圆形状，并将响应曲线终点设为 100%。",
   "Save calibration": "保存校准",
   "Calibration is applied. Save to keep it after restarting the controller.": "校准已应用，保存后重启手柄仍会保留。",
   "Save to flash": "保存到闪存",

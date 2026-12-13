@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { parse } from '@vue/compiler-sfc';
+import { Q15_ONE } from './protocol.js';
 import { computed, reactive, ref } from 'vue';
 import { CENTER_RETURN_DIRECTIONS, WIZARD_STEPS, calibrationSteps } from './calibration.js';
 
@@ -12,7 +13,7 @@ function componentState(file, input) {
   const source = descriptor.scriptSetup.content.replace(/import\s+[\s\S]*?\s+from\s+"[^"]+";/g, '');
   const props = reactive(input);
   const events = [];
-  const context = vm.createContext({ computed, reactive, ref, CENTER_RETURN_DIRECTIONS, WIZARD_STEPS, calibrationSteps,
+  const context = vm.createContext({ computed, reactive, ref, Q15_ONE, CENTER_RETURN_DIRECTIONS, WIZARD_STEPS, calibrationSteps,
     defineProps: () => props, defineEmits: () => (...args) => events.push(args) });
   vm.runInContext(source, context);
   return { props, events, run: code => vm.runInContext(code, context) };
@@ -62,4 +63,26 @@ test('preview Apply and Save are disabled even with a connected controller and v
   props.step = 'complete';
   assert.equal(run('footerState.value.disabled'), true);
   assert.equal(run('progress.value'), 100);
+});
+
+test('immediate retest uses actual firmware output only after applying stick calibration', () => {
+  const { props, run, events } = componentState('./pages/QuickCalibrationPage.vue', {
+    step: 'validate-calibration', scope: 'sticks', developmentPreview: true,
+    snapshot: { adc_running: true, output_stick_q15: [32767, 0, -32767, 0] },
+  });
+  assert.equal(run('retestValues.value'), null);
+  props.step = 'save';
+  assert.deepEqual(Array.from(run('retestValues.value')), [1, 0, -1, 0]);
+  props.step = 'complete';
+  props.snapshot.output_stick_q15[0] = 30000;
+  assert.equal(run('retestValues.value[0]'), 30000 / Q15_ONE);
+  props.scope = 'triggers';
+  assert.equal(run('retestValues.value'), null);
+  props.scope = 'automatic';
+  run('choosePreviewStep("save")');
+  assert.equal(run('retestValues.value'), null);
+  run('handleCancel()');
+  props.offline = true;
+  assert.equal(run('retestValues.value'), null);
+  assert.deepEqual(events, []);
 });

@@ -84,6 +84,7 @@
       :trigger-capture-active="triggerCaptureActive" :trigger-window-count="triggerPressWindows.length"
       :calibration-valid="calibrationValidation.pass"
       :checks="calibrationChecks"
+      :snapshot="liveInputSnapshot"
       @mode="setCalibrationMode"
       @primary="wizardPrimary" @back="wizardBack" @cancel="cancelWizard"
     />

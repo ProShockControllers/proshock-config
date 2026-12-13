@@ -261,18 +261,21 @@ function measuredPoints(stickIndex) {
   ));
 }
 
+/** @brief Join actual outer samples without bridging an unmeasured sector. */
 function measuredSegments(stickIndex) {
-  const capture = captures.value[stickIndex];
-  const result = captureResult.value;
-  return sectorIndexes.flatMap((sector) => {
-    const next = (sector + 1) % ROUNDNESS_SECTOR_COUNT;
-    if (!(capture.radii[sector] > 0) || !(capture.radii[next] > 0)) return [];
+  const trace = captures.value[stickIndex].trace;
+  const points = trace.filter(Boolean);
+  const status = captureResult.value.sectorStatus;
+  return points.flatMap((from, index) => {
+    const to = points[(index + 1) % points.length];
+    const gap = (to.sector - from.sector + ROUNDNESS_SECTOR_COUNT) % ROUNDNESS_SECTOR_COUNT;
+    const distance = (to.bin - from.bin + trace.length) % trace.length;
+    if (!distance || gap > 1 || distance > trace.length / 2) return [];
     return [{
-      key: `${sector}-${next}`,
-      from: pointAtAngle(capture.radii[sector], capture.angles[sector]),
-      to: pointAtAngle(capture.radii[next], capture.angles[next]),
-      status: result.sectorStatus[sector] === "good"
-        && result.sectorStatus[next] === "good" ? "good" : "bad",
+      key: from.bin,
+      from: { x: from.x * 100, y: from.y * 100 },
+      to: { x: to.x * 100, y: to.y * 100 },
+      status: status[from.sector] === "good" && status[to.sector] === "good" ? "good" : "bad",
     }];
   });
 }
