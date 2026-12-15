@@ -1,6 +1,17 @@
 {
   "A": [
     {
+      "version": "0.8.3",
+      "build": 2026121501,
+      "url": "/firmware/A/proshock4-0.8.3.ps4fw",
+      "changes": [
+        "Stick shape now scales the output after deadzones and the response curve. Square mode keeps full travel on all four axes.",
+        "Recalibrate the sticks to improve full travel and circularity. After Apply, test the live output before saving.",
+        "Your v0.8.1 settings carry over. Check any custom stick shapes after the update.",
+        "Back up your settings before upgrading, especially if you use v0.8.0 or earlier."
+      ]
+    },
+    {
       "version": "0.8.1",
       "build": 2026121201,
       "url": "/firmware/A/proshock4-0.8.1.ps4fw",
