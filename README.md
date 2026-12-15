@@ -48,7 +48,7 @@ IAP 设备继续使用独立的 64 字节中断 IN/OUT 包，不与 63 字节配
 签名打包、离线检查和 WCH-Link factory HEX 命令见主仓库的
 [`docs/iap-firmware.md`](../../docs/iap-firmware.md)。
 
-在线页面：<https://helloworldztr.github.io/proshock-config/>
+在线页面：<https://dash.proshock.pro/>
 
 WebHID 需要安全上下文和 Chromium 系浏览器。在线页面使用 HTTPS；本地开发请通过
 Vite 提供的 localhost 地址访问，不要直接打开 `file://` 文件。
