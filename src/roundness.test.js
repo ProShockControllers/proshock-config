@@ -66,3 +66,19 @@ test("target comparison marks measured sectors green or red", () => {
   assert.equal(result.sectorStatus[0], "good");
   assert.equal(result.sectorStatus[3], "bad");
 });
+
+test("the measured trace keeps real in-between samples and wraps through zero", () => {
+  let capture = createRoundnessCapture();
+  for (let i = 0; i < 128; i++) {
+    const angle = i * Math.PI / 64;
+    const radius = i === 1 ? 0.96 : 1;
+    capture = recordRoundnessSample(capture, radius * Math.cos(angle), radius * Math.sin(angle));
+  }
+  capture = recordRoundnessSample(capture, 0.85, -0.001);
+  const points = roundnessTracePoints(capture).split(" ");
+  assert.equal(points.length, 128);
+  assert.equal(points[0], "100.00,0.00");
+  assert.equal(points[1], "95.88,4.71");
+  assert.equal(points.at(-1), "99.88,-4.91");
+  assert.equal(analyzeRoundnessCapture(capture).coverage, 16);
+});

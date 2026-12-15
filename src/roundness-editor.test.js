@@ -8,7 +8,9 @@ import {
   createLatestFrameUpdate,
   createUserShapePreset,
   detectUserShapePreset,
-  userShapeQ15FromRadius,
+  boundedSectorQ15,
+  effectiveShape,
+  shapeRadiusAt,
   userShapeTracePoints,
 } from "./roundness-editor.js";
 
@@ -54,47 +56,40 @@ test("advanced stick shape exposes raw unsigned Q1.15 words", () => {
   assert.equal(clampUserShapeQ15("invalid"), USER_SHAPE_Q15_DEFAULT);
 });
 
-test("built-in shapes are inscribed, symmetric, and detectable", () => {
-  const circle = createUserShapePreset(USER_SHAPE_PRESET.CIRCLE);
-  const squircle = createUserShapePreset(USER_SHAPE_PRESET.SQUIRCLE);
-  const square = createUserShapePreset(USER_SHAPE_PRESET.SQUARE);
-  const octagon = createUserShapePreset(USER_SHAPE_PRESET.OCTAGON);
-
-  assert.deepEqual(circle, Array(16).fill(USER_SHAPE_Q15_DEFAULT));
-  assert.deepEqual(squircle, [
-    27554, 29609, 32768, 29609,
-    27554, 29609, 32768, 29609,
-    27554, 29609, 32768, 29609,
-    27554, 29609, 32768, 29609,
-  ]);
-  assert.equal(squircle[2], USER_SHAPE_Q15_DEFAULT);
-  assert.equal(squircle[0], squircle[4]);
-  squircle.forEach((value, sector) => {
-    assert.ok(value >= square[sector]);
-    assert.ok(value <= circle[sector]);
-  });
-  assert.equal(
-    detectUserShapePreset(squircle),
-    USER_SHAPE_PRESET.SQUIRCLE,
-  );
-  assert.equal(square[0], square[4]);
-  assert.equal(square[2], USER_SHAPE_Q15_DEFAULT);
-  assert.ok(square[0] < square[1] && square[1] < square[2]);
-  assert.equal(octagon[0], USER_SHAPE_Q15_DEFAULT);
-  assert.ok(octagon[1] < octagon[0]);
-  assert.equal(octagon[1], octagon[3]);
-  assert.equal(detectUserShapePreset(square), USER_SHAPE_PRESET.SQUARE);
-  square[0] += 50;
-  assert.equal(detectUserShapePreset(square), USER_SHAPE_PRESET.CUSTOM);
+test("presets preserve full axis travel and expand only toward legal corners", () => {
+  for (const id of ["circle", "squircle", "square", "octagon"]) {
+    const values = createUserShapePreset(id);
+    assert.equal(detectUserShapePreset(values), id);
+    for (let sector = 0; sector < 16; sector++) {
+      assert.equal(values[sector], values[sector % 4]);
+      if (!(sector % 4)) assert.equal(values[sector], 32768);
+    }
+    for (let i = -720; i < 720; i++) {
+      const angle = i * Math.PI / 720;
+      const radius = shapeRadiusAt(values, angle);
+      const major = radius * Math.max(Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle)));
+      assert.ok(radius >= 1 - 1e-10 && major <= 1 + 1e-10);
+      if (id === "square") assert.ok(Math.abs(major - 1) < 1 / 32768);
+    }
+  }
+  assert.equal(createUserShapePreset("square")[2], 46341);
+  assert.equal(createUserShapePreset("squircle")[2], 38968);
+  assert.equal(createUserShapePreset("octagon")[1], 35468);
+  assert.match(userShapeTracePoints(createUserShapePreset("square")), /100.00,100.00/);
 });
 
-test("drag radii use a safe visual range and generate 16 SVG points", () => {
-  assert.equal(userShapeQ15FromRadius(0), 16384);
-  assert.equal(userShapeQ15FromRadius(1), USER_SHAPE_Q15_DEFAULT);
-  assert.equal(userShapeQ15FromRadius(2), 40960);
-  assert.equal(
-    userShapeTracePoints(createUserShapePreset(USER_SHAPE_PRESET.CIRCLE))
-      .split(" ").length,
-    16,
-  );
+test("legacy tables are displayed in the new range without mutating the draft", () => {
+  for (const [preset, quadrant] of Object.entries({
+    square: [23170, 25080, 32768, 25080],
+    squircle: [27554, 29609, 32768, 29609],
+    octagon: [32768, 30274, 32768, 30274],
+  })) {
+    const old = Object.freeze(Array.from({ length: 16 }, (_, i) => quadrant[i % 4]));
+    assert.deepEqual(effectiveShape(old), createUserShapePreset(preset));
+  }
+  assert.equal(boundedSectorQ15(0, 2), 32768);
+  assert.equal(boundedSectorQ15(65535, 0), 32768);
+  assert.equal(boundedSectorQ15(65535, 1), 35468);
+  assert.equal(boundedSectorQ15(65535, 2), 46341);
+  assert.equal(boundedSectorQ15(37500, 2), 37500);
 });

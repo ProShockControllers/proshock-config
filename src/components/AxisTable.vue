@@ -56,21 +56,26 @@ function output(index) { return formatted(index, q15(index, "output")); }
 function hidValue(index) {
   return props.snapshot?.hid?.[index] ?? null;
 }
+/** @brief DS4 has 128 steps below center and 127 above. */
+function normalizedHidAxis(value) {
+  return (value - 128) / (value < 128 ? 128 : 127);
+}
 function hidOutput(index) {
   const value = hidValue(index);
   if (value == null) return "—";
   if (index >= 4) return `${Math.round(value / 255 * 100)}% · ${value}`;
-  const normalized = value < 128 ? (value - 128) / 128 : (value - 128) / 127;
+  const normalized = normalizedHidAxis(value);
   return `${normalized.toFixed(3)} · ${value}`;
 }
 function meter(index) {
   const value = hidValue(index);
   if (value == null) return 0;
-  return index < 4 ? Math.abs(value - 128) / 128 * 100 : value / 255 * 100;
+  return index < 4 ? Math.abs(normalizedHidAxis(value)) * 100 : value / 255 * 100;
 }
+// Measure the same firmware output as the shape editor, before 8-bit HID rounding.
 const stickValues = computed(() => [0, 1, 2, 3].map((index) => {
-  const value = hidValue(index);
-  if (value == null) return 0;
-  return (value - 128) / (value < 128 ? 128 : 127);
+  const output = q15(index, "output");
+  if (output != null) return output / 32767;
+  return normalizedHidAxis(hidValue(index) ?? 128);
 }));
 </script>

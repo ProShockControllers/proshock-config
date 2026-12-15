@@ -14,7 +14,7 @@ test('physical plot uses proportional deadzones and continuous center gain', () 
   assert.equal(off.nodes[8].output, 1);
   for (let gain = 1; gain <= 50; gain++) {
     const plot = responseGeometry(r, { anti_deadzone_enabled: 1, anti_deadzone_gain_tenths: gain });
-    assert.ok(Math.abs(plot.nodes[0].output - plot.inner * gain / 10) < 1e-12);
+    assert.equal(plot.nodes[0].output, Math.round(3277 * gain / 10) / Q15_ONE);
     assert.equal(gainFromBoundary(plot.inner, plot.boundary), gain);
     assert.equal(plot.line[0].output, 0);
     assert.ok(plot.line.every((p, i, a) => i === 0 || (p.input >= a[i - 1].input && p.output >= a[i - 1].output)));
@@ -48,4 +48,13 @@ test('anti-deadzone survives profile encoding independently, preserving unknown 
   assert.equal(validateStickRc(left), true);
   for (const gain of [51, -1, 20.5]) assert.equal(validateStickRc({ ...left, anti_deadzone_gain_tenths: gain }), false);
   assert.equal(validateStickRc({ ...left, anti_deadzone_enabled: 2 }), false);
+});
+
+test("inner segment, curve and reduced outer plateau share firmware Q15 nodes", () => {
+  const r = response();
+  r.curve.output_q15 = Array.from({length: 9}, (_, i) => i * i * 400);
+  const plot = responseGeometry(r, {anti_deadzone_enabled: 1, anti_deadzone_gain_tenths: 20});
+  assert.equal(plot.nodes[0].output, 6554 / Q15_ONE);
+  assert.equal(plot.nodes[4].output, (6554 + Math.round(26213 * 6400 / Q15_ONE)) / Q15_ONE);
+  assert.equal(plot.line.at(-1).output, (6554 + Math.round(26213 * 25600 / Q15_ONE)) / Q15_ONE);
 });

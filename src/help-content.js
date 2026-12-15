@@ -34,8 +34,8 @@ export const HELP_CONTENT = Object.freeze({
     "zh-CN": { title: "内死区", body: "摇杆松手后会自行漂移时，可以设置少量内死区；没有漂移则可以不设置。开启反死区后，此范围改为 0～5 倍增益并连续衔接后续曲线；内死区为 0% 时忽略。中心漂移也会被放大。" },
   },
   R09: {
-    en: { title: "Outer deadzone", body: "Increase the outer deadzone to make the stick reach full output earlier in its travel." },
-    "zh-CN": { title: "外死区", body: "调大外死区，可以让摇杆在行程末端更早达到满输出。" },
+    en: { title: "Outer deadzone", body: "Increase the outer deadzone to reach the last curve point earlier." },
+    "zh-CN": { title: "外死区", body: "调大外死区，摇杆会更早达到响应曲线最后一个控制点的输出。" },
   },
   R10: {
     en: { title: "Response curve", body: "The curve controls how physical stick movement becomes controller output. The horizontal axis is input, the vertical axis is output; changing the curve changes the feel." },

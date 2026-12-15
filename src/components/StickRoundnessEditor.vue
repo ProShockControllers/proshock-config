@@ -1,7 +1,7 @@
 <template>
   <section class="roundness-editor shape-workspace">
     <header class="shape-heading">
-      <div><h1>Stick shape</h1><p>Current Profile · Edit, apply, then test.</p></div>
+      <div><h1>Stick shape</h1><p>Drag between the circle and square. The four axes stay at 100%.</p></div>
       <StickSwitcher v-model="selectedStick" />
     </header>
     <StickPanelTransition :selected-stick="selectedStick">
@@ -17,25 +17,25 @@
               @pointerup="endDrag"
               @pointercancel="endDrag"
             >
-              <circle cx="0" cy="0" r="105" class="roundness-tolerance-guide" />
+              <rect x="-100" y="-100" width="200" height="200" class="roundness-square-guide" />
               <circle cx="0" cy="0" r="100" class="roundness-standard-circle" />
-              <circle cx="0" cy="0" r="95" class="roundness-tolerance-guide" />
               <line
                 v-for="sector in sectorIndexes"
                 :key="`spoke-${sector}`"
                 x1="0"
                 y1="0"
-                :x2="polarPoint(1.25, sector).x"
-                :y2="polarPoint(1.25, sector).y"
+                :x2="polarPoint(sectorLimitQ15(sector) / USER_SHAPE_Q15_DEFAULT, sector).x"
+                :y2="polarPoint(sectorLimitQ15(sector) / USER_SHAPE_Q15_DEFAULT, sector).y"
                 class="roundness-sector-spoke"
               />
-              <polygon :points="targetTrace(selectedStick)" class="roundness-target-shape" />
+              <polygon :points="targetTrace" class="roundness-target-shape" />
+              <polygon v-if="endpoint < 1" :points="outputTrace" class="roundness-tolerance-guide" />
 
               <polygon
-                v-if="captureResult(selectedStick).complete"
+                v-if="captureResult.complete"
                 :points="measuredTrace(selectedStick)"
                 class="roundness-measured-fill"
-                :class="captureResult(selectedStick).pass ? 'good' : 'bad'"
+                :class="captureResult.pass ? 'good' : 'bad'"
               />
               <line
                 v-for="segment in measuredSegments(selectedStick)"
@@ -58,7 +58,7 @@
               />
 
               <circle
-                v-for="sector in sectorIndexes"
+                v-for="sector in editableSectors"
                 :key="`handle-${sector}`"
                 :cx="handlePoint(selectedStick, sector).x"
                 :cy="handlePoint(selectedStick, sector).y"
@@ -66,8 +66,8 @@
                 tabindex="0"
                 role="slider"
                 :aria-label="`${sticks[selectedStick].label} shape sector ${sector}`"
-                :aria-valuemin="0"
-                :aria-valuemax="65535"
+                :aria-valuemin="USER_SHAPE_Q15_DEFAULT"
+                :aria-valuemax="sectorLimitQ15(sector)"
                 :aria-valuenow="sectorValue(selectedStick, sector)"
                 class="roundness-drag-handle"
                 @keydown.stop="adjustWithKeyboard($event, selectedStick, sector)"
@@ -82,12 +82,13 @@
           <div class="roundness-legend" aria-label="Roundness chart legend"><span class="target">Slot target</span><span class="standard">Standard circle</span><span class="good">Measured · within ±5%</span><span class="bad">Measured · outside ±5%</span></div>
         </div>
         <aside class="shape-controls">
-          <section><h2>Shape presets</h2><div class="roundness-preset-row"><button v-for="preset in presets" :key="preset.id" type="button" :class="{ active: activePreset(selectedStick) === preset.id }" @click="selectPreset(selectedStick, preset.id)">{{ preset.label }}</button></div></section>
+          <section><h2>Shape presets</h2><div class="roundness-preset-row"><button v-for="preset in presets" :key="preset.id" type="button" :class="{ active: activePreset === preset.id }" @click="selectPreset(selectedStick, preset.id)">{{ preset.label }}</button></div></section>
+          <p v-if="endpoint < 1" class="roundness-test-note">The dashed outline shows the output limit set by the curve endpoint.</p>
           <section class="shape-test-section">
-            <header><h2>Device test</h2><span class="roundness-result-badge" :class="resultClass(selectedStick)">{{ resultLabel(selectedStick) }}</span></header>
+            <header><h2>Device test</h2><span class="roundness-result-badge" :class="resultClass()">{{ resultLabel() }}</span></header>
             <p>{{ canTest ? 'Rotate the selected stick around its outer edge.' : 'Connect and apply pending changes before testing.' }}</p>
-            <div class="roundness-test-actions"><button type="button" :disabled="!canTest" :class="{ active: testActive }" @click="toggleTest">{{ testActive ? 'Stop actual test' : 'Start actual test' }}</button><button type="button" :disabled="!hasSamples" @click="clearStickCapture(selectedStick)">Clear trace</button></div>
-            <dl class="roundness-test-summary"><div><dt>Coverage</dt><dd>{{ captureResult(selectedStick).coverage }}/16</dd></div><div><dt>Target error</dt><dd>{{ formatError(captureResult(selectedStick).errorPercent) }}</dd></div><div><dt>Live radius</dt><dd>{{ canTest ? liveRadius(selectedStick) : '—' }}</dd></div><div><dt>Adjusted sectors</dt><dd>{{ changedSectorCount(selectedStick) }}/16</dd></div></dl>
+            <div class="roundness-test-actions"><button type="button" :disabled="!canTest || !endpoint" :class="{ active: testActive }" @click="toggleTest">{{ testActive ? 'Stop actual test' : 'Start actual test' }}</button><button type="button" :disabled="!hasSamples" @click="clearStickCapture(selectedStick)">Clear trace</button></div>
+            <dl class="roundness-test-summary"><div><dt>Coverage</dt><dd>{{ captureResult.coverage }}/16</dd></div><div><dt>Target error</dt><dd>{{ formatError(captureResult.errorPercent) }}</dd></div><div><dt>Live radius</dt><dd>{{ canTest ? liveRadius(selectedStick) : '—' }}</dd></div><div><dt>Adjusted sectors</dt><dd>{{ changedSectorCount(selectedStick) }}/16</dd></div></dl>
           </section>
         </aside>
           <details class="roundness-precision-values">
@@ -98,12 +99,13 @@
                 <span><b>S{{ sector }}</b><small>{{ sectorDirection(sector) }}</small></span>
                 <input
                   type="number"
-                  min="0"
-                  max="65535"
+                  :min="USER_SHAPE_Q15_DEFAULT"
+                  :max="sectorLimitQ15(sector)"
+                  :disabled="sector % 4 === 0"
                   step="1"
                   :aria-label="`${sticks[selectedStick].label} sector ${sector} raw value`"
                   :value="sectorValue(selectedStick, sector)"
-                  @input="updateSector(selectedStick, sector, $event.target.value)"
+                  @change="commitNumber(selectedStick, sector, $event.target)"
                 >
               </label>
             </div>
@@ -121,13 +123,16 @@ import { Q15_ONE, ROUNDNESS_SECTOR_COUNT } from "../protocol.js";
 import {
   USER_SHAPE_Q15_DEFAULT,
   USER_SHAPE_PRESET,
-  clampUserShapeQ15,
+  boundedSectorQ15,
+  effectiveShape,
+  sectorLimitQ15,
+  shapeRadiusAt,
   createLatestFrameUpdate,
   createUserShapePreset,
   detectUserShapePreset,
-  userShapeQ15FromRadius,
   userShapeTracePoints,
 } from "../roundness-editor.js";
+import { responseGeometry } from "../response-plot.js";
 import {
   analyzeRoundnessAgainstTarget,
   createRoundnessCapture,
@@ -142,6 +147,7 @@ const props = defineProps({
 });
 const emit = defineEmits(["update"]);
 const sectorIndexes = Array.from({ length: ROUNDNESS_SECTOR_COUNT }, (_, index) => index);
+const editableSectors = sectorIndexes.filter((sector) => sector % 4 !== 0);
 const sticks = [{ label: "Left stick" }, { label: "Right stick" }];
 const presets = [
   { id: USER_SHAPE_PRESET.CIRCLE, label: "Circle shape" },
@@ -163,37 +169,29 @@ const hasSamples = computed(() => captures.value[selectedStick.value].sampleCoun
 const liveValues = computed(() => {
   const values = props.snapshot?.output_stick_q15;
   if (!values || values.length < 4) return [0, 0, 0, 0];
-  return values.map((value) => Math.max(-1.25, Math.min(1.25, value / Q15_ONE)));
+  return values.map((value) => Math.max(-1, Math.min(1, value / Q15_ONE)));
 });
 
+// Derive a display copy only. Loading a legacy Profile must not dirty it.
+const shapes = computed(() => sticks.map((_, index) =>
+  effectiveShape(props.profile?.stick_shape?.[index]?.scale_q15)));
+const endpoint = computed(() => {
+  const index = selectedStick.value;
+  const response = props.profile?.stick_response?.[index];
+  return response ? responseGeometry(response, props.profile.stick_rc?.[index]).nodes.at(-1).output : 1;
+});
+const targetTrace = computed(() => userShapeTracePoints(sectorValues(selectedStick.value)));
+const outputTrace = computed(() => userShapeTracePoints(sectorValues(selectedStick.value), endpoint.value * 100));
+
 function sectorValues(stickIndex) {
-  return props.profile?.stick_shape?.[stickIndex]?.scale_q15
-    || Array(ROUNDNESS_SECTOR_COUNT).fill(USER_SHAPE_Q15_DEFAULT);
+  return shapes.value[stickIndex];
 }
 
 function sectorValue(stickIndex, sector) {
-  return sectorValues(stickIndex)[sector] ?? USER_SHAPE_Q15_DEFAULT;
+  return sectorValues(stickIndex)[sector];
 }
 
-function targetRadii(stickIndex) {
-  return sectorValues(stickIndex).map((value) => (
-    clampUserShapeQ15(value) / USER_SHAPE_Q15_DEFAULT
-  ));
-}
-
-function activePreset(stickIndex) {
-  return detectUserShapePreset(sectorValues(stickIndex));
-}
-
-function presetLabel(stickIndex) {
-  return {
-    [USER_SHAPE_PRESET.CIRCLE]: "Circle preset",
-    [USER_SHAPE_PRESET.SQUIRCLE]: "Rounded-square preset",
-    [USER_SHAPE_PRESET.SQUARE]: "Square preset",
-    [USER_SHAPE_PRESET.OCTAGON]: "Octagon preset",
-    [USER_SHAPE_PRESET.CUSTOM]: "User custom",
-  }[activePreset(stickIndex)];
-}
+const activePreset = computed(() => detectUserShapePreset(sectorValues(selectedStick.value)));
 
 function selectPreset(stickIndex, preset) {
   if (preset === USER_SHAPE_PRESET.CUSTOM) return;
@@ -203,32 +201,46 @@ function selectPreset(stickIndex, preset) {
   });
 }
 
+/** @brief Expand legacy presets on first actual edit so untouched rays keep their shape. */
 function updateSector(stickIndex, sector, rawValue) {
+  const next = sectorValues(stickIndex).slice();
+  const scale = boundedSectorQ15(rawValue, sector);
+  if (next[sector] === scale) return;
   clearStickCapture(stickIndex);
-  emit("update", {
-    stickIndex,
-    sector,
-    scaleQ15: clampUserShapeQ15(rawValue),
+  next[sector] = scale;
+  const stored = props.profile.stick_shape[stickIndex].scale_q15;
+  next.forEach((scaleQ15, i) => {
+    if (scaleQ15 !== stored[i]) emit("update", { stickIndex, sector: i, scaleQ15 });
   });
 }
 
-function targetTrace(stickIndex) {
-  return userShapeTracePoints(sectorValues(stickIndex));
+/** @brief Clamp on commit so typing a five-digit value remains possible. */
+function commitNumber(stickIndex, sector, input) {
+  const value = Number.isFinite(input.valueAsNumber)
+    ? boundedSectorQ15(input.valueAsNumber, sector) : sectorValue(stickIndex, sector);
+  input.value = value;
+  updateSector(stickIndex, sector, value);
 }
 
 function measuredTrace(stickIndex) {
   return roundnessTracePoints(captures.value[stickIndex]);
 }
 
-function captureResult(stickIndex) {
-  return analyzeRoundnessAgainstTarget(
-    captures.value[stickIndex],
-    targetRadii(stickIndex),
-  );
-}
+/** @brief Compare the actual peak angle of each bin against the shaped curve endpoint. */
+const captureResult = computed(() => {
+  const stickIndex = selectedStick.value;
+  const capture = captures.value[stickIndex];
+  const values = sectorValues(stickIndex);
+  const targets = capture.angles.map((angle) => endpoint.value * shapeRadiusAt(values, angle));
+  return analyzeRoundnessAgainstTarget(capture, targets);
+});
 
 function polarPoint(radius, sector) {
-  const angle = sector * Math.PI * 2 / ROUNDNESS_SECTOR_COUNT;
+  return pointAtAngle(radius, sector * Math.PI * 2 / ROUNDNESS_SECTOR_COUNT);
+}
+
+/** @brief Position a measured sample at its true angle. */
+function pointAtAngle(radius, angle) {
   return {
     x: Number((Math.cos(angle) * radius * 100).toFixed(2)),
     y: Number((Math.sin(angle) * radius * 100).toFixed(2)),
@@ -236,31 +248,34 @@ function polarPoint(radius, sector) {
 }
 
 function handlePoint(stickIndex, sector) {
-  return polarPoint(targetRadii(stickIndex)[sector], sector);
+  return polarPoint(sectorValue(stickIndex, sector) / USER_SHAPE_Q15_DEFAULT, sector);
 }
 
 function measuredPoints(stickIndex) {
   const capture = captures.value[stickIndex];
-  const result = captureResult(stickIndex);
+  const result = captureResult.value;
   return capture.radii.flatMap((radius, sector) => (
     radius > 0
-      ? [{ sector, ...polarPoint(radius, sector), status: result.sectorStatus[sector] }]
+      ? [{ sector, ...pointAtAngle(radius, capture.angles[sector]), status: result.sectorStatus[sector] }]
       : []
   ));
 }
 
+/** @brief Join actual outer samples without bridging an unmeasured sector. */
 function measuredSegments(stickIndex) {
-  const capture = captures.value[stickIndex];
-  const result = captureResult(stickIndex);
-  return sectorIndexes.flatMap((sector) => {
-    const next = (sector + 1) % ROUNDNESS_SECTOR_COUNT;
-    if (!(capture.radii[sector] > 0) || !(capture.radii[next] > 0)) return [];
+  const trace = captures.value[stickIndex].trace;
+  const points = trace.filter(Boolean);
+  const status = captureResult.value.sectorStatus;
+  return points.flatMap((from, index) => {
+    const to = points[(index + 1) % points.length];
+    const gap = (to.sector - from.sector + ROUNDNESS_SECTOR_COUNT) % ROUNDNESS_SECTOR_COUNT;
+    const distance = (to.bin - from.bin + trace.length) % trace.length;
+    if (!distance || gap > 1 || distance > trace.length / 2) return [];
     return [{
-      key: `${sector}-${next}`,
-      from: polarPoint(capture.radii[sector], sector),
-      to: polarPoint(capture.radii[next], next),
-      status: result.sectorStatus[sector] === "good"
-        && result.sectorStatus[next] === "good" ? "good" : "bad",
+      key: from.bin,
+      from: { x: from.x * 100, y: from.y * 100 },
+      to: { x: to.x * 100, y: to.y * 100 },
+      status: status[from.sector] === "good" && status[to.sector] === "good" ? "good" : "bad",
     }];
   });
 }
@@ -291,7 +306,7 @@ function updateFromPoint(point, stickIndex) {
     Math.round(turns * ROUNDNESS_SECTOR_COUNT) + ROUNDNESS_SECTOR_COUNT
   ) % ROUNDNESS_SECTOR_COUNT;
   const radius = Math.hypot(point.x, point.y) / 100;
-  updateSector(stickIndex, sector, userShapeQ15FromRadius(radius));
+  updateSector(stickIndex, sector, radius * USER_SHAPE_Q15_DEFAULT);
 }
 
 function queuePointerUpdate(event, stickIndex) {
@@ -345,19 +360,19 @@ function clearStickCapture(stickIndex) {
 }
 
 function toggleTest() {
-  if (!props.canTest) return;
+  if (!props.canTest || !endpoint.value) return;
   if (!testActive.value) clearStickCapture(selectedStick.value);
   testActive.value = !testActive.value;
 }
 
-function resultClass(stickIndex) {
-  const result = captureResult(stickIndex);
+function resultClass() {
+  const result = captureResult.value;
   if (!result.complete) return "collecting";
   return result.pass ? "good" : "bad";
 }
 
-function resultLabel(stickIndex) {
-  const result = captureResult(stickIndex);
+function resultLabel() {
+  const result = captureResult.value;
   if (!result.complete) return testActive.value ? "Collecting" : "Not tested";
   return result.pass ? "Pass" : "Needs adjustment";
 }
@@ -389,6 +404,7 @@ watch(
         capture,
         values[stickIndex * 2] / Q15_ONE,
         values[stickIndex * 2 + 1] / Q15_ONE,
+        endpoint.value * 0.5,
       )
     ));
   },
@@ -396,7 +412,13 @@ watch(
 );
 
 watch(selectedStick, () => { testActive.value = false; });
-watch([() => props.canTest, () => props.snapshot?.runtime_generation, () => JSON.stringify(props.profile?.stick_shape)], () => {
+watch([
+  () => props.canTest,
+  () => props.snapshot?.runtime_generation,
+  () => JSON.stringify(props.profile?.stick_shape),
+  () => JSON.stringify(props.profile?.stick_response),
+  () => JSON.stringify(props.profile?.stick_rc),
+], () => {
   testActive.value = false;
   resetCaptures();
 });

@@ -1,3 +1,4 @@
+import { shapeRadiusAt } from "./roundness-editor.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -24,6 +25,7 @@ import {
   createCenterReturnCapture,
   createQuickCenterCapture,
   createTriggerCycleCapture,
+  estimateStickCoverage,
   nextWizardStep,
   normalizeAxis,
   recordCenterReturnSample,
@@ -636,4 +638,45 @@ test("curve presets are monotonic and wizard transitions are deterministic", () 
   assert.equal(nextWizardStep("triggers-released", -1), "sticks-range");
   assert.equal(nextWizardStep("triggers-pressed"), "validate-calibration");
   assert.equal(nextWizardStep("validate-calibration"), "save");
+});
+
+/** @brief Calibrate once, then sweep both sticks again at twice the angular density. */
+test("physical rim reaches the unit circle without flattening the last 5% of travel", () => {
+  const center = [2048, 2000, 2030, 2090];
+  const neutral = { axes: center.map(value => ({ center: value, noiseSpan: 0 })) };
+  const invert = [false, true, true, false];
+  for (const distortion of [0, 0.08, -0.08]) {
+    const reading = (angle, travel) => center.map((value, i) => {
+      const radius = travel * (1 + distortion * Math.sin(2 * angle) ** 2);
+      const component = radius * (i % 2 ? Math.sin(angle) : Math.cos(angle));
+      const span = component > 0 ? [1600, 1550, 1250, 1300][i] : [1350, 1400, 1350, 1400][i];
+      return value + Math.round(component * span);
+    });
+    const samples = Array.from({ length: 720 }, (_, i) =>
+      snapshot(i, reading(i * Math.PI / 360, 1)));
+    for (const index of [0, 1]) {
+      const fit = analyzeStickRange(samples, index, neutral, invert);
+      assert.deepEqual(fit.sectorCounts, estimateStickCoverage(samples, index, neutral, invert));
+      for (const [k, radius] of fit.radius_q15.entries()) {
+        assert.ok(radius >= 27853 && radius <= [32768, 35468, 46341, 35468][k % 4]);
+      }
+      for (let i = 0; i < 1440; i++) {
+        for (const travel of [1, 0.95]) {
+          const adc = reading(i * Math.PI / 720, travel);
+          const [x, y] = fit.axis.map((a, channel) => {
+            const id = index * 2 + channel;
+            return normalizeAxis(adc[id], a, id, invert);
+          });
+          const boundary = shapeRadiusAt(fit.radius_q15, Math.atan2(y, x));
+          const response = Math.min(1, Math.hypot(x, y) / boundary);
+          if (travel === 1) {
+            assert.ok(response >= 0.999, `angle ${i / 4}° reached ${response}`);
+            if (i % 360 === 0) assert.equal(response, 1);
+          } else {
+            assert.ok(response >= 0.948 && response < 0.97, `95% input gave ${response}`);
+          }
+        }
+      }
+    }
+  }
 });

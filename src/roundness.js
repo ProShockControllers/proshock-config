@@ -1,15 +1,19 @@
 export const ROUNDNESS_TEST_SECTOR_COUNT = 16;
+// Draw actual samples between the 16 test directions without synthesizing arcs.
+const TRACE_BINS = ROUNDNESS_TEST_SECTOR_COUNT * 8;
 export const ROUNDNESS_TEST_MIN_RADIUS = 0.5;
 export const ROUNDNESS_TEST_TOLERANCE = 0.05;
 
 /**
  * Create an empty fixed-size roundness capture.
  *
- * @returns {{radii: number[], sampleCounts: number[], sampleCount: number}}
+ * @returns {{radii: number[], angles: number[], trace: Array, sampleCounts: number[], sampleCount: number}}
  */
 export function createRoundnessCapture() {
   return {
     radii: Array(ROUNDNESS_TEST_SECTOR_COUNT).fill(0),
+    angles: Array(ROUNDNESS_TEST_SECTOR_COUNT).fill(0),
+    trace: Array(TRACE_BINS).fill(null),
     sampleCounts: Array(ROUNDNESS_TEST_SECTOR_COUNT).fill(0),
     sampleCount: 0,
   };
@@ -18,33 +22,46 @@ export function createRoundnessCapture() {
 /**
  * Record one normalized stick position into its nearest angular sector.
  *
- * @param {{radii: number[], sampleCounts: number[], sampleCount: number}} capture
+ * @param {{radii: number[], angles: number[], trace: Array, sampleCounts: number[], sampleCount: number}} capture
  * @param {number} x
  * @param {number} y
- * @returns {{radii: number[], sampleCounts: number[], sampleCount: number}}
+ * @param {number} [minRadius] Minimum sample relative to the curve endpoint.
+ * @returns {{radii: number[], angles: number[], trace: Array, sampleCounts: number[], sampleCount: number}}
  */
-export function recordRoundnessSample(capture, x, y) {
+export function recordRoundnessSample(capture, x, y, minRadius = ROUNDNESS_TEST_MIN_RADIUS) {
   const numericX = Number(x);
   const numericY = Number(y);
   const radius = Math.hypot(numericX, numericY);
   if (
     !Number.isFinite(radius)
-    || radius < ROUNDNESS_TEST_MIN_RADIUS
+    || radius < minRadius || radius === 0
   ) {
     return capture;
   }
 
-  const turns = Math.atan2(numericY, numericX) / (Math.PI * 2);
+  const angle = Math.atan2(numericY, numericX);
+  const turns = angle / (Math.PI * 2);
   const sector = (
     Math.round(turns * ROUNDNESS_TEST_SECTOR_COUNT)
     + ROUNDNESS_TEST_SECTOR_COUNT
   ) % ROUNDNESS_TEST_SECTOR_COUNT;
   const radii = [...capture.radii];
   const sampleCounts = [...capture.sampleCounts];
-  radii[sector] = Math.max(radii[sector], radius);
+  const angles = [...capture.angles];
+  const bin = (Math.round(turns * TRACE_BINS) + TRACE_BINS) % TRACE_BINS;
+  const trace = capture.trace.slice();
+  if (!trace[bin] || radius > trace[bin].radius) {
+    trace[bin] = { x: numericX, y: numericY, radius, sector, bin };
+  }
+  if (radius > radii[sector]) {
+    radii[sector] = radius;
+    angles[sector] = angle;
+  }
   sampleCounts[sector] += 1;
   return {
     radii,
+    angles,
+    trace,
     sampleCounts,
     sampleCount: capture.sampleCount + 1,
   };
@@ -55,7 +72,7 @@ export function recordRoundnessSample(capture, x, y) {
  *
  * Error is the mean absolute radial deviation from the ideal unit circle.
  *
- * @param {{radii: number[], sampleCounts: number[], sampleCount: number}} capture
+ * @param {{radii: number[], angles: number[], trace: Array, sampleCounts: number[], sampleCount: number}} capture
  * @returns {{coverage: number, complete: boolean, errorPercent: number|null, minRadius: number|null, maxRadius: number|null}}
  */
 export function analyzeRoundnessCapture(capture) {
@@ -119,17 +136,9 @@ export function analyzeRoundnessAgainstTarget(
   };
 }
 
-/**
- * Convert captured sector radii into SVG polygon coordinates.
- *
- * @param {{radii: number[]}} capture
- * @param {number} scale
- * @returns {string}
- */
+/** @brief Project only observed peak coordinates, in angular order. */
 export function roundnessTracePoints(capture, scale = 100) {
-  return capture.radii.map((radius, index) => {
-    const angle = index * Math.PI * 2 / ROUNDNESS_TEST_SECTOR_COUNT;
-    const displayRadius = Math.min(1.1, Math.max(0, radius)) * scale;
-    return `${(Math.cos(angle) * displayRadius).toFixed(2)},${(Math.sin(angle) * displayRadius).toFixed(2)}`;
-  }).join(" ");
+  return capture.trace.filter(Boolean).map(({ x, y }) => (
+    `${(x * scale).toFixed(2)},${(y * scale).toFixed(2)}`
+  )).join(" ");
 }

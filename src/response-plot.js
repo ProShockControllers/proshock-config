@@ -1,15 +1,19 @@
 import { Q15_ONE } from './protocol.js';
 
-/** Physical input coordinates and final radial outputs shared by plot and editing. */
+/** @brief Compile the same Q15 response nodes as firmware, before shape expansion. */
 export function responseGeometry(response, anti = null) {
   const inner = response.inner_deadzone_q15 / Q15_ONE;
   const outer = 1 - response.outer_deadzone_q15 / Q15_ONE;
   const gain = (anti?.anti_deadzone_gain_tenths ?? 20) / 10;
   const active = Boolean(anti?.anti_deadzone_enabled && inner > 0 && gain > 0);
-  const boundary = active ? Math.min(1, inner * gain) : 0;
+  const boundaryQ15 = active
+    ? Math.min(Q15_ONE, Math.round(response.inner_deadzone_q15 * Math.round(gain * 10) / 10))
+    : 0;
+  const boundary = boundaryQ15 / Q15_ONE;
   const nodes = response.curve.output_q15.map((value, index) => ({
-    index, input: inner + (outer - inner) * index / 8,
-    output: boundary + (1 - boundary) * value / Q15_ONE,
+    index,
+    input: inner + (outer - inner) * Math.min(index * 4096, Q15_ONE) / Q15_ONE,
+    output: (boundaryQ15 + Math.round((Q15_ONE - boundaryQ15) * value / Q15_ONE)) / Q15_ONE,
   }));
   const line = [{ input: 0, output: 0 }];
   if (active && inner * gain > 1) line.push({ input: 1 / gain, output: 1 });

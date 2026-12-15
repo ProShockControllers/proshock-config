@@ -39,6 +39,12 @@
           </li>
         </ul>
       </template>
+      <template #retest>
+        <section v-if="retestValues" class="calibration-retest">
+          <p>Test the live output with the current Profile. For a circle, use circular shape and a 100% curve endpoint.</p>
+          <StickRoundnessPreview :key="snapshot.runtime_generation" :stick-values="retestValues" />
+        </section>
+      </template>
     </CalibrationWizard>
   </div>
 </template>
@@ -47,6 +53,8 @@
 import { computed, ref } from "vue";
 import { calibrationSteps } from "../calibration.js";
 import CalibrationWizard from "../CalibrationWizard.vue";
+import StickRoundnessPreview from "../components/StickRoundnessPreview.vue";
+import { Q15_ONE } from "../protocol.js";
 
 function checkStatus(check) {
   return check.status || (check.pass ? "pass" : "fail");
@@ -58,7 +66,7 @@ const props = defineProps({
   calibrationMode: String, developmentPreview: Boolean,
   centerCaptureActive: Boolean, centerCaptureStatus: Object,
   rightRange: Object, triggerCaptureActive: Boolean, triggerWindowCount: Number,
-  calibrationValid: Boolean, checks: Array,
+  calibrationValid: Boolean, checks: Array, snapshot: Object,
 });
 const emit = defineEmits(["primary", "back", "cancel", "mode"]);
 const previewStep = ref("");
@@ -75,6 +83,13 @@ const previewSteps = computed(() => [
 ].filter(item => calibrationSteps(props.scope).includes(item.id)));
 const previewActive = computed(() => props.developmentPreview && previewStep.value !== "");
 const displayedStep = computed(() => previewActive.value ? previewStep.value : props.step);
+// Reuse the application's processed snapshots only after Apply has been verified.
+const retestValues = computed(() => {
+  if (previewActive.value || props.offline || props.scope === "triggers"
+      || !["save", "complete"].includes(props.step) || !props.snapshot?.adc_running) return null;
+  const output = props.snapshot.output_stick_q15;
+  return output?.length === 4 ? output.map(value => value / Q15_ONE) : null;
+});
 /** @brief Select a debug-only view without changing the live calibration transaction. */
 function choosePreviewStep(value) {
   if (!props.developmentPreview || (value !== "" && !previewSteps.value.some(item => item.id === value))) return;
@@ -103,6 +118,8 @@ function handleCancel() {
 </script>
 
 <style scoped>
+.calibration-retest { max-width: 680px; }
+.calibration-retest > p { color: var(--muted); font-size: 12px; line-height: 1.5; }
 .calibration-preview-step { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin: 0 0 20px; font-size: 12px; }
 .calibration-preview-step select { min-width: 240px; max-width: 100%; font-size: 12px; }
 .calibration-preview-step small { color: var(--muted); }

@@ -63,6 +63,7 @@
         >
       </div>
     </div>
+    <p v-if="antiConfig" class="curve-chart-hint">The first segment sets center response. Stick shape scales the result after the curve.</p>
     <div class="curve-chart-shell">
       <svg
         ref="chart"

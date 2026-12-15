@@ -656,6 +656,82 @@ export function normalizedTrigger(raw, calibration) {
   return Math.max(0, Math.min(1, (raw - calibration.raw_released) / span));
 }
 
+const SECTOR_ANGLE = 2 * Math.PI / ROUNDNESS_SECTOR_COUNT;
+// Odd count puts a 2.5-degree bin directly on each of the 16 knot directions.
+const RIM_BINS_PER_SECTOR = 9;
+// Limit the local interpolation correction to 1.5% of unit radius. A partial
+// pass should never turn into a large reduction in usable stick travel.
+const MAX_RIM_CORRECTION = 0.015;
+
+/** @brief Use identical angular bins in the coverage grid and final fit. */
+function rimDirection(x, y) {
+  const position = (Math.atan2(y, x) + Math.PI * 2) / SECTOR_ANGLE;
+  const nearest = Math.round(position);
+  return { sector: nearest % ROUNDNESS_SECTOR_COUNT, offset: position - nearest };
+}
+
+/** @brief Keep angular resolution during capture. Repeated passes through
+ * the interior cannot outweigh a full-travel pass in the same direction.
+ */
+function rimPeaks(samples) {
+  const bins = new Map();
+  for (const sample of samples) {
+    const bin = Math.floor((sample.offset + 0.5) * RIM_BINS_PER_SECTOR);
+    if (!bins.has(bin) || sample.radius > bins.get(bin).radius) bins.set(bin, sample);
+  }
+  // With little angular diversity, use the original robust extreme estimator
+  // rather than letting one ADC spike or an inward pass set the whole knot.
+  if (bins.size < 3) {
+    const outer = [...samples].sort((a, b) => b.radius - a.radius).slice(0, SECTOR_MIN_SAMPLES);
+    return [{ radius: median(outer.map(p => p.radius)), offset: median(outer.map(p => p.offset)) }];
+  }
+  return [...bins.values()].sort((a, b) => Math.abs(a.offset) - Math.abs(b.offset));
+}
+
+/** @brief Fit physical knots at their actual angles. Replay the measured
+ * arcs with the firmware's sine weights so a curved rim between two knots
+ * does not systematically leave a gap at full travel.
+ */
+function fitPhysicalRim(sectors, axis) {
+  const peaks = sectors.map(rimPeaks);
+  const radii = peaks.map((samples, sector) => {
+    const angle = sector * SECTOR_ANGLE;
+    const reachable = 1 / Math.max(Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle)));
+    return Math.min(reachable, median(samples.slice(0, 3).map(p => p.radius)));
+  });
+
+  const corrections = radii.map(() => 0);
+  for (let i = 0; i < radii.length; i++) {
+    const j = (i + 1) % radii.length;
+    const arc = [
+      ...peaks[i].filter(p => p.offset >= 0),
+      ...peaks[j].filter(p => p.offset < 0),
+    ];
+    if (arc.length < 3) continue;
+    const gaps = arc.map(({ offset, radius }) => {
+      const t = offset < 0 ? 1 + offset : offset;
+      const a = Math.sin((1 - t) * SECTOR_ANGLE);
+      const b = Math.sin(t * SECTOR_ANGLE);
+      return (a * radii[i] + b * radii[j]) / (a + b) - radius;
+    });
+    // Ignore an isolated inward sample and bound compensation for a partial sweep.
+    gaps.sort((a, b) => b - a);
+    const gap = Math.min(MAX_RIM_CORRECTION, gaps[1]);
+    corrections[i] = Math.max(corrections[i], gap);
+    corrections[j] = Math.max(corrections[j], gap);
+  }
+  // One ADC count covers raw rounding between capture and a second sweep.
+  // Scale it per direction so the shorter axis does not penalize the longer one.
+  const spans = axis.map(a => Math.min(a.raw_center - a.raw_min, a.raw_max - a.raw_center));
+  return radii.map((radius, i) => {
+    const angle = i * SECTOR_ANGLE;
+    const rounding = Math.hypot(Math.cos(angle) / spans[0], Math.sin(angle) / spans[1]);
+    const fitted = radius - corrections[i] - rounding;
+    return Math.round(Math.max(RIM_MIN_RADIUS, fitted) * ROUNDNESS_Q15_ONE);
+  });
+}
+
+/** @brief Derive axis limits and a 16-knot rim in post-inversion coordinates. */
 export function analyzeStickRange(
   snapshots,
   stickIndex,
@@ -708,12 +784,8 @@ export function analyzeStickRange(
     if (radius < RIM_MIN_RADIUS) {
       return;
     }
-    const angle = (Math.atan2(y, x) + Math.PI * 2) % (Math.PI * 2);
-    const sector = Math.floor(
-      (angle + Math.PI / ROUNDNESS_SECTOR_COUNT)
-      / (Math.PI * 2 / ROUNDNESS_SECTOR_COUNT),
-    ) % ROUNDNESS_SECTOR_COUNT;
-    sectors[sector].push(radius);
+    const { sector, offset } = rimDirection(x, y);
+    sectors[sector].push({ radius, offset });
   });
 
   const missing = sectors
@@ -724,18 +796,7 @@ export function analyzeStickRange(
       `Missing rim coverage: ${missing.map((sector) => `${sector.index} (${sector.count}/8)`).join(", ")}.`,
     );
   }
-  const radius_q15 = sectors.map((samples, sector) => {
-    const outerSamples = [...samples]
-      .sort((left, right) => right - left)
-      .slice(0, SECTOR_MIN_SAMPLES);
-    const radius = median(outerSamples);
-    if (radius < RIM_MIN_RADIUS || radius > 1.5) {
-      throw new Error(
-        `Sector ${sector} boundary ${radius.toFixed(3)} is outside ${RIM_MIN_RADIUS.toFixed(2)}..1.50.`,
-      );
-    }
-    return Math.round(radius * ROUNDNESS_Q15_ONE);
-  });
+  const radius_q15 = fitPhysicalRim(sectors, axis);
   return {
     stickIndex,
     axis,
@@ -779,12 +840,7 @@ export function estimateStickCoverage(
     if (Math.hypot(x, y) < RIM_MIN_RADIUS) {
       return;
     }
-    const angle = (Math.atan2(y, x) + Math.PI * 2) % (Math.PI * 2);
-    const sector = Math.floor(
-      (angle + Math.PI / ROUNDNESS_SECTOR_COUNT)
-      / (Math.PI * 2 / ROUNDNESS_SECTOR_COUNT),
-    ) % ROUNDNESS_SECTOR_COUNT;
-    counts[sector] += 1;
+    counts[rimDirection(x, y).sector] += 1;
   });
   return counts;
 }

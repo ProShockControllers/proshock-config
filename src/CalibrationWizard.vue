@@ -80,6 +80,7 @@
       </div>
     </div>
     <slot v-if="step === 'validate-calibration'" name="validation"></slot>
+    <slot v-if="step === 'save' || step === 'complete'" name="retest"></slot>
 
     <div class="wizard-progress">
       <span>{{ stepNumber }}/{{ visibleStepCount }}</span>
