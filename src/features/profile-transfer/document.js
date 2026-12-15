@@ -8,7 +8,14 @@ import { PROFILE_FORMAT, importProfile, base64ToBytes, bytesToBase64, crc32 } fr
 export const TRANSFER_FORMAT = "proshock4/profile-modules";
 export const MAX_DOCUMENT_BYTES = 64 * 1024;
 export const MAX_LINK_BYTES = 32 * 1024;
-export const SHARE_PREFIX = "https://dash.proshock.pro/#/import?base64=";
+const SHARE_ROUTE = "#/import?base64=";
+/** @brief Keep Pages links on the mirror and previews on the public Portal. */
+function shareBase(origin = globalThis.location?.origin) {
+  return origin === "https://proshockcontrollers.github.io"
+    ? "https://proshockcontrollers.github.io/proshock-config/"
+    : "https://dash.proshock.pro/";
+}
+
 export const MODULES = [
   { id: "sticks", label: "Sticks", detail: "Curves, deadzones and anti-deadzone" },
   { id: "triggers", label: "Triggers", detail: "L2 and R2 curves and deadzones" },
@@ -165,11 +172,11 @@ export function parseTransferDocument(text) {
   return document;
 }
 /** @brief Encode a bounded URL-safe link for the production Portal. */
-export function createShareLink(document) {
+export function createShareLink(document, origin) {
   const text = JSON.stringify(document);
   parseTransferDocument(text);
   const encoded = bytesToBase64(new TextEncoder().encode(text)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-  const link = SHARE_PREFIX + encoded;
+  const link = shareBase(origin) + SHARE_ROUTE + encoded;
   if (link.length > MAX_LINK_BYTES) throw new Error("Share link exceeds 32 KiB. Download the file instead.");
   return link;
 }
@@ -177,7 +184,7 @@ export function createShareLink(document) {
 export function parseShareRoute(hash) {
   if (!hash.startsWith("#/import")) return null;
   if (!hash.startsWith("#/import?")) throw new Error("Share link is invalid.");
-  if (SHARE_PREFIX.length + hash.length - "#/import?base64=".length > MAX_LINK_BYTES) throw new Error("Share link exceeds 32 KiB. Download the file instead.");
+  if (shareBase().length + hash.length > MAX_LINK_BYTES) throw new Error("Share link exceeds 32 KiB. Download the file instead.");
   const parameters = new URLSearchParams(hash.slice("#/import?".length));
   const encoded = parameters.get("base64");
   if (parameters.getAll("base64").length !== 1 || !encoded || !/^[\w-]+$/.test(encoded) || encoded.length % 4 === 1) throw new Error("Share link is invalid.");

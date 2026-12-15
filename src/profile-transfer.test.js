@@ -35,6 +35,17 @@ test("module files and links round-trip the selected draft and source metadata",
   assert.equal(JSON.stringify(document).includes('"raw"'), false);
 });
 
+test("Pages shares stay on the project URL without redirecting or leaking preview hosts", () => {
+  const document = createTransferDocument(fixture(), ["sticks"], capabilities);
+  const primary = createShareLink(document, "https://dash.proshock.pro");
+  const mirror = createShareLink(document, "https://proshockcontrollers.github.io");
+  assert.ok(primary.startsWith("https://dash.proshock.pro/#/import?base64="));
+  assert.equal(mirror, "https://proshockcontrollers.github.io/proshock-config/" + new URL(primary).hash);
+  assert.deepEqual(parseShareRoute(new URL(mirror).hash), document);
+  assert.equal(createShareLink(document, "http://localhost:5173"), primary);
+  assert.equal(createShareLink(document, "https://proshockcontrollers.github.io.example.org"), primary);
+});
+
 test("profile shape transfers preserve the full unsigned Q1.15 range independently of physical calibration", () => {
   const source = fixture();
   source.stick_shape[0].scale_q15 = [0, 16384, 23170, 32768, 40960, 46341, 65535, 1, 0, 16384, 23170, 32768, 40960, 46341, 65535, 1];

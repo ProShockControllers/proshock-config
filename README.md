@@ -48,7 +48,9 @@ IAP 设备继续使用独立的 64 字节中断 IN/OUT 包，不与 63 字节配
 签名打包、离线检查和 WCH-Link factory HEX 命令见主仓库的
 [`docs/iap-firmware.md`](../../docs/iap-firmware.md)。
 
-在线页面：<https://dash.proshock.pro/>
+主站 <https://dash.proshock.pro/> 和 [GitHub Pages 镜像](https://proshockcontrollers.github.io/proshock-config/) 都可直接使用。
+首次在另一个域名连接时，请重新选择手柄。语言和主题偏好由浏览器分站保存。
+从镜像复制的 Profile 分享链接使用镜像地址，固件目录与签名包也从镜像下载。
 
 WebHID 需要安全上下文和 Chromium 系浏览器。在线页面使用 HTTPS；本地开发请通过
 Vite 提供的 localhost 地址访问，不要直接打开 `file://` 文件。
@@ -91,8 +93,13 @@ npm run build
 npm run build:dev
 ```
 
-生产构建输出到 `dist/`。推送到 `main` 后，GitHub Actions 会先安装依赖、运行测试、
-构建站点，再自动部署 GitHub Pages。
+推送到 `dev`、向 `main` 提交 PR 或更新 `main` 时，GitHub Actions 使用 Node.js 24
+运行 `npm ci`、`npm test`、`npm run build -- --base /proshock-config/` 和
+`node scripts/check-pages-build.mjs`。只有 `main` 通过检查后才会将 `dist/` 部署到 GitHub Pages。
+也可在 Actions 中选择 `main` 手动重新部署。
+
+Vercel 主站单独使用 `npm run build -- --base /` 构建和发布。两种构建都写入 `dist/`，
+发布前要按目标站点重新构建。不要发布 `build:dev` 的输出到任何正式入口。
 
 ## 配置语义
 
