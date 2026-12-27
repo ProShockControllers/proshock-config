@@ -774,7 +774,9 @@ function parseRouteHash(hash) {
         Math.min(3, Number(parts[slotPosition + 1]) - 1 || 0),
       );
     }
-    route.section = parts.at(-1) === "general" ? "system" : parts.at(-1) || "system";
+    const section = parts.at(-1);
+    // Keep bookmarks from previous Configurator layouts working.
+    route.section = section === "advanced" ? "shape" : section === "general" ? "system" : section || "system";
   }
   if (nextPage === "calibration") route.section = ["manual", "sticks", "triggers"].includes(parts[1]) ? parts[1] : "automatic";
   if (nextPage === "diagnostics") {

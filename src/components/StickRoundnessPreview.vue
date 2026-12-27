@@ -1,8 +1,8 @@
 <template>
-  <section class="roundness-preview">
+  <section class="roundness-preview" :class="{ 'roundness-preview--compact': compact }">
     <header v-if="!positionOnly" class="roundness-toolbar">
-      <div>
-        <strong>Stick roundness</strong>
+      <div v-if="!compact || active">
+        <strong v-if="!compact">Stick roundness</strong>
         <small>{{ active ? "Rotate both sticks around the full outer gate" : "Start to capture 16 outer directions" }}</small>
       </div>
       <div>
@@ -17,7 +17,7 @@
       <article v-for="(stick, index) in sticks" :key="stick.label" class="roundness-stick">
         <header>
           <strong>{{ stick.label }}</strong>
-          <span v-if="!positionOnly">{{ stick.result.coverage }}/16</span>
+          <span v-if="showResults">{{ stick.result.coverage }}/16</span>
         </header>
         <svg viewBox="-116 -116 232 232" role="img" :aria-label="`${stick.label} position and roundness`">
           <circle cx="0" cy="0" r="100" class="roundness-target-circle" />
@@ -30,7 +30,7 @@
           />
           <circle v-if="liveAvailable" :cx="stick.x * 100" :cy="stick.y * 100" r="6" class="roundness-position-dot" />
         </svg>
-        <dl v-if="!positionOnly">
+        <dl v-if="showResults">
           <div>
             <dt>Roundness error</dt>
             <dd>{{ formatError(stick.result.errorPercent) }}</dd>
@@ -56,6 +56,7 @@ import {
 
 const props = defineProps({
   stickValues: { type: Array, required: true },
+  compact: { type: Boolean, default: false },
   positionOnly: { type: Boolean, default: false },
   liveAvailable: { type: Boolean, default: true },
 });
@@ -63,6 +64,8 @@ const props = defineProps({
 const active = ref(false);
 const captures = ref([createRoundnessCapture(), createRoundnessCapture()]);
 const hasSamples = computed(() => captures.value.some((capture) => capture.sampleCount > 0));
+
+const showResults = computed(() => !props.positionOnly && (!props.compact || active.value || hasSamples.value));
 
 const sticks = computed(() => [0, 1].map((index) => {
   const offset = index * 2;

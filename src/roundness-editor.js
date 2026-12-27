@@ -83,6 +83,41 @@ export function createUserShapePreset(preset) {
   return Array.from({ length: 16 }, (_, sector) => quadrant[sector % 4]);
 }
 
+/** @brief Express total radial travel beyond the circle as a percentage of the square's. */
+export function shapeOverflowPercent(values) {
+  const excess = values.reduce((sum, radius) => sum + radius - USER_SHAPE_Q15_DEFAULT, 0);
+  const capacity = values.reduce((sum, _, i) => sum + sectorLimitQ15(i) - USER_SHAPE_Q15_DEFAULT, 0);
+  return Math.round(100 * excess / capacity);
+}
+
+/** @brief Interpolate from the original preset so repeated slider moves never accumulate rounding. */
+export function shapeAtOverflow(preset, percent) {
+  const base = createUserShapePreset(preset);
+  const start = shapeOverflowPercent(base);
+  const target = Math.max(0, Math.min(100, Math.round(percent)));
+  if (target === start) return base;
+
+  // Use the same fraction of remaining travel on every ray, including the fixed axes.
+  const expanding = target > start;
+  const fraction = expanding ? (target - start) / (100 - start) : (start - target) / start;
+  return base.map((radius, i) => {
+    const limit = expanding ? sectorLimitQ15(i) : USER_SHAPE_Q15_DEFAULT;
+    return Math.round(radius + (limit - radius) * fraction);
+  });
+}
+
+/** @brief Recover a slider setting from saved sectors without adding fields to the Profile. */
+export function detectShapeMode(values) {
+  const preset = detectUserShapePreset(values, 0);
+  if (preset !== USER_SHAPE_PRESET.CUSTOM) return preset;
+  const percent = shapeOverflowPercent(values);
+  // Circle and square use the same path between their two endpoints.
+  for (const id of [USER_SHAPE_PRESET.CIRCLE, USER_SHAPE_PRESET.SQUIRCLE, USER_SHAPE_PRESET.OCTAGON]) {
+    if (shapeAtOverflow(id, percent).every((value, i) => value === values[i])) return id;
+  }
+  return USER_SHAPE_PRESET.CUSTOM;
+}
+
 /** @brief Upper limit along a ray of the independent X/Y output square. */
 export function sectorLimitQ15(sector) {
   return quadrants.square[sector % 4];

@@ -1,7 +1,7 @@
 <template>
   <section class="roundness-editor shape-workspace">
     <header class="shape-heading">
-      <div><h1>Stick shape</h1><p>Drag between the circle and square. The four axes stay at 100%.</p></div>
+      <div><h1>Stick shape</h1><p>Adjust a preset or drag individual points for a custom shape. The four axes stay at 100%.</p></div>
       <StickSwitcher v-model="selectedStick" />
     </header>
     <StickPanelTransition :selected-stick="selectedStick">
@@ -79,10 +79,34 @@
                 class="roundness-live-point"
               />
             </svg>
+          <div v-if="activePreset !== USER_SHAPE_PRESET.CUSTOM" class="shape-overflow">
+            <header>
+              <label :for="`shape-overflow-${selectedStick}`">Corner overflow</label>
+              <output :for="`shape-overflow-${selectedStick}`">{{ overflowPercent }}%</output>
+            </header>
+            <input
+              :id="`shape-overflow-${selectedStick}`"
+              type="range" min="0" max="100" step="1"
+              :value="overflowPercent"
+              :aria-valuetext="`${overflowPercent}%`"
+              @input="setOverflow($event.target.valueAsNumber)"
+            >
+            <div class="shape-overflow-scale"><span>Circle shape</span><span>Square shape</span></div>
+          </div>
           <div class="roundness-legend" aria-label="Roundness chart legend"><span class="target">Slot target</span><span class="standard">Standard circle</span><span class="good">Measured · within ±5%</span><span class="bad">Measured · outside ±5%</span></div>
         </div>
         <aside class="shape-controls">
-          <section><h2>Shape presets</h2><div class="roundness-preset-row"><button v-for="preset in presets" :key="preset.id" type="button" :class="{ active: activePreset === preset.id }" @click="selectPreset(selectedStick, preset.id)">{{ preset.label }}</button></div></section>
+          <section>
+            <h2>Shape presets</h2>
+            <div class="roundness-preset-row">
+              <button
+                v-for="preset in presets" :key="preset.id" type="button"
+                :class="{ active: activePreset === preset.id }"
+                :aria-pressed="activePreset === preset.id"
+                @click="selectPreset(selectedStick, preset.id)"
+              >{{ preset.label }}</button>
+            </div>
+          </section>
           <p v-if="endpoint < 1" class="roundness-test-note">The dashed outline shows the output limit set by the curve endpoint.</p>
           <section class="shape-test-section">
             <header><h2>Device test</h2><span class="roundness-result-badge" :class="resultClass()">{{ resultLabel() }}</span></header>
@@ -129,7 +153,9 @@ import {
   shapeRadiusAt,
   createLatestFrameUpdate,
   createUserShapePreset,
-  detectUserShapePreset,
+  detectShapeMode,
+  shapeAtOverflow,
+  shapeOverflowPercent,
   userShapeTracePoints,
 } from "../roundness-editor.js";
 import { responseGeometry } from "../response-plot.js";
@@ -191,23 +217,40 @@ function sectorValue(stickIndex, sector) {
   return sectorValues(stickIndex)[sector];
 }
 
-const activePreset = computed(() => detectUserShapePreset(sectorValues(selectedStick.value)));
+// Different presets can produce identical sectors. Remember the chosen path while editing.
+const selectedPresets = ref([]);
+watch(() => props.profile, () => { selectedPresets.value = []; });
+const activePreset = computed(() => selectedPresets.value[selectedStick.value]
+  ?? detectShapeMode(sectorValues(selectedStick.value)));
+const overflowPercent = computed(() => shapeOverflowPercent(sectorValues(selectedStick.value)));
 
+/** @brief Custom keeps the current shape as the starting point for manual edits. */
 function selectPreset(stickIndex, preset) {
-  if (preset === USER_SHAPE_PRESET.CUSTOM) return;
-  clearStickCapture(stickIndex);
-  createUserShapePreset(preset).forEach((scaleQ15, sector) => {
-    emit("update", { stickIndex, sector, scaleQ15 });
-  });
+  selectedPresets.value[stickIndex] = preset;
+  if (preset !== USER_SHAPE_PRESET.CUSTOM) applyShape(stickIndex, createUserShapePreset(preset));
 }
 
-/** @brief Expand legacy presets on first actual edit so untouched rays keep their shape. */
+/** @brief Update only the selected stick and keep its preset active through the whole gesture. */
+function setOverflow(percent) {
+  const preset = activePreset.value;
+  if (preset === USER_SHAPE_PRESET.CUSTOM || !Number.isFinite(percent)) return;
+  selectedPresets.value[selectedStick.value] = preset;
+  applyShape(selectedStick.value, shapeAtOverflow(preset, percent));
+}
+
+/** @brief A single point edit switches to custom only when the radius actually changes. */
 function updateSector(stickIndex, sector, rawValue) {
   const next = sectorValues(stickIndex).slice();
   const scale = boundedSectorQ15(rawValue, sector);
   if (next[sector] === scale) return;
-  clearStickCapture(stickIndex);
+  selectedPresets.value[stickIndex] = USER_SHAPE_PRESET.CUSTOM;
   next[sector] = scale;
+  applyShape(stickIndex, next);
+}
+
+/** @brief Expand legacy presets on first actual edit so untouched rays keep their shape. */
+function applyShape(stickIndex, next) {
+  clearStickCapture(stickIndex);
   const stored = props.profile.stick_shape[stickIndex].scale_q15;
   next.forEach((scaleQ15, i) => {
     if (scaleQ15 !== stored[i]) emit("update", { stickIndex, sector: i, scaleQ15 });

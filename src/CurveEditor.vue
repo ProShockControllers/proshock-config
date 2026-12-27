@@ -36,14 +36,6 @@
           :value="percent(displayResponse.inner_deadzone_q15)"
           @input="setDeadzone('inner_deadzone_q15', $event.target.value)"
         >
-        <template v-if="antiConfig">
-          <label class="anti-toggle"><input type="checkbox" role="switch" :checked="!!antiConfig.anti_deadzone_enabled" :disabled="!antiSupported" @change="setAntiEnabled($event.target.checked)"><span class="anti-track" aria-hidden="true"></span><span>Anti-deadzone</span></label>
-          <p v-if="!antiSupported" class="curve-chart-hint">Update firmware to use anti-deadzone.</p>
-          <label v-if="antiConfig.anti_deadzone_enabled || gainGesture" class="anti-gain">Gain {{ geometry.gain.toFixed(1) }}×
-            <input type="range" min="0" max="5" step="0.1" :value="geometry.gain" :disabled="!antiSupported || !geometry.inner" :aria-label="`${label} anti-deadzone gain`" @input="setGain(Number($event.target.value) * 10)" @pointerdown="gainGesture = true" @pointerup="gainGesture = false" @pointercancel="gainGesture = false" @lostpointercapture="gainGesture = false" @blur="gainGesture = false">
-          </label>
-          <p v-if="antiConfig.anti_deadzone_enabled && !geometry.inner" class="curve-chart-hint">Anti-deadzone is ignored when inner deadzone is 0%.</p>
-        </template>
       </div>
       <div class="deadzone-setting">
         <div class="deadzone-heading"><div class="help-label"><span>Outer deadzone</span><HelpTip v-if="showHelp" id="R09" /></div><label class="deadzone-inline-label"><input
@@ -62,8 +54,15 @@
           @input="setDeadzone('outer_deadzone_q15', $event.target.value)"
         >
       </div>
+      <div v-if="antiConfig" class="anti-controls">
+        <label class="anti-toggle"><input type="checkbox" role="switch" :checked="!!antiConfig.anti_deadzone_enabled" :disabled="!antiSupported" @change="setAntiEnabled($event.target.checked)"><span class="anti-track" aria-hidden="true"></span><span>Anti-deadzone</span></label>
+        <label v-if="antiConfig.anti_deadzone_enabled || gainGesture" class="anti-gain">Gain {{ geometry.gain.toFixed(1) }}×
+          <input type="range" min="0" max="5" step="0.1" :value="geometry.gain" :disabled="!antiSupported || !geometry.inner" :aria-label="`${label} anti-deadzone gain`" @input="setGain(Number($event.target.value) * 10)" @pointerdown="gainGesture = true" @pointerup="gainGesture = false" @pointercancel="gainGesture = false" @lostpointercapture="gainGesture = false" @blur="gainGesture = false">
+        </label>
+        <p v-if="!antiSupported" class="curve-chart-hint">Update firmware to use anti-deadzone.</p>
+        <p v-if="antiConfig.anti_deadzone_enabled && !geometry.inner" class="curve-chart-hint">Anti-deadzone is ignored when inner deadzone is 0%.</p>
+      </div>
     </div>
-    <p v-if="antiConfig" class="curve-chart-hint">The first segment sets center response. Stick shape scales the result after the curve.</p>
     <div class="curve-chart-shell">
       <svg
         ref="chart"
@@ -71,10 +70,6 @@
         viewBox="0 0 440 250"
         role="group"
         :aria-label="`${label} input to output response curve`"
-        @pointermove="dragPoint"
-        @pointerup="finishDrag"
-        @pointercancel="cancelDrag"
-        @lostpointercapture="cancelDrag"
         @keydown.esc.prevent="cancelDrag"
       >
         <rect :x="chartBounds.left" :y="chartBounds.top" :width="geometry.inner * 366" height="200" :fill="geometry.active ? '#f59e0b' : '#808890'" fill-opacity="0.2" />
@@ -156,16 +151,16 @@
           >
         </label>
       </div>
+      <p v-if="!valid" class="inline-error">
+        Curve nodes must be monotonic and within 0–100%, and deadzones must leave a usable range.
+      </p>
     </div>
-    <p v-if="!valid" class="inline-error">
-      Curve nodes must be monotonic and within 0–100%, and deadzones must leave a usable range.
-    </p>
   </section>
 </template>
 
 <script setup>
 import { Clipboard, Copy } from "@lucide/vue";
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { Q15_ONE } from "./protocol.js";
 import { CURVE_PRESETS, curvePresetToQ15, validateResponse } from "./calibration.js";
 import { responseGeometry, gainFromBoundary, editCurveNode, editInnerBoundary } from "./response-plot.js";
@@ -186,6 +181,7 @@ const chart = ref(null);
 const dragIndex = ref(null);
 const dragPointerId = ref(null);
 const dragState = ref(null);
+let dragListeners = null;
 const gainGesture = ref(false);
 const chartBounds = {
   left: 54,
@@ -339,7 +335,15 @@ function startDrag(index, event) {
     nodeX: chartX(node.input), nodeY: chartY(node.output), moved: false };
   event.preventDefault?.();
   event.currentTarget?.focus?.({ preventScroll: true });
-  chart.value?.setPointerCapture?.(event.pointerId);
+
+  // Keep tracking this pointer even if the SVG loses capture before pointerup.
+  dragListeners = new AbortController();
+  const options = { capture: true, signal: dragListeners.signal };
+  window.addEventListener("pointermove", dragPoint, options);
+  window.addEventListener("pointerup", finishDrag, options);
+  window.addEventListener("pointercancel", cancelDrag, options);
+  window.addEventListener("blur", cancelDrag, { signal: dragListeners.signal });
+  chart.value.setPointerCapture?.(event.pointerId);
 }
 
 /** @brief Preview from the grabbed node and frozen SVG transform, not its moving layout. */
@@ -391,22 +395,22 @@ function dragPoint(event) {
 function finishDrag(event) {
   const state = dragState.value;
   if (!state || event.pointerId !== dragPointerId.value) return;
-  dragPoint(event);
-  if (!state.moved) { cancelDrag(); return; }
-  if (dragIndex.value === 0) {
+  const index = dragIndex.value;
+  // Once a move has rendered, pointerup only confirms that preview. A fast
+  // gesture may deliver the release as its only sample after pointerdown.
+  if (!state.moved) dragPoint(event);
+  if (state.moved) {
     emit("update:modelValue", state.previewResponse);
-    if (state.previewAnti) emit("update:antiConfig", state.previewAnti);
-  } else if (state.ratio !== null) {
-    emit("update:modelValue", { ...state.previewResponse, curve: { ...state.response.curve,
-      output_q15: editCurveNode(state.response.curve.output_q15, dragIndex.value, state.ratio) } });
+    if (index === 0 && state.previewAnti) emit("update:antiConfig", state.previewAnti);
   }
   cancelDrag();
 }
 
-/** @brief Discard uncommitted previews on Escape, pointer cancellation or capture loss. */
+/** @brief End tracking on release, Escape, pointer cancellation, blur or unmount. */
 function cancelDrag(event) {
   if (event?.pointerId !== undefined && event.pointerId !== dragPointerId.value) return;
-  if (event?.type === "lostpointercapture" && chart.value?.hasPointerCapture?.(event.pointerId)) return;
+  dragListeners?.abort();
+  dragListeners = null;
   const pointerId = dragPointerId.value;
   dragState.value = null;
   dragIndex.value = null;
@@ -415,6 +419,8 @@ function cancelDrag(event) {
     chart.value.releasePointerCapture(pointerId);
   }
 }
+
+onBeforeUnmount(cancelDrag);
 
 /** @brief Keyboard edits use the same rescale rule as a completed drag. */
 function nudgePoint(index, direction) {
@@ -451,7 +457,11 @@ function applyPreset(name) {
 }
 .deadzone-grid { align-items: start; }
 .deadzone-setting { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-.has-anti-config .deadzone-grid { min-height: 170px; }
+/* Size the shared control row to the taller stick, including optional gain controls. */
+.has-anti-config { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+.has-anti-config .deadzone-grid { row-gap: 8px; margin-bottom: 10px; align-content: start; }
+.anti-controls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; min-height: 32px; }
+.anti-controls .curve-chart-hint { flex-basis: 100%; margin: 0; }
 .anti-toggle { position: relative; display: flex; flex-direction: row; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; }
 .anti-toggle input { position: absolute; opacity: 0; width: 32px; height: 18px; min-height: 0; margin: 0; }
 .anti-track { display: inline-block; flex: 0 0 32px; height: 18px; border-radius: 12px; background: #515b65; }
@@ -460,7 +470,8 @@ function applyPreset(name) {
 .anti-toggle input:checked + .anti-track::after { transform: translateX(14px); }
 .anti-toggle input:focus-visible + .anti-track { outline: 2px solid #5bd3ff; outline-offset: 3px; }
 .anti-toggle:has(input:disabled) { opacity: .5; cursor: default; }
-.anti-gain { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.anti-gain { display: flex; flex: 1 1 145px; align-items: center; gap: 8px; white-space: nowrap; font-size: 12px; }
+.anti-gain input { min-width: 0; height: 28px; margin: 0; }
 .curve-points input { appearance: textfield; -moz-appearance: textfield; padding: 0 2px; }
 .curve-points input::-webkit-inner-spin-button,
 .curve-points input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

@@ -30,9 +30,10 @@
     </div>
     <div v-else-if="section === 'sticks' || section === 'triggers'" class="editor-split">
       <div class="curve-stack">
-        <header class="page-heading">
-          <h1>{{ section === "sticks" ? "Stick response" : "Trigger response" }}</h1>
-          <p>{{ section === "sticks" ? "Each stick uses one radial response curve, not separate X/Y curves." : "Set the relationship between trigger travel and output to change the trigger feel." }}</p>
+        <h1 v-if="section === 'sticks'" class="visually-hidden">Stick response</h1>
+        <header v-else class="page-heading">
+          <h1>Trigger response</h1>
+          <p>Set the relationship between trigger travel and output to change the trigger feel.</p>
         </header>
         <div class="curve-editor-grid">
           <CurveEditor
@@ -65,12 +66,19 @@
         :snapshot="snapshot"
         :calibration="calibration"
         :axis-invert="previewAxisInvert"
-        :detail-kind="section === 'sticks' ? 'sticks' : 'triggers'"
+        :detail-kind="section"
         mode="compact"
         title="Live preview"
         source-label="Firmware processed input"
       />
     </div>
+    <StickRoundnessEditor
+      v-else-if="section === 'shape'"
+      :profile="profile"
+      :snapshot="snapshot"
+      :can-test="canTest"
+      @update="$emit('stick-shape', $event)"
+    />
     <RCFilterEditor
       v-else-if="section === 'rc'"
       :profile="profile"
@@ -133,14 +141,6 @@
         </div>
       </div>
     </section>
-    <div v-else class="advanced-canvas">
-      <StickRoundnessEditor
-        :profile="profile"
-        :snapshot="snapshot"
-        :can-test="canTest"
-        @update="$emit('stick-shape', $event)"
-      />
-    </div>
     </div>
   </div>
 </template>
@@ -176,9 +176,10 @@ function requestMode(select) {
 const previewAxisInvert = computed(() => analogAxisInvert(props.calibration, props.configInfo?.axis_invert));
 const tabs = [
   { id: "system", label: "System" }, { id: "sticks", label: "Sticks" },
+  { id: "shape", label: "Stick shape" },
   { id: "triggers", label: "Triggers" }, { id: "rc", label: "RC" },
   { id: "buttons", label: "Buttons" },
-  { id: "lighting", label: "Lighting" }, { id: "advanced", label: "Advanced" },
+  { id: "lighting", label: "Lighting" },
 ];
 const profileRgb = computed(() => props.profile?.color_rgb || [48, 128, 255]);
 const profileHex = computed(() => `#${profileRgb.value.map((v) => v.toString(16).padStart(2, "0")).join("")}`);

@@ -1,38 +1,22 @@
 <template>
   <div class="rc-page-canvas">
-    <header class="page-heading rc-page-heading">
-      <div>
-        <h1>RC filter</h1>
-        <p>Shape calibrated stick motion before roundness, deadzone, and response curves.</p>
-      </div>
-      <StickSwitcher v-model="selectedStick" />
-    </header>
-
+    <h1 class="visually-hidden">RC filter</h1>
     <CompetitiveRiskWarning />
 
     <div class="editor-split rc-editor-split">
       <div class="rc-editor-stack">
+        <header class="rc-stick-actions">
+          <StickSwitcher v-model="selectedStick" />
+          <button type="button" class="rc-reset-button" aria-label="Restore RC defaults" title="Restore RC defaults" :disabled="isDefaultRc(selectedRc)" @click="resetSelectedRc"><RotateCcw :size="13" aria-hidden="true" /><span>Restore RC defaults</span></button>
+        </header>
         <StickPanelTransition :selected-stick="selectedStick">
           <article
             :key="selectedStick"
             class="rc-stick-card"
           >
-            <header>
-              <div>
-                <h2>{{ selectedStick === 0 ? "Left stick" : "Right stick" }}</h2>
-              </div>
-              <div class="rc-stick-actions">
-                <button type="button" class="rc-reset-button" aria-label="Restore RC defaults" title="Restore RC defaults" :disabled="isDefaultRc(selectedRc)" @click="resetSelectedRc"><RotateCcw :size="13" aria-hidden="true" /><span>Restore RC defaults</span></button>
-                <span class="rc-stick-index">S{{ selectedStick + 1 }}</span>
-              </div>
-            </header>
-
             <section class="rc-stage-card">
               <div class="rc-stage-heading">
-                <div>
-                  <div class="help-label"><strong>Smoothing</strong><HelpTip id="R12" /></div>
-                  <p>Low-pass filtering removes electromagnetic high-frequency noise.</p>
-                </div>
+                <div class="help-label"><strong>Smoothing</strong><HelpTip id="R12" /></div>
                 <label class="rc-stage-switch">
                   <input
                     type="checkbox"
@@ -55,10 +39,7 @@
 
             <section class="rc-stage-card">
               <div class="rc-stage-heading">
-                <div>
-                  <div class="help-label"><strong>Boost</strong><HelpTip id="R13" /></div>
-                  <p>A band-limited derivative adds motion energy without passing the highest-frequency calculation jitter.</p>
-                </div>
+                <div class="help-label"><strong>Boost</strong><HelpTip id="R13" /></div>
                 <label class="rc-stage-switch">
                   <input
                     type="checkbox"
@@ -127,24 +108,16 @@
         details-only
         mode="compact"
         title="Live preview"
-        source-label="Firmware processed input"
       />
     </div>
 
     <section class="rc-frequency-section">
       <header>
-        <div>
-          <h2>Frequency response</h2>
-        </div>
+        <h2>Frequency response</h2>
         <span class="rc-zero-key">0 dB · unchanged amplitude</span>
       </header>
       <div class="rc-chart-shell">
         <canvas ref="chartCanvas" aria-label="RC frequency response chart"></canvas>
-      </div>
-      <div class="rc-frequency-notes">
-        <p><strong>Smoothing</strong> shows high-frequency attenuation from the first low-pass stage.</p>
-        <p><strong>Boost</strong> shows the fast-minus-slow derivative contribution. Positive dB means amplification.</p>
-        <p><strong>Final</strong> is the product of all enabled stages. The highlighted 0 dB line means unchanged amplitude.</p>
       </div>
     </section>
   </div>
