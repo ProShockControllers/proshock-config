@@ -84,3 +84,47 @@ test('editing one legacy ray preserves its neighbors and measures the correct cu
   assert.ok(api.captureResult.value.errorPercent < 0.01);
   scope.stop();
 });
+
+test('preset sliders are independent, and custom editing hides the slider without overwriting points', async () => {
+  const left = createUserShapePreset('circle');
+  const right = createUserShapePreset('square');
+  const props = Vue.reactive({
+    profile: {stick_shape: [{scale_q15:left}, {scale_q15:right}]},
+  });
+  const context = vm.createContext({
+    ...imports, onBeforeUnmount() {}, defineProps: () => props,
+    defineEmits: () => (_, {stickIndex, sector, scaleQ15}) => {
+      props.profile.stick_shape[stickIndex].scale_q15[sector] = scaleQ15;
+    },
+  });
+  const scope = Vue.effectScope();
+  const api = scope.run(() => vm.runInContext(source +
+    '\n({selectedStick, activePreset, selectPreset, overflowPercent, setOverflow, updateSector})', context));
+
+  api.setOverflow(50);
+  assert.equal(api.activePreset.value, 'circle');
+  assert.equal(api.overflowPercent.value, 50);
+  assert.equal(left[2], 39555);
+  assert.deepEqual(right, createUserShapePreset('square'));
+  api.selectedStick.value = 1;
+  api.selectPreset(1, 'octagon');
+  api.setOverflow(0);
+  api.setOverflow(28);
+  assert.equal(api.activePreset.value, 'octagon');
+  assert.deepEqual(right, createUserShapePreset('octagon'));
+  api.selectedStick.value = 0;
+  const adjusted = left.slice();
+  api.selectPreset(0, 'custom');
+  api.setOverflow(90);
+  assert.equal(api.activePreset.value, 'custom');
+  assert.deepEqual(left, adjusted);
+  api.selectPreset(0, 'squircle');
+  api.updateSector(0, 2, 35000);
+  assert.equal(api.activePreset.value, 'custom');
+  assert.equal(left[2], 35000);
+  props.profile = {stick_shape: [{scale_q15:adjusted}]};
+  await Vue.nextTick();
+  assert.equal(api.activePreset.value, 'circle');
+  assert.equal(api.overflowPercent.value, 50);
+  scope.stop();
+});

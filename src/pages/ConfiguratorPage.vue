@@ -71,6 +71,13 @@
         source-label="Firmware processed input"
       />
     </div>
+    <StickRoundnessEditor
+      v-else-if="section === 'shape'"
+      :profile="profile"
+      :snapshot="snapshot"
+      :can-test="canTest"
+      @update="$emit('stick-shape', $event)"
+    />
     <RCFilterEditor
       v-else-if="section === 'rc'"
       :profile="profile"
@@ -133,14 +140,6 @@
         </div>
       </div>
     </section>
-    <div v-else class="advanced-canvas">
-      <StickRoundnessEditor
-        :profile="profile"
-        :snapshot="snapshot"
-        :can-test="canTest"
-        @update="$emit('stick-shape', $event)"
-      />
-    </div>
     </div>
   </div>
 </template>
@@ -176,9 +175,10 @@ function requestMode(select) {
 const previewAxisInvert = computed(() => analogAxisInvert(props.calibration, props.configInfo?.axis_invert));
 const tabs = [
   { id: "system", label: "System" }, { id: "sticks", label: "Sticks" },
+  { id: "shape", label: "Stick shape" },
   { id: "triggers", label: "Triggers" }, { id: "rc", label: "RC" },
   { id: "buttons", label: "Buttons" },
-  { id: "lighting", label: "Lighting" }, { id: "advanced", label: "Advanced" },
+  { id: "lighting", label: "Lighting" },
 ];
 const profileRgb = computed(() => props.profile?.color_rgb || [48, 128, 255]);
 const profileHex = computed(() => `#${profileRgb.value.map((v) => v.toString(16).padStart(2, "0")).join("")}`);

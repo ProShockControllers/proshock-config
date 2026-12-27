@@ -8,6 +8,9 @@ import {
   createLatestFrameUpdate,
   createUserShapePreset,
   detectUserShapePreset,
+  detectShapeMode,
+  shapeAtOverflow,
+  shapeOverflowPercent,
   boundedSectorQ15,
   effectiveShape,
   shapeRadiusAt,
@@ -47,7 +50,7 @@ test("drag updates publish only the latest sample in each animation frame", () =
   assert.equal(published.length, 2);
 });
 
-test("advanced stick shape exposes raw unsigned Q1.15 words", () => {
+test("stick shape exposes raw unsigned Q1.15 words", () => {
   assert.equal(clampUserShapeQ15(0), 0);
   assert.equal(clampUserShapeQ15(32768), USER_SHAPE_Q15_DEFAULT);
   assert.equal(clampUserShapeQ15(65535), USER_SHAPE_Q15_MAX);
@@ -92,4 +95,37 @@ test("legacy tables are displayed in the new range without mutating the draft", 
   assert.equal(boundedSectorQ15(65535, 1), 35468);
   assert.equal(boundedSectorQ15(65535, 2), 46341);
   assert.equal(boundedSectorQ15(37500, 2), 37500);
+});
+
+test("corner overflow scales each ray between the circle, preset and square without drift", () => {
+  const circle = createUserShapePreset("circle");
+  const square = createUserShapePreset("square");
+  assert.deepEqual(shapeAtOverflow("circle", 50).slice(0, 4), [32768, 34118, 39555, 34118]);
+  for (const id of ["circle", "square", "squircle", "octagon"]) {
+    const original = createUserShapePreset(id);
+    assert.deepEqual(shapeAtOverflow(id, shapeOverflowPercent(original)), original);
+    assert.deepEqual(shapeAtOverflow(id, -1), circle);
+    assert.deepEqual(shapeAtOverflow(id, 101), square);
+    let previous = circle;
+    for (let percent = 0; percent <= 100; percent++) {
+      const values = shapeAtOverflow(id, percent);
+      assert.equal(shapeOverflowPercent(values), percent);
+      values.forEach((value, sector) => {
+        assert.ok(Number.isInteger(value) && previous[sector] <= value && value <= square[sector]);
+        assert.equal(value, values[sector % 4]);
+      });
+      const restored = detectShapeMode(values);
+      assert.notEqual(restored, USER_SHAPE_PRESET.CUSTOM);
+      assert.deepEqual(shapeAtOverflow(restored, percent), values);
+      previous = values;
+    }
+  }
+});
+
+test("even a one-unit manual change to a preset or slider shape is custom on reload", () => {
+  for (const percent of [0, 1, 50, 99]) {
+    const values = shapeAtOverflow("circle", percent);
+    values[2]++;
+    assert.equal(detectShapeMode(values), USER_SHAPE_PRESET.CUSTOM);
+  }
 });
