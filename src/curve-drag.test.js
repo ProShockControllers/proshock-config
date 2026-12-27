@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { Q15_ONE, createLinearResponse } from './protocol.js';
 import { responseGeometry, gainFromBoundary, editCurveNode, editInnerBoundary } from './response-plot.js';
 import { CURVE_PRESETS, curvePresetToQ15, validateResponse } from './calibration.js';
@@ -10,7 +10,7 @@ import { CURVE_PRESETS, curvePresetToQ15, validateResponse } from './calibration
 function editor(antiConfig = null) {
   const source = readFileSync(new URL('./CurveEditor.vue', import.meta.url), 'utf8')
     .split('<script setup>')[1].split('</script>')[0].replace(/^import .*;\n/gm, '');
-  const props = { modelValue: createLinearResponse(), antiConfig, antiSupported: true };
+  const props = reactive({ modelValue: createLinearResponse(), antiConfig, antiSupported: true });
   if (antiConfig) props.modelValue.inner_deadzone_q15 = 3277;
   const events = [];
   const handlers = new Function('computed', 'ref', 'Q15_ONE', 'responseGeometry',
@@ -69,6 +69,46 @@ test('release above the original next point commits the proportional tail once',
   h.finishDrag(event(0.7));
   assert.deepEqual(events[0].value.curve.output_q15, expected);
   assert.equal(validateResponse(events[0].value), true);
+});
+
+test('first downward drag of a rescaled neighbor commits the displayed plateau even on a stale release', () => {
+  for (const release of [0.70, 0.75]) {
+    const { handlers: h, props, events, event } = editor();
+    h.startDrag(2, event(0.25));
+    h.dragPoint(event(0.70));
+    h.finishDrag(event(0.70));
+    props.modelValue = events[0].value;
+    const raised = props.modelValue.curve.output_q15;
+    const start = raised[3] / Q15_ONE;
+    assert.ok(Math.abs(start - 0.75) < 1 / Q15_ONE);
+
+    // Drag the first raised point down to its predecessor in one gesture.
+    h.startDrag(3, event(start));
+    h.dragPoint(event(0.70));
+    assert.equal(h.geometry.value.nodes[3].output, h.geometry.value.nodes[2].output);
+    h.finishDrag(event(release));
+    assert.equal(events.length, 2);
+    const expected = [...raised];
+    expected[3] = raised[2];
+    assert.deepEqual(events[1].value.curve.output_q15, expected);
+    assert.equal(validateResponse(events[1].value), true);
+  }
+});
+
+test('a real move back to the grab position or cancellation still discards the downward preview', () => {
+  const { handlers: h, props, events, event } = editor();
+  const original = props.modelValue.curve.output_q15;
+  const start = event(original[3] / Q15_ONE);
+  h.startDrag(3, start);
+  h.dragPoint(event(0.25));
+  h.dragPoint(start);
+  h.finishDrag(start);
+  assert.deepEqual(events[0].value.curve.output_q15, original);
+  h.startDrag(3, start);
+  h.dragPoint(event(0.25));
+  h.cancelDrag({ type: 'pointercancel', pointerId: 1 });
+  h.finishDrag(start);
+  assert.equal(events.length, 1);
 });
 
 test('cancel discards the speculative tail and saturated preview can return', () => {

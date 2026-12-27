@@ -391,14 +391,18 @@ function dragPoint(event) {
 function finishDrag(event) {
   const state = dragState.value;
   if (!state || event.pointerId !== dragPointerId.value) return;
-  dragPoint(event);
-  if (!state.moved) { cancelDrag(); return; }
-  if (dragIndex.value === 0) {
+  const index = dragIndex.value;
+  // A release can repeat the grab coordinate (rounded to a CSS pixel). Keep
+  // the lower preview in that case. A real move back already updated it.
+  const staleRelease = index > 0 && index < 8
+    && state.previewResponse.curve.output_q15[index] < state.response.curve.output_q15[index]
+    && Math.abs(event.clientY - state.startY) < 1;
+  if (!staleRelease) dragPoint(event);
+
+  // Commit the exact preview once, including any clamped or rescaled nodes.
+  if (state.moved) {
     emit("update:modelValue", state.previewResponse);
-    if (state.previewAnti) emit("update:antiConfig", state.previewAnti);
-  } else if (state.ratio !== null) {
-    emit("update:modelValue", { ...state.previewResponse, curve: { ...state.response.curve,
-      output_q15: editCurveNode(state.response.curve.output_q15, dragIndex.value, state.ratio) } });
+    if (index === 0 && state.previewAnti) emit("update:antiConfig", state.previewAnti);
   }
   cancelDrag();
 }
