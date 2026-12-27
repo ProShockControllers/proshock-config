@@ -71,10 +71,6 @@
         viewBox="0 0 440 250"
         role="group"
         :aria-label="`${label} input to output response curve`"
-        @pointermove="dragPoint"
-        @pointerup="finishDrag"
-        @pointercancel="cancelDrag"
-        @lostpointercapture="cancelDrag"
         @keydown.esc.prevent="cancelDrag"
       >
         <rect :x="chartBounds.left" :y="chartBounds.top" :width="geometry.inner * 366" height="200" :fill="geometry.active ? '#f59e0b' : '#808890'" fill-opacity="0.2" />
@@ -165,7 +161,7 @@
 
 <script setup>
 import { Clipboard, Copy } from "@lucide/vue";
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { Q15_ONE } from "./protocol.js";
 import { CURVE_PRESETS, curvePresetToQ15, validateResponse } from "./calibration.js";
 import { responseGeometry, gainFromBoundary, editCurveNode, editInnerBoundary } from "./response-plot.js";
@@ -186,6 +182,7 @@ const chart = ref(null);
 const dragIndex = ref(null);
 const dragPointerId = ref(null);
 const dragState = ref(null);
+let dragListeners = null;
 const gainGesture = ref(false);
 const chartBounds = {
   left: 54,
@@ -339,7 +336,15 @@ function startDrag(index, event) {
     nodeX: chartX(node.input), nodeY: chartY(node.output), moved: false };
   event.preventDefault?.();
   event.currentTarget?.focus?.({ preventScroll: true });
-  chart.value?.setPointerCapture?.(event.pointerId);
+
+  // Keep tracking this pointer even if the SVG loses capture before pointerup.
+  dragListeners = new AbortController();
+  const options = { capture: true, signal: dragListeners.signal };
+  window.addEventListener("pointermove", dragPoint, options);
+  window.addEventListener("pointerup", finishDrag, options);
+  window.addEventListener("pointercancel", cancelDrag, options);
+  window.addEventListener("blur", cancelDrag, { signal: dragListeners.signal });
+  chart.value.setPointerCapture?.(event.pointerId);
 }
 
 /** @brief Preview from the grabbed node and frozen SVG transform, not its moving layout. */
@@ -392,14 +397,9 @@ function finishDrag(event) {
   const state = dragState.value;
   if (!state || event.pointerId !== dragPointerId.value) return;
   const index = dragIndex.value;
-  // A release can repeat the grab coordinate (rounded to a CSS pixel). Keep
-  // the lower preview in that case. A real move back already updated it.
-  const staleRelease = index > 0 && index < 8
-    && state.previewResponse.curve.output_q15[index] < state.response.curve.output_q15[index]
-    && Math.abs(event.clientY - state.startY) < 1;
-  if (!staleRelease) dragPoint(event);
-
-  // Commit the exact preview once, including any clamped or rescaled nodes.
+  // Once a move has rendered, pointerup only confirms that preview. A fast
+  // gesture may deliver the release as its only sample after pointerdown.
+  if (!state.moved) dragPoint(event);
   if (state.moved) {
     emit("update:modelValue", state.previewResponse);
     if (index === 0 && state.previewAnti) emit("update:antiConfig", state.previewAnti);
@@ -407,10 +407,11 @@ function finishDrag(event) {
   cancelDrag();
 }
 
-/** @brief Discard uncommitted previews on Escape, pointer cancellation or capture loss. */
+/** @brief End tracking on release, Escape, pointer cancellation, blur or unmount. */
 function cancelDrag(event) {
   if (event?.pointerId !== undefined && event.pointerId !== dragPointerId.value) return;
-  if (event?.type === "lostpointercapture" && chart.value?.hasPointerCapture?.(event.pointerId)) return;
+  dragListeners?.abort();
+  dragListeners = null;
   const pointerId = dragPointerId.value;
   dragState.value = null;
   dragIndex.value = null;
@@ -419,6 +420,8 @@ function cancelDrag(event) {
     chart.value.releasePointerCapture(pointerId);
   }
 }
+
+onBeforeUnmount(cancelDrag);
 
 /** @brief Keyboard edits use the same rescale rule as a completed drag. */
 function nudgePoint(index, direction) {

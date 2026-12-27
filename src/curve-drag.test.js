@@ -13,17 +13,21 @@ function editor(antiConfig = null) {
   const props = reactive({ modelValue: createLinearResponse(), antiConfig, antiSupported: true });
   if (antiConfig) props.modelValue.inner_deadzone_q15 = 3277;
   const events = [];
-  const handlers = new Function('computed', 'ref', 'Q15_ONE', 'responseGeometry',
+  const window = new EventTarget();
+  let unmount;
+  const handlers = new Function('window', 'onBeforeUnmount', 'computed', 'ref', 'Q15_ONE', 'responseGeometry',
     'gainFromBoundary', 'editCurveNode', 'editInnerBoundary', 'CURVE_PRESETS', 'curvePresetToQ15', 'validateResponse',
     'defineProps', 'defineEmits', source + '\nreturn { chart, geometry, tailPreviewActive, setExactDeadzone, setGain, startDrag, dragPoint, finishDrag, cancelDrag };')(
-      computed, ref, Q15_ONE, responseGeometry, gainFromBoundary, editCurveNode, editInnerBoundary,
+      window, (callback) => { unmount = callback; }, computed, ref, Q15_ONE, responseGeometry, gainFromBoundary, editCurveNode, editInnerBoundary,
       CURVE_PRESETS, curvePresetToQ15, validateResponse,
       () => props, () => (name, value) => events.push({ name, value }),
     );
   handlers.chart.value = { getBoundingClientRect: () => ({ top: 0, height: 250, left: 0, width: 440 }),
     setPointerCapture() {}, hasPointerCapture: () => true, releasePointerCapture() {} };
   const event = (output) => ({ pointerId: 1, button: 0, clientY: 220 - output * 200 });
-  return { handlers, props, events, event };
+  const send = (type, output, pointerId = 1) =>
+    window.dispatchEvent(Object.assign(new Event(type), event(output), { pointerId }));
+  return { handlers, props, events, event, send, unmount };
 }
 
 test('tail rescale preserves remaining headroom ratios and the fixed endpoint', () => {
@@ -66,9 +70,49 @@ test('release above the original next point commits the proportional tail once',
   const expected = editCurveNode(props.modelValue.curve.output_q15, 2, 0.7);
   h.startDrag(2, event(0.25));
   h.dragPoint(event(0.9));
+  h.dragPoint(event(0.7));
   h.finishDrag(event(0.7));
   assert.deepEqual(events[0].value.curve.output_q15, expected);
   assert.equal(validateResponse(events[0].value), true);
+});
+
+test('capture loss and stale release cannot undo an upward drag or the following downward drag', () => {
+  const { handlers: h, props, events, event, send } = editor();
+  const expected = editCurveNode(props.modelValue.curve.output_q15, 2, 0.7);
+  h.startDrag(2, event(0.25));
+  send('pointermove', 0.5);
+  h.chart.value.hasPointerCapture = () => false;
+  send('lostpointercapture', 0.5);
+  send('pointermove', 0.7);
+  send('pointerup', 0.25, 2);
+  assert.equal(h.tailPreviewActive.value, true);
+  send('pointerup', 0.25);
+  send('pointerup', 0.7);
+  assert.equal(events.length, 1);
+  assert.deepEqual(events[0].value.curve.output_q15, expected);
+  props.modelValue = events[0].value;
+
+  h.startDrag(3, event(expected[3] / Q15_ONE));
+  send('pointermove', 0.7);
+  send('lostpointercapture', 0.7);
+  send('pointerup', 0.75);
+  assert.equal(events.length, 2);
+  expected[3] = expected[2];
+  assert.deepEqual(events[1].value.curve.output_q15, expected);
+});
+
+test('pointer cancellation, blur and unmount discard the preview and stop tracking', () => {
+  for (const reason of ['pointercancel', 'blur', 'unmount']) {
+    const { handlers: h, events, event, send, unmount } = editor();
+    h.startDrag(2, event(0.25));
+    send('pointermove', 0.7);
+    assert.equal(h.tailPreviewActive.value, true);
+    if (reason === 'unmount') unmount();
+    else send(reason, 0.7);
+    assert.equal(h.tailPreviewActive.value, false);
+    send('pointerup', 0.7);
+    assert.equal(events.length, 0);
+  }
 });
 
 test('first downward drag of a rescaled neighbor commits the displayed plateau even on a stale release', () => {
@@ -198,12 +242,12 @@ test('grabbing the edge of a node without dragging does not change any values', 
 });
 
 test('layout movement and unrelated capture events cannot swallow an active gesture', () => {
-  const { handlers: h, events, event } = editor();
+  const { handlers: h, events, event, send } = editor();
   h.startDrag(2, event(0.25));
   h.chart.value.getBoundingClientRect = () => ({ top: 100, left: 100, height: 500, width: 880 });
-  h.cancelDrag({ type: 'lostpointercapture', pointerId: 2 });
-  h.cancelDrag({ type: 'lostpointercapture', pointerId: 1 });
-  h.finishDrag(event(0.7));
+  send('lostpointercapture', 0.25, 2);
+  send('lostpointercapture', 0.25);
+  send('pointerup', 0.7);
   assert.equal(events.length, 1);
   assert.ok(Math.abs(events[0].value.curve.output_q15[2] / Q15_ONE - 0.7) < 0.0001);
   h.startDrag(3, event(0.375));
