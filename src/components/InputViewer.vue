@@ -2,14 +2,14 @@
   <section class="input-viewer" :class="`input-viewer--${mode}`">
     <header class="section-heading">
       <div>
-        <p class="eyebrow">{{ viewMode === "processed" ? sourceLabel : "Raw ADC input" }}</p>
+        <p v-if="!compactLabels" class="eyebrow">{{ viewMode === "processed" ? sourceLabel : "Raw ADC input" }}</p>
         <h2>{{ title }}</h2>
       </div>
       <div class="sample-meta">
-        <button type="button" :class="{ active: viewMode === 'processed' }" @click="viewMode = 'processed'">Processed</button>
-        <button type="button" :class="{ active: viewMode === 'raw' }" @click="viewMode = 'raw'">Raw</button>
-        <span>Input preview</span>
-        <span>Seq {{ activeSequence }}</span>
+        <button type="button" :class="{ active: viewMode === 'processed' }" :aria-pressed="viewMode === 'processed'" @click="viewMode = 'processed'">Processed</button>
+        <button type="button" :class="{ active: viewMode === 'raw' }" :aria-pressed="viewMode === 'raw'" @click="viewMode = 'raw'">Raw</button>
+        <span v-if="!compactLabels">Input preview</span>
+        <span v-if="!compactLabels">Seq {{ activeSequence }}</span>
       </div>
     </header>
     <ControllerVisual
@@ -62,6 +62,7 @@ const props = defineProps({
   detailsOnly: { type: Boolean, default: false },
 });
 
+const compactLabels = computed(() => props.detailKind === "sticks");
 const buttons = [
   "Square", "Cross", "Circle", "Triangle", "L1", "R1", "L2", "R2",
   "Create", "Options", "L3", "R3", "PS", "Touchpad",

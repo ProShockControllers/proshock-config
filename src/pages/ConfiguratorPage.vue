@@ -30,9 +30,10 @@
     </div>
     <div v-else-if="section === 'sticks' || section === 'triggers'" class="editor-split">
       <div class="curve-stack">
-        <header class="page-heading">
-          <h1>{{ section === "sticks" ? "Stick response" : "Trigger response" }}</h1>
-          <p>{{ section === "sticks" ? "Each stick uses one radial response curve, not separate X/Y curves." : "Set the relationship between trigger travel and output to change the trigger feel." }}</p>
+        <h1 v-if="section === 'sticks'" class="visually-hidden">Stick response</h1>
+        <header v-else class="page-heading">
+          <h1>Trigger response</h1>
+          <p>Set the relationship between trigger travel and output to change the trigger feel.</p>
         </header>
         <div class="curve-editor-grid">
           <CurveEditor
@@ -65,7 +66,7 @@
         :snapshot="snapshot"
         :calibration="calibration"
         :axis-invert="previewAxisInvert"
-        :detail-kind="section === 'sticks' ? 'sticks' : 'triggers'"
+        :detail-kind="section"
         mode="compact"
         title="Live preview"
         source-label="Firmware processed input"

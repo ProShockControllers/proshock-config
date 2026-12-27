@@ -206,6 +206,10 @@ label { display: grid; gap: 8px; color: var(--secondary); font-size: 13px; }
 .roundness-toolbar > div:last-child { display: flex; gap: 5px; }
 .roundness-toolbar button { min-height: 28px; padding: 0 8px; font-size: 9px; }
 .roundness-toolbar button.active { border-color: rgba(255,100,124,.45); color: var(--danger); }
+.roundness-preview--compact .roundness-toolbar { order: 1; flex-flow: row wrap; align-items: center; }
+.roundness-preview--compact .roundness-toolbar > div:last-child { display: flex; flex: 1; gap: 8px; }
+.roundness-preview--compact .roundness-toolbar button { flex: 1; min-height: 32px; font-size: 12px; }
+.roundness-preview--compact .roundness-toolbar small { font-size: 12px; }
 .roundness-stick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .roundness-stick { min-width: 0; display: grid; justify-items: center; gap: 8px; padding: 11px; border: 1px solid var(--border); background: rgba(var(--ui-ink-rgb, 255,255,255),.018); }
 .roundness-stick > header { width: 100%; display: flex; justify-content: space-between; gap: 8px; }
@@ -329,17 +333,15 @@ label { display: grid; gap: 8px; color: var(--secondary); font-size: 13px; }
 .lighting-enabled-note { border-left-color: var(--success); }
 .button-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 24px; }
 .rc-page-canvas { display: grid; gap: 26px; max-width: 1280px; }
-.rc-page-heading { max-width: none; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
+.rc-page-canvas > .competitive-risk-warning { margin-bottom: 0; }
 .rc-editor-split { align-items: start; }
+.rc-editor-split .input-viewer { padding-top: 10px; }
+.rc-editor-split .response-detail { margin-top: 14px; padding-top: 0; border: 0; }
 .rc-editor-stack { min-width: 0; display: grid; gap: 16px; }
 .rc-stick-card { display: grid; gap: 14px; padding: 17px; border: 1px solid var(--border); background: rgba(var(--ui-ink-rgb, 255,255,255),.014); }
-.rc-stick-card > header { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-bottom: 13px; border-bottom: 1px solid var(--border); }
-.rc-stick-card > header h2 { margin: 3px 0 0; font-size: 15px; }
-.rc-stick-index { color: var(--accent); font: 10px var(--font-mono); }
 .rc-stage-card { display: grid; gap: 10px; padding: 13px 14px; border: 1px solid rgba(var(--ui-ink-rgb, 255,255,255),.065); background: rgba(var(--ui-surface-rgb, 7,12,17),.46); }
-.rc-stage-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 16px; }
+.rc-stage-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; }
 .rc-stage-heading strong { font-size: 12px; }
-.rc-stage-heading p { max-width: 620px; margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .toggle-field { display: flex; align-items: center; gap: 7px; min-height: 30px; color: var(--secondary); font: 10px var(--font-mono); }
 .toggle-field input { width: 16px; height: 16px; min-height: 0; margin: 0; accent-color: var(--accent); }
 .rc-control-row { min-width: 0; display: grid; grid-template-columns: minmax(145px, .7fr) minmax(120px, 1fr) 76px; align-items: center; gap: 13px; padding-top: 10px; border-top: 1px solid rgba(var(--ui-ink-rgb, 255,255,255),.055); }
@@ -353,9 +355,6 @@ label { display: grid; gap: 8px; color: var(--secondary); font-size: 13px; }
 .rc-zero-key { padding: 6px 9px; border: 1px dashed rgba(var(--ui-ink-rgb, 255,255,255),.35); color: var(--secondary); font: 9px var(--font-mono); }
 .rc-chart-shell { width: 100%; min-width: 0; height: 390px; overflow: hidden; padding: 14px; border: 1px solid var(--border); background: var(--inset-background, #0b1118); }
 .rc-chart-shell canvas { width: 100% !important; max-width: 100%; min-width: 0; }
-.rc-frequency-notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.rc-frequency-notes p { margin: 0; padding: 11px 13px; border-left: 2px solid var(--accent); background: rgba(var(--accent-rgb),.04); color: var(--muted); font-size: 10px; line-height: 1.55; }
-.rc-frequency-notes strong { color: var(--secondary); }
 .data-list { max-width: 960px; margin: 0; border-top: 1px solid var(--border); }
 .data-list > div { display: grid; grid-template-columns: minmax(180px, .6fr) 1fr; gap: 20px; padding: 13px 0; border-bottom: 1px solid var(--border); }
 .data-list dd { margin: 0; font: 12px var(--font-mono); }
@@ -924,7 +923,6 @@ input[type=range] { width: 100%; padding: 0; accent-color: var(--accent); }
   .check-list li { grid-template-columns: 42px 1fr; }
   .check-list li > small { grid-column: 2; }
   .curve-points { grid-template-columns: repeat(3, 1fr); }
-  .rc-frequency-notes { grid-template-columns: 1fr; }
   .form-section > label { grid-template-columns: 1fr; padding: 10px 0; }
   .event-log > div { grid-template-columns: 1fr; gap: 4px; }
   .firmware-phase-list { grid-template-columns: 1fr; }
@@ -958,7 +956,6 @@ input[type=range] { width: 100%; padding: 0; accent-color: var(--accent); }
   .rc-control-row { grid-template-columns: minmax(0, 1fr) 72px; }
   .rc-control-row > input[type=range] { grid-column: 1 / -1; grid-row: 2; }
   .rc-number-input { grid-column: 2; grid-row: 1; }
-  .rc-stage-heading { grid-template-columns: 1fr; }
   .toggle-field { justify-self: start; }
   .rc-frequency-section > header { align-items: start; flex-direction: column; }
   .rc-chart-shell { height: 330px; padding: 8px; }
@@ -1013,7 +1010,7 @@ input[type=range] { width: 100%; padding: 0; accent-color: var(--accent); }
   .macro-step-output-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .macro-recorder-modal > footer { justify-content: stretch; }
   .macro-recorder-modal > footer button { flex: 1 1 auto; }
-  .roundness-stick-grid, .response-trigger-grid { grid-template-columns: 1fr; }
+  .roundness-preview:not(.roundness-preview--compact) .roundness-stick-grid, .response-trigger-grid { grid-template-columns: 1fr; }
   .roundness-toolbar { align-items: flex-start; flex-direction: column; }
   .roundness-editor-heading { align-items: flex-start; flex-direction: column; }
   .roundness-test-actions { justify-content: flex-start; }

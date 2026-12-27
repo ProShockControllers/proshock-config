@@ -36,14 +36,6 @@
           :value="percent(displayResponse.inner_deadzone_q15)"
           @input="setDeadzone('inner_deadzone_q15', $event.target.value)"
         >
-        <template v-if="antiConfig">
-          <label class="anti-toggle"><input type="checkbox" role="switch" :checked="!!antiConfig.anti_deadzone_enabled" :disabled="!antiSupported" @change="setAntiEnabled($event.target.checked)"><span class="anti-track" aria-hidden="true"></span><span>Anti-deadzone</span></label>
-          <p v-if="!antiSupported" class="curve-chart-hint">Update firmware to use anti-deadzone.</p>
-          <label v-if="antiConfig.anti_deadzone_enabled || gainGesture" class="anti-gain">Gain {{ geometry.gain.toFixed(1) }}×
-            <input type="range" min="0" max="5" step="0.1" :value="geometry.gain" :disabled="!antiSupported || !geometry.inner" :aria-label="`${label} anti-deadzone gain`" @input="setGain(Number($event.target.value) * 10)" @pointerdown="gainGesture = true" @pointerup="gainGesture = false" @pointercancel="gainGesture = false" @lostpointercapture="gainGesture = false" @blur="gainGesture = false">
-          </label>
-          <p v-if="antiConfig.anti_deadzone_enabled && !geometry.inner" class="curve-chart-hint">Anti-deadzone is ignored when inner deadzone is 0%.</p>
-        </template>
       </div>
       <div class="deadzone-setting">
         <div class="deadzone-heading"><div class="help-label"><span>Outer deadzone</span><HelpTip v-if="showHelp" id="R09" /></div><label class="deadzone-inline-label"><input
@@ -62,8 +54,15 @@
           @input="setDeadzone('outer_deadzone_q15', $event.target.value)"
         >
       </div>
+      <div v-if="antiConfig" class="anti-controls">
+        <label class="anti-toggle"><input type="checkbox" role="switch" :checked="!!antiConfig.anti_deadzone_enabled" :disabled="!antiSupported" @change="setAntiEnabled($event.target.checked)"><span class="anti-track" aria-hidden="true"></span><span>Anti-deadzone</span></label>
+        <label v-if="antiConfig.anti_deadzone_enabled || gainGesture" class="anti-gain">Gain {{ geometry.gain.toFixed(1) }}×
+          <input type="range" min="0" max="5" step="0.1" :value="geometry.gain" :disabled="!antiSupported || !geometry.inner" :aria-label="`${label} anti-deadzone gain`" @input="setGain(Number($event.target.value) * 10)" @pointerdown="gainGesture = true" @pointerup="gainGesture = false" @pointercancel="gainGesture = false" @lostpointercapture="gainGesture = false" @blur="gainGesture = false">
+        </label>
+        <p v-if="!antiSupported" class="curve-chart-hint">Update firmware to use anti-deadzone.</p>
+        <p v-if="antiConfig.anti_deadzone_enabled && !geometry.inner" class="curve-chart-hint">Anti-deadzone is ignored when inner deadzone is 0%.</p>
+      </div>
     </div>
-    <p v-if="antiConfig" class="curve-chart-hint">The first segment sets center response. Stick shape scales the result after the curve.</p>
     <div class="curve-chart-shell">
       <svg
         ref="chart"
@@ -152,10 +151,10 @@
           >
         </label>
       </div>
+      <p v-if="!valid" class="inline-error">
+        Curve nodes must be monotonic and within 0–100%, and deadzones must leave a usable range.
+      </p>
     </div>
-    <p v-if="!valid" class="inline-error">
-      Curve nodes must be monotonic and within 0–100%, and deadzones must leave a usable range.
-    </p>
   </section>
 </template>
 
@@ -458,7 +457,11 @@ function applyPreset(name) {
 }
 .deadzone-grid { align-items: start; }
 .deadzone-setting { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-.has-anti-config .deadzone-grid { min-height: 170px; }
+/* Size the shared control row to the taller stick, including optional gain controls. */
+.has-anti-config { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+.has-anti-config .deadzone-grid { row-gap: 8px; margin-bottom: 10px; align-content: start; }
+.anti-controls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; min-height: 32px; }
+.anti-controls .curve-chart-hint { flex-basis: 100%; margin: 0; }
 .anti-toggle { position: relative; display: flex; flex-direction: row; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; }
 .anti-toggle input { position: absolute; opacity: 0; width: 32px; height: 18px; min-height: 0; margin: 0; }
 .anti-track { display: inline-block; flex: 0 0 32px; height: 18px; border-radius: 12px; background: #515b65; }
@@ -467,7 +470,8 @@ function applyPreset(name) {
 .anti-toggle input:checked + .anti-track::after { transform: translateX(14px); }
 .anti-toggle input:focus-visible + .anti-track { outline: 2px solid #5bd3ff; outline-offset: 3px; }
 .anti-toggle:has(input:disabled) { opacity: .5; cursor: default; }
-.anti-gain { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.anti-gain { display: flex; flex: 1 1 145px; align-items: center; gap: 8px; white-space: nowrap; font-size: 12px; }
+.anti-gain input { min-width: 0; height: 28px; margin: 0; }
 .curve-points input { appearance: textfield; -moz-appearance: textfield; padding: 0 2px; }
 .curve-points input::-webkit-inner-spin-button,
 .curve-points input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

@@ -1,11 +1,11 @@
 <template>
   <section class="response-detail" :aria-label="`${sourceLabel} ${kind} detail`">
-    <header>
-      <span>{{ kind === "sticks" ? "Stick position detail" : "Trigger pressure detail" }}</span>
+    <header v-if="kind === 'triggers'">
+      <span>Trigger pressure detail</span>
       <small>{{ sourceLabel }}</small>
     </header>
 
-    <StickRoundnessPreview v-if="kind === 'sticks'" :stick-values="stickValues" />
+    <StickRoundnessPreview v-if="kind === 'sticks'" :stick-values="stickValues" compact />
 
     <div v-else class="response-trigger-grid">
       <article v-for="trigger in triggerPoints" :key="trigger.label" class="response-trigger">
