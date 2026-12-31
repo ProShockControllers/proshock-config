@@ -36,57 +36,17 @@
 .bounds-row input { width: 100%; min-width: 0; font-size: 14px; }
 .bounds-labels { color: var(--secondary); font-size: 12px; }
 .bounds-center { color: var(--secondary); font-family: var(--font-mono); }
-.shape-workspace .shape-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 18px; }
-.shape-heading h1 { margin-bottom: 6px; }
-.shape-heading p { margin: 0; font-size: 14px; }
-.shape-editor-panel { display: grid; grid-template-columns: minmax(300px, 460px) minmax(280px, 1fr); gap: 22px 32px; max-width: 1140px; }
-.shape-chart-column { min-width: 0; }
-.shape-overflow { width: min(100%, 400px); margin: 14px auto 18px; }
-.shape-overflow header, .shape-overflow-scale { display: flex; align-items: center; justify-content: space-between; }
-.shape-overflow header { font-size: 14px; font-weight: 600; }
-.shape-overflow output { color: var(--accent); font: 600 15px var(--font-mono); }
-.shape-overflow input[type=range] { display: block; height: 28px; margin: 2px 0; cursor: pointer; }
-.shape-overflow-scale { font-size: 12px; color: var(--secondary); }
-.shape-workspace .roundness-drag-chart { max-width: 400px; margin-inline: auto; }
-.shape-workspace .roundness-standard-circle { stroke: #a2adba; stroke-dasharray: 6 5; }
-.shape-workspace .roundness-tolerance-guide { stroke: #6d798866; }
-.shape-workspace .roundness-measured-segment { stroke-dasharray: 2 5; }
-.shape-workspace .roundness-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; max-width: 400px; margin: 10px auto 0; padding: 0; border: 0; background: transparent; }
-.shape-workspace .roundness-legend span { font-size: 12px; }
-.shape-workspace .roundness-legend .standard { color: #a2adba; }
-.shape-workspace .roundness-legend .standard::before { background: transparent; border-top: 2px dashed #a2adba; height: 0; }
-.shape-controls { display: grid; align-content: start; gap: 22px; }
-.shape-controls h2 { font-size: 16px; margin: 0 0 12px; }
-.shape-workspace .roundness-preset-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.shape-workspace .roundness-preset-row button { font-size: 13px; min-height: 38px; padding: 6px 10px; }
-.shape-test-section { border-top: 1px solid var(--border); padding-top: 18px; }
-.shape-test-section > header { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
-.shape-test-section p { font-size: 13px; margin: 0 0 14px; }
-.shape-workspace .roundness-result-badge { font-size: 12px; }
-.shape-workspace .roundness-test-actions { justify-content: start; margin-bottom: 14px; }
-.shape-workspace .roundness-test-actions button { font-size: 13px; }
-.shape-workspace .roundness-test-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
-.shape-workspace .roundness-test-summary dt { font-size: 12px; color: var(--secondary); }
-.shape-workspace .roundness-test-summary dd { font-size: 20px; padding-top: 4px; }
-.shape-workspace .roundness-precision-values { grid-column: 1 / -1; }
-.shape-workspace .roundness-precision-values summary, .shape-workspace .roundness-raw-grid input { font-size: 14px; }
-.shape-workspace .roundness-precision-values p, .shape-workspace .roundness-raw-grid small, .shape-workspace .roundness-raw-grid b { font-size: 12px; }
-.shape-workspace .roundness-raw-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1100px) {
   .header-settings-status { display: none; }
   .system-settings { --system-label-width: 200px; }
-  .shape-editor-panel { grid-template-columns: minmax(280px, 1fr) minmax(270px, 1fr); gap: 20px; }
 }
 @media (max-width: 700px) {
-  .shape-editor-panel { grid-template-columns: 1fr; }
-  .shape-workspace .shape-heading { align-items: flex-start; flex-direction: column; }
   .system-pollrate, .debounce-control { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
   .system-pollrate > span, .setting-label { padding-top: 0; }
   .debounce-inputs { grid-template-columns: minmax(0, 1fr) 110px; }
   .debounce-inputs > button { grid-column: 1 / -1; justify-self: start; }
   .debounce-control .field-error { grid-column: 1; }
   .bounds-row { grid-template-columns: 42px minmax(65px, 1fr) 50px minmax(65px, 1fr); gap: 8px; }
-  .shape-workspace .roundness-raw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* RC stage switches keep their settings visible while disabled. */
@@ -101,9 +61,8 @@
 
 /* Content and Apply footer share one width boundary on every configuration page. */
 .configurator-content { width: 100%; min-width: 0; }
-.configurator-content[data-section="rc"], .configurator-content[data-section="shape"] { max-width: 1280px; }
 .configurator-content[data-section="lighting"] { max-width: 980px; }
-.configurator-content > .rc-page-canvas, .configurator-content > .lighting-section { max-width: none; }
+.configurator-content > .lighting-section { max-width: none; }
 
 .header-language-button { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
 .language-menu { width: 160px; }

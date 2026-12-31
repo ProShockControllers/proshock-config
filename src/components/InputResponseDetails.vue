@@ -5,7 +5,7 @@
       <small>{{ sourceLabel }}</small>
     </header>
 
-    <StickRoundnessPreview v-if="kind === 'sticks'" :stick-values="stickValues" compact />
+    <StickRoundnessPreview v-if="kind === 'sticks'" :stick-values="stickValues" :test-session="testSession" compact />
 
     <div v-else class="response-trigger-grid">
       <article v-for="trigger in triggerPoints" :key="trigger.label" class="response-trigger">
@@ -28,6 +28,7 @@ import StickRoundnessPreview from "./StickRoundnessPreview.vue";
 
 const props = defineProps({
   kind: { type: String, required: true },
+  testSession: { type: Object, default: null },
   stickValues: { type: Array, required: true },
   triggerValues: { type: Array, required: true },
   sourceLabel: { type: String, required: true },

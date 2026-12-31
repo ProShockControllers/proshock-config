@@ -1,0 +1,402 @@
+/* Align all three pairs in the left column. Reserve the right column for live input. */
+.configurator-page.stick-page { --stick-anchor: 114px; padding-bottom: 0; }
+.stick-page .subtabs {
+  position: sticky;
+  top: 52px;
+  z-index: 12;
+}
+.stick-page .subtabs:has(.back-to-curves) { background: var(--bg-canvas); }
+.stick-page .subtabs .back-to-curves {
+  color: var(--accent);
+  font-size: 13px;
+  margin-left: auto;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.stick-page .editor-split {
+  grid-template-columns: minmax(0, 1fr) clamp(246px, 25vw, 360px);
+  grid-template-areas:
+    "curves preview"
+    "shape preview"
+    "filters preview";
+  align-items: start;
+  gap: 20px clamp(16px, 3vw - 12px, 28px);
+}
+.stick-page .curve-stack { grid-area: curves; }
+.stick-shapes { grid-area: shape; }
+.stick-filters { grid-area: filters; }
+.stick-page .input-viewer {
+  grid-area: preview;
+  position: sticky;
+  top: var(--stick-anchor);
+  max-height: calc(100dvh - var(--stick-anchor) - 94px - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border-bottom: 0;
+}
+/* Keep keyboard focus between the sticky navigation and the Apply / Save footer. */
+.stick-page .editor-split :is(button, select, input, [tabindex]) { scroll-margin-block: var(--stick-anchor) 96px; }
+.stick-page .stick-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  min-width: 0;
+}
+.stick-shapes, .stick-filters { min-width: 0; scroll-margin-top: var(--stick-anchor); }
+.stick-panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: rgba(var(--ui-ink-rgb, 255,255,255),.015);
+  padding: 18px;
+}
+.stick-panel-heading, .stick-presets label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.stick-presets { margin-bottom: 14px; }
+.stick-page .stick-panel-heading :is(button,select), .stick-page .curve-toolbar select {
+  min-height: 34px;
+  max-width: 100%;
+  padding-inline: 9px;
+  font-size: 14px;
+}
+.stick-page .stick-panel-heading h2, .stick-curve .response-head strong { font-size: 16px; }
+.stick-page :is(.stick-panel, .stick-curve) input[type=range] {
+  appearance: none;
+  min-width: 0;
+  min-height: 32px;
+  height: 32px;
+  margin: 0;
+  border: 0;
+  background: linear-gradient(to right, var(--accent) var(--fill), var(--border-strong) var(--fill)) center / 100% 3px no-repeat;
+  cursor: pointer;
+}
+.stick-page :is(.stick-panel, .stick-curve) input[type=range]:disabled { cursor: not-allowed; }
+.stick-page :is(.stick-panel, .stick-curve) input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.stick-page :is(.stick-panel, .stick-curve) input[type=range]::-moz-range-thumb {
+  border: 0;
+  background: var(--accent);
+}
+.stick-page input[type=number] { appearance: textfield; font-variant-numeric: tabular-nums; }
+.stick-page input[type=number]::-webkit-inner-spin-button,
+.stick-page input[type=number]::-webkit-outer-spin-button { appearance: none; margin: 0; }
+
+/* Keep the value and its unit aligned to the same edge, including at 0%. */
+.stick-curve .deadzone-grid {
+  --zone-label: 136px;
+  --zone-value: 70px;
+  --zone-gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 5px;
+  margin: 0 0 6px;
+}
+:lang(zh) .stick-curve .deadzone-grid { --zone-label: 74px; }
+.stick-curve .deadzone-grid .deadzone-setting {
+  display: grid;
+  grid-template-columns: var(--zone-label) minmax(0, 1fr) var(--zone-value);
+  gap: var(--zone-gap);
+  align-items: center;
+  font-size: 15px;
+}
+.stick-curve .deadzone-heading { display: contents; }
+.stick-curve .deadzone-heading .help-label { gap: 4px; white-space: nowrap; }
+.stick-curve .deadzone-inline-label { position: relative; grid-area: 1 / 3; margin: 0; min-width: 0; }
+.stick-curve .deadzone-exact-input {
+  width: 100%;
+  min-height: 32px;
+  padding: 3px 24px 3px 4px;
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+.stick-curve .deadzone-inline-label > span { position: absolute; right: 8px; pointer-events: none; }
+.stick-curve .deadzone-setting:is(:hover,:focus-within) .help-label { color: var(--text); }
+@media (hover: hover) {
+  .stick-curve .deadzone-setting .help-tip { opacity: 0; }
+  .stick-curve .deadzone-setting:is(:hover,:focus-within) .help-tip,
+  .stick-curve .deadzone-setting .help-tip:has([aria-expanded=true]) { opacity: 1; }
+}
+.stick-curve .deadzone-grid .anti-controls { container-type: inline-size; flex-wrap: nowrap; gap: var(--zone-gap); min-width: 0; }
+.stick-curve .anti-controls .anti-toggle, .stick-curve .anti-controls .anti-gain {
+  gap: var(--zone-gap);
+  color: var(--secondary);
+  font-size: 15px;
+}
+.stick-curve .anti-toggle input { left: calc(var(--zone-label) + var(--zone-gap)); cursor: pointer; }
+.stick-curve .anti-toggle > span:last-child { order: -1; width: var(--zone-label); }
+.stick-curve .anti-controls .anti-gain { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr var(--zone-value); }
+.stick-curve .anti-gain output { padding-right: 8px; color: var(--text); text-align: right; }
+.stick-curve .anti-controls:has(.curve-chart-hint) .anti-gain { display: none; }
+.stick-curve .anti-controls .curve-chart-hint { flex: 1; font-size: 14px; margin: 0; }
+
+/* An edited boundary is a temporary guide, independent of the saved curve. */
+.stick-curve .zone-limits line {
+  opacity: 0;
+  pointer-events: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+.stick-curve:has(.boosted) line.inner-zone { stroke: var(--warning); }
+.stick-curve:has([data-zone=inner]:hover),
+.stick-curve:has([data-zone=inner]:focus-within):not(:has([data-zone=outer]:hover)) { --inner-guide: 1; --inner-fill: var(--accent); }
+.stick-curve:has([data-zone=outer]:hover),
+.stick-curve:has([data-zone=outer]:focus-within):not(:has([data-zone=inner]:hover)) { --outer-guide: 1; --outer-fill: var(--accent); }
+.stick-curve .zone-limits .inner-zone { opacity: var(--inner-guide, 0); }
+.stick-curve .zone-limits .outer-zone { opacity: var(--outer-guide, 0); }
+.stick-curve rect.inner-zone:not(.boosted) { fill: var(--inner-fill, #808890); }
+.stick-curve rect.outer-zone { fill: var(--outer-fill, #808890); }
+
+/* Nine editable outputs. Show the corresponding input on demand. */
+.stick-curve .curve-chart { background: none; border: 0; }
+.stick-curve .curve-axis-label, .stick-curve .curve-tick-label[x="36"] { display: none; }
+.stick-curve .curve-tick-label { font-size: 14px; fill: var(--secondary); }
+.stick-curve .curve-tick-label[text-anchor=middle] { transform: translateY(5px); }
+.stick-curve .curve-points {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  margin-top: 6px;
+  gap: 0;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+}
+.stick-curve .curve-points label { position: relative; min-width: 0; }
+.stick-curve .curve-points label + label { border-left: 1px solid var(--border-strong); }
+.stick-curve .curve-points input {
+  padding: 0;
+  min-width: 0;
+  min-height: 34px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 14px;
+}
+.stick-curve .curve-points input:enabled:is(:hover,:focus) { background: var(--surface-hover); color: var(--accent); }
+.stick-curve .curve-points label > span, .stick-panel .rc-coefficient small {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 5px 8px;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  font-size: 14px;
+  pointer-events: none;
+}
+.stick-curve .curve-points label:first-child > span { left: 0; transform: none; }
+.stick-curve .curve-points label:last-child > span { left: auto; right: 0; transform: none; }
+.stick-curve .curve-points label:hover > span,
+.stick-curve .curve-points:not(:has(label:hover)) label:focus-within > span { display: block; }
+
+.shape-tools { display: flex; align-items: center; gap: 8px; }
+.shape-tools select { min-width: 0; }
+.shape-tools button { white-space: nowrap; }
+.stick-shape .roundness-drag-chart { width: min(100%, 426px); }
+.stick-shape .shape-overflow {
+  display: grid;
+  margin-inline: auto;
+  max-width: 540px;
+  grid-template-columns: auto minmax(0, 1fr) 4ch;
+  gap: 14px;
+  align-items: center;
+  color: var(--secondary);
+  font-size: 15px;
+}
+.shape-overflow output { text-align: right; font-weight: 600; color: var(--text); }
+.stick-filters .competitive-risk-warning { grid-template-columns: auto 1fr auto; padding: 5px 12px; margin-bottom: 16px; }
+.stick-filters .competitive-risk-warning p { font-size: 14px; }
+.stick-panel .rc-stage { display: grid; gap: 7px; margin-top: 16px; }
+.stick-panel .rc-stage + .rc-stage { border-top: 1px solid var(--border); padding-top: 13px; }
+.rc-stage-heading { display: flex; align-items: center; justify-content: space-between; font-size: 15px; }
+.rc-control-row {
+  display: grid;
+  grid-template-columns: 144px minmax(0, 1fr) 64px 22px;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  color: var(--secondary);
+}
+:lang(zh) .rc-control-row { grid-template-columns: 88px minmax(0, 1fr) 64px 22px; }
+.rc-coefficient { position: relative; }
+.rc-coefficient strong { font-weight: 500; }
+.stick-panel .rc-coefficient small { left: 0; transform: none; font-variant-numeric: tabular-nums; }
+.stick-panel .rc-control-row:is(:hover,:focus-within) small { display: block; }
+.rc-number-input { width: 100%; min-width: 0; min-height: 32px; padding: 3px 7px; text-align: right; }
+.rc-chart-shell {
+  position: relative;
+  min-width: 0;
+  height: 282px;
+  margin-top: 18px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+/* The existing compact viewer owns the test controls. Details only appear on request. */
+.stick-page .roundness-stick > header span { font-size: 12px; }
+.stick-page .roundness-toolbar button { white-space: nowrap; }
+.stick-page .roundness-preview--compact .roundness-toolbar > div:last-child { gap: 6px; }
+.stick-page .roundness-preview--compact .roundness-toolbar > div:first-child:not(:last-child) { flex: 1; }
+.stick-page .roundness-preview--compact .roundness-toolbar button { padding-inline: 5px; }
+.stick-page .roundness-stick .test-error { color: var(--text); }
+.stick-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(470px, 100% - 24px);
+  max-height: calc(100dvh - 36px);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-1);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+.stick-dialog::backdrop { background: #02070daf; }
+body:has(.stick-dialog[open]) { overflow: hidden; }
+.stick-dialog > div { padding: 0 20px 16px; }
+.stick-dialog header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 12px;
+  background: var(--surface-1);
+}
+.stick-dialog header button { color: var(--accent); min-height: 32px; font-size: 14px; }
+.stick-dialog table { width: 100%; border-collapse: collapse; text-align: right; font-size: 15px; }
+.stick-dialog th { font-weight: 550; }
+.stick-dialog :is(td,th) { padding-block: 10px; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.stick-dialog tr th:first-child { text-align: left; color: var(--secondary); }
+.stick-dialog p { margin: 12px 0 0; font-size: 14px; }
+.sector-dialog thead { position: sticky; top: 56px; background: var(--surface-1); }
+.sector-dialog tbody :is(td,th) { padding: 0; }
+.sector-dialog tbody tr:focus-within th { color: var(--accent); }
+.sector-dialog input {
+  text-align: right;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  width: 100%;
+  min-height: 33px;
+  min-width: 0;
+  padding: 0 2px;
+}
+.sector-dialog input:enabled:is(:focus,:hover) { color: var(--accent); background: var(--surface-hover); }
+.sector-dialog input:disabled { color: var(--secondary); opacity: 1; }
+.sector-dialog table { table-layout: fixed; }
+
+@media (max-width: 1250px) {
+  .stick-page .input-viewer { padding-left: 0; }
+  .stick-page .stick-pair { gap: 14px; }
+  .stick-page :is(.stick-panel, .stick-curve) { padding: 12px; }
+  .stick-curve .deadzone-grid { --zone-value: 64px; --zone-gap: 6px; }
+  .stick-curve .curve-points input { font-size: 13px; }
+  .rc-control-row { grid-template-columns: 130px minmax(0, 1fr) 56px 20px; gap: 6px; }
+}
+@media (max-width: 1320px), (max-height: 890px) {
+  .stick-page .input-viewer { padding-block: 5px; }
+  .stick-page .input-viewer .extra-button-strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; margin: 5px 0; }
+  .stick-page .input-viewer .extra-button { min-width: 0; padding-inline: 1px; }
+  .stick-page .input-viewer .activity-strip { margin-top: 5px; gap: 3px; }
+  .stick-page .input-viewer .activity-strip span { padding: 3px 5px; }
+  .stick-page .input-viewer .response-detail { margin-top: 12px; padding-top: 12px; }
+  .stick-page .roundness-stick { padding: 8px; gap: 4px; }
+}
+@media (max-height: 820px) {
+  .stick-page .controller-visual { margin-top: 4px; }
+  .stick-page .input-viewer .controller-svg { max-width: clamp(152px, 100dvh - 466px, 336px); }
+  .stick-page .roundness-stick svg { max-width: clamp(76px, 100dvh - 620px, 135px); }
+}
+@media (max-width: 1180px), (max-height: 820px) {
+  .stick-page .input-viewer .roundness-toolbar > div:first-child:not(:last-child) { display: none; }
+}
+@media (max-height: 719px) {
+  .stick-page .input-viewer :is(.extra-button-strip, .activity-strip) { display: none; }
+}
+@media (max-height: 580px) {
+  .stick-page .input-viewer .controller-visual { display: none; }
+}
+
+/* Narrow windows keep the two live plots directly below the tabs. */
+@media (max-width: 959px) {
+  .configurator-page.stick-page { --preview-height: 150px; --stick-anchor: calc(94px + var(--preview-height) + 14px); }
+  .stick-page .subtabs { margin-bottom: 0; background: var(--bg-canvas); }
+  .stick-page .editor-split { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+  .stick-page .input-viewer {
+    order: -1;
+    top: 94px;
+    z-index: 10;
+    height: var(--preview-height);
+    max-height: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 126px;
+    grid-template-rows: auto 1fr;
+    gap: 6px 12px;
+    padding: 8px 0;
+    background: var(--bg-canvas);
+    border-bottom: 1px solid var(--border);
+  }
+  .stick-page .input-viewer :is(.controller-visual, .extra-button-strip, .activity-strip),
+  .stick-page .input-viewer .section-heading > div:first-child { display: none; }
+  .stick-page .input-viewer .section-heading { grid-area: 1 / -2; justify-content: center; }
+  .stick-page .input-viewer .sample-meta { gap: 2px; }
+  .stick-page .input-viewer .sample-meta button { font-size: 11px; padding-inline: 6px; }
+  .stick-page .input-viewer :is(.response-detail, .roundness-preview) { display: contents; }
+  .stick-page .roundness-stick-grid { grid-area: 1 / -3 / 3 / -2; gap: 6px; }
+  .stick-page .roundness-stick { padding: 4px; align-content: center; gap: 2px; }
+  .stick-page .roundness-stick > header { justify-content: center; flex-wrap: wrap; gap: 0 5px; }
+  .stick-page .roundness-stick svg { max-width: 104px; }
+  .stick-page .roundness-toolbar { grid-area: 2 / -2; align-content: center; }
+  .stick-page .input-viewer .roundness-toolbar > div:last-child { display: grid; gap: 4px; width: 100%; }
+  .stick-page .input-viewer .roundness-toolbar button { min-height: 30px; }
+}
+@media (min-width: 640px) and (max-width: 959px) and (min-height: 581px) {
+  .stick-page .input-viewer { grid-template-columns: 1fr 1.45fr 140px; }
+  .stick-page .input-viewer .controller-visual { display: grid; grid-area: 1 / 1 / 3; margin: 0; align-items: center; }
+  .stick-page .input-viewer .controller-svg { max-width: 190px; }
+}
+@media (min-width: 510px) and (max-width: 959px) and (max-height: 540px) {
+  .configurator-page.stick-page { --preview-height: 80px; }
+  .stick-page .input-viewer { grid-template-columns: minmax(0, 1fr) 248px; gap: 4px; }
+  .stick-page .roundness-stick { display: flex; flex-direction: row-reverse; align-items: center; justify-content: center; }
+  .stick-page .roundness-stick > header { width: auto; flex-direction: column; }
+  .stick-page .roundness-stick svg { max-width: 52px; }
+  .stick-page .input-viewer .roundness-toolbar > div:last-child { display: flex; }
+}
+@media (max-width: 739px) {
+  .stick-page .stick-pair { grid-template-columns: minmax(0, 1fr); }
+  .stick-page .subtabs button { padding-inline: 9px; letter-spacing: 0; }
+  .stick-page .subtabs button.active::after { inset-inline: 9px; }
+  .stick-page .subtabs .back-to-curves span { display: none; }
+  .stick-curve .deadzone-grid { --zone-label: 122px; }
+  .stick-curve .deadzone-setting .help-label, .stick-curve .anti-controls .anti-toggle { font-size: 14px; }
+  .stick-page :is(.stick-panel, .stick-curve) input[type=range] { min-height: 38px; }
+  .stick-page .curve-chart { max-width: 520px; margin-inline: auto; }
+  .stick-dialog > div { padding-inline: 12px; }
+  .stick-dialog table { font-size: 14px; }
+  .sector-dialog input { min-height: 40px; font-size: 16px; }
+}
+@container (max-width: 375px) {
+  .stick-curve .anti-controls .anti-gain { grid-template-columns: minmax(0, 1fr) 40px; }
+  .stick-curve .anti-gain span { display: none; }
+  .stick-curve .anti-gain output { padding-right: 0; }
+}
+@media (max-width: 420px) {
+  .stick-curve .curve-points input { font-size: 12px; }
+  .stick-page .stick-panel-heading :is(button, select) { font-size: 13px; }
+  .stick-page .curve-toolbar { justify-content: flex-end; }
+  .stick-page .subtabs button { padding-inline: 7px; }
+  :lang(en) .stick-page .subtabs button { text-transform: none; padding-inline: 5px; }
+  :lang(en) .rc-control-row { grid-template-columns: 1fr 56px 22px; row-gap: 0; }
+  :lang(en) .rc-control-row input[type=range] { grid-area: 2 / 1 / auto / -1; }
+}

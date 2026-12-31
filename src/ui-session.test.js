@@ -469,12 +469,15 @@ test('Diagnostics opens Device Info while an explicit monitor link still works',
   assert.equal(run('parseRouteHash("#/diagnostics/input").section'), 'input');
 });
 
-test('old Advanced links open the dedicated stick shape tab on the same slot', async () => {
+test('old Advanced, shape and RC links retain the stick section and slot', async () => {
   const run = harness();
   await run('performParsedRoute(parseRouteHash("#/configurator/slot/3/advanced"))');
   assert.equal(run('configuratorSection.value'), 'shape');
   assert.equal(run('currentRouteHash'), '#/configurator/slot/3/shape');
   assert.equal(run('parseRouteHash(currentRouteHash).section'), 'shape');
+  await run('performParsedRoute(parseRouteHash("#/configurator/slot/3/rc"))');
+  assert.equal(run('configuratorSection.value'), 'rc');
+  assert.equal(run('currentRouteHash'), '#/configurator/slot/3/rc');
 });
 
 test('Accessory Center has its own route and links to the current Profile buttons', () => {

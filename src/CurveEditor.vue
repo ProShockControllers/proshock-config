@@ -1,10 +1,10 @@
 <template>
-  <section class="curve-editor" :class="{ 'has-anti-config': antiConfig }" tabindex="0" :aria-label="label"
+  <section class="curve-editor" :class="{ 'has-anti-config': antiConfig, 'stick-curve': stick }" tabindex="0" :aria-label="label"
     @paste="$emit('paste-curve-text', $event)">
     <div class="response-head">
-      <div class="help-label"><strong>{{ label }}</strong><HelpTip v-if="showHelp" id="R10" /></div>
+      <div class="help-label"><strong>{{ stick ? `${label} curve` : label }}</strong><HelpTip v-if="showHelp" id="R10" /></div>
       <div class="curve-toolbar">
-        <select :value="preset" @change="applyPreset($event.target.value)">
+        <select :aria-label="stick ? `${label} curve preset` : undefined" :value="preset" @change="applyPreset($event.target.value)">
           <option value="linear">Linear</option>
           <option value="centerPrecise">Center Precise</option>
           <option value="centerAggressive">Center Aggressive</option>
@@ -20,7 +20,7 @@
       </div>
     </div>
     <div class="deadzone-grid">
-      <div class="deadzone-setting">
+      <div class="deadzone-setting" data-zone="inner">
         <div class="deadzone-heading"><div class="help-label"><span>Inner deadzone</span><HelpTip v-if="showHelp" id="R08" /></div><label class="deadzone-inline-label"><input
           class="deadzone-exact-input" type="number" min="0" max="40" step="0.1" inputmode="decimal"
           :aria-label="`${label} inner deadzone exact value`"
@@ -30,6 +30,8 @@
         <input
           type="range"
           :aria-label="`${label} inner deadzone`"
+          :aria-valuetext="stick ? `${percent(displayResponse.inner_deadzone_q15)}%` : undefined"
+          :style="stick ? { '--fill': `${percent(displayResponse.inner_deadzone_q15) * 2.5}%` } : undefined"
           min="0"
           max="40"
           step="0.1"
@@ -37,7 +39,7 @@
           @input="setDeadzone('inner_deadzone_q15', $event.target.value)"
         >
       </div>
-      <div class="deadzone-setting">
+      <div class="deadzone-setting" data-zone="outer">
         <div class="deadzone-heading"><div class="help-label"><span>Outer deadzone</span><HelpTip v-if="showHelp" id="R09" /></div><label class="deadzone-inline-label"><input
           class="deadzone-exact-input" type="number" min="0" max="40" step="0.1" inputmode="decimal"
           :aria-label="`${label} outer deadzone exact value`"
@@ -47,6 +49,8 @@
         <input
           type="range"
           :aria-label="`${label} outer deadzone`"
+          :aria-valuetext="stick ? `${percent(displayResponse.outer_deadzone_q15)}%` : undefined"
+          :style="stick ? { '--fill': `${percent(displayResponse.outer_deadzone_q15) * 2.5}%` } : undefined"
           min="0"
           max="40"
           step="0.1"
@@ -56,8 +60,10 @@
       </div>
       <div v-if="antiConfig" class="anti-controls">
         <label class="anti-toggle"><input type="checkbox" role="switch" :checked="!!antiConfig.anti_deadzone_enabled" :disabled="!antiSupported" @change="setAntiEnabled($event.target.checked)"><span class="anti-track" aria-hidden="true"></span><span>Anti-deadzone</span></label>
-        <label v-if="antiConfig.anti_deadzone_enabled || gainGesture" class="anti-gain">Gain {{ geometry.gain.toFixed(1) }}×
-          <input type="range" min="0" max="5" step="0.1" :value="geometry.gain" :disabled="!antiSupported || !geometry.inner" :aria-label="`${label} anti-deadzone gain`" @input="setGain(Number($event.target.value) * 10)" @pointerdown="gainGesture = true" @pointerup="gainGesture = false" @pointercancel="gainGesture = false" @lostpointercapture="gainGesture = false" @blur="gainGesture = false">
+        <label v-if="antiConfig.anti_deadzone_enabled || gainGesture" class="anti-gain">
+          <span>Gain</span>
+          <input type="range" min="0" max="5" step="0.1" :value="geometry.gain" :style="{ '--fill': `${geometry.gain * 20}%` }" :disabled="!antiSupported || !geometry.inner" :aria-label="`${label} anti-deadzone gain`" @input="setGain(Number($event.target.value) * 10)" @pointerdown="gainGesture = true" @pointerup="gainGesture = false" @pointercancel="gainGesture = false" @lostpointercapture="gainGesture = false" @blur="gainGesture = false">
+          <output>{{ geometry.gain.toFixed(1) }}×</output>
         </label>
         <p v-if="!antiSupported" class="curve-chart-hint">Update firmware to use anti-deadzone.</p>
         <p v-if="antiConfig.anti_deadzone_enabled && !geometry.inner" class="curve-chart-hint">Anti-deadzone is ignored when inner deadzone is 0%.</p>
@@ -72,8 +78,8 @@
         :aria-label="`${label} input to output response curve`"
         @keydown.esc.prevent="cancelDrag"
       >
-        <rect :x="chartBounds.left" :y="chartBounds.top" :width="geometry.inner * 366" height="200" :fill="geometry.active ? '#f59e0b' : '#808890'" fill-opacity="0.2" />
-        <rect :x="chartX(geometry.outer)" :y="chartBounds.top" :width="(1 - geometry.outer) * 366" height="200" fill="#808890" fill-opacity="0.2" />
+        <rect class="inner-zone" :class="{ boosted: geometry.active }" :x="chartBounds.left" :y="chartBounds.top" :width="geometry.inner * 366" height="200" :fill="geometry.active ? '#f59e0b' : '#808890'" fill-opacity="0.2" />
+        <rect class="outer-zone" :x="chartX(geometry.outer)" :y="chartBounds.top" :width="(1 - geometry.outer) * 366" height="200" fill="#808890" fill-opacity="0.2" />
         <g class="curve-grid">
           <line
             v-for="tick in chartTicks"
@@ -99,6 +105,12 @@
           :y2="chartBounds.top"
           class="curve-reference"
         />
+        <g v-if="stick" class="zone-limits" aria-hidden="true">
+          <line class="inner-zone" :x1="chartX(geometry.inner)" :x2="chartX(geometry.inner)"
+            :y1="chartBounds.top" :y2="chartBounds.bottom" />
+          <line class="outer-zone" :x1="chartX(geometry.outer)" :x2="chartX(geometry.outer)"
+            :y1="chartBounds.top" :y2="chartBounds.bottom" />
+        </g>
         <polyline v-if="baselinePolyline" :points="baselinePolyline" class="curve-baseline" />
         <polyline v-if="dragBasePolyline" :points="dragBasePolyline" class="curve-drag-origin" />
         <polyline :points="chartPolyline" class="curve-line" />
@@ -114,7 +126,9 @@
             r="7"
             :tabindex="pointLocked(point.index) ? -1 : 0"
             role="slider"
-            :aria-label="`Input ${point.inputPercent}% output ${point.percent}%`"
+            :aria-label="stick
+              ? `${label} input ${point.inputPercent}% output ${point.percent}%`
+              : `Input ${point.inputPercent}% output ${point.percent}%`"
             :aria-disabled="pointLocked(point.index)"
             :aria-valuenow="point.percent"
             aria-valuemin="0"
@@ -139,12 +153,13 @@
       </svg>
       <div class="curve-points">
         <label v-for="(point, index) in chartPoints" :key="index">
-          <span>{{ point.inputPercent }}%</span>
+          <span><template v-if="stick">Input </template>{{ point.inputPercent }}%</span>
           <input
             type="number"
             min="0"
             max="100"
             step="0.1"
+            :aria-label="stick ? `Output at ${point.inputPercent}% input` : undefined"
             :disabled="pointLocked(index)"
             :value="point.percent"
             @change="setPoint(index, $event.target.value)"
@@ -168,6 +183,7 @@ import HelpTip from "./components/HelpTip.vue";
 
 const props = defineProps({
   label: { type: String, required: true },
+  stick: { type: Boolean, default: false },
   modelValue: { type: Object, required: true },
   baselineValue: { type: Object, default: null },
   antiConfig: { type: Object, default: null },

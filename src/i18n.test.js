@@ -34,8 +34,11 @@ test("source-message placeholders preserve runtime values", () => {
   assert.equal(translate("7/16 adjusted", "zh-CN"), "已调整 7/16");
   assert.equal(
     translate("Left stick sector 12 raw value", "zh-CN"),
-    "Left stick扇区 12 原始数值",
+    "左摇杆扇区 12 原始数值",
   );
+  assert.equal(translate("Right stick sector 2 raw value", "zh-CN"), "右摇杆扇区 2 原始数值");
+  assert.equal(translate("Output at 48.3% input", "zh-CN"), "输入 48.3% 时的输出百分比");
+  assert.equal(translate("Right stick input 91.5% output 94%", "zh-CN"), "右摇杆输入 91.5% 输出 94%");
   assert.equal(translate("Untranslated firmware status", "zh-CN"), "Untranslated firmware status");
 });
 

@@ -7,10 +7,12 @@
     data-testid="competitive-risk-warning"
   >
     <ShieldAlert aria-hidden="true" />
-    <div>
-      <strong>Online-play ban risk</strong>
-      <p>Macros and RC filtering may violate game or tournament rules. Use them at your own risk; account bans are your responsibility.</p>
-    </div>
+    <slot>
+      <div>
+        <strong>Online-play ban risk</strong>
+        <p>Macros and RC filtering may violate game or tournament rules. Use them at your own risk; account bans are your responsibility.</p>
+      </div>
+    </slot>
     <button class="risk-warning-dismiss" type="button" aria-label="Dismiss" @click="riskWarningDismissed = true">
       <X aria-hidden="true" />
     </button>

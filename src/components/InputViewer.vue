@@ -33,6 +33,7 @@
       v-if="detailKind"
       :key="`${detailKind}-${viewMode}`"
       :kind="detailKind"
+      :test-session="stickTests?.[viewMode]"
       :stick-values="stickValues"
       :trigger-values="triggerValues"
       :source-label="viewMode === 'processed' ? 'Processed output' : 'Raw normalized input'"
@@ -59,6 +60,7 @@ const props = defineProps({
   axisInvert: { type: Array, default: undefined },
   sourceLabel: { type: String, default: "Processed input" },
   detailKind: { type: String, default: "" },
+  stickTests: { type: Object, default: null },
   detailsOnly: { type: Boolean, default: false },
 });
 

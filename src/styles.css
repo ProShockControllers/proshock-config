@@ -224,37 +224,10 @@ label { display: grid; gap: 8px; color: var(--secondary); font-size: 13px; }
 .roundness-stick dl > div { display: flex; justify-content: space-between; gap: 8px; }
 .roundness-stick dt { color: var(--muted); font-size: 8px; }
 .roundness-stick dd { margin: 0; color: var(--text); font: 9px var(--font-mono); }
-.roundness-editor { display: grid; gap: 18px; }
-.roundness-editor-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
-.roundness-editor-heading > div { max-width: 760px; }
-.roundness-editor-heading h2 { margin-bottom: 7px; }
-.roundness-editor-heading p:last-child { margin: 0; }
-.roundness-test-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.roundness-test-actions button.active { border-color: var(--danger); color: var(--danger); }
-.roundness-legend { display: flex; flex-wrap: wrap; gap: 9px 18px; padding: 10px 12px; border-left: 2px solid var(--accent); background: rgba(var(--accent-rgb),.035); color: var(--muted); font: 9px var(--font-mono); }
-.roundness-legend span { display: inline-flex; align-items: center; gap: 7px; }
-.roundness-legend span::before { width: 16px; height: 3px; content: ""; background: currentColor; }
-.roundness-legend .target { color: var(--accent); }
-.roundness-legend .standard, .roundness-legend .good { color: var(--success); }
-.roundness-legend .bad { color: var(--danger); }
-.roundness-editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.roundness-editor-stick { min-width: 0; display: grid; gap: 13px; padding: 16px; border: 1px solid var(--border); background: rgba(var(--ui-ink-rgb, 255,255,255),.014); }
-.roundness-editor-stick > header { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-.roundness-editor-stick > header > div { display: flex; align-items: center; gap: 8px; }
-.roundness-editor-stick > header strong { font-size: 13px; }
-.roundness-stick-index, .roundness-preset-name { color: var(--accent); font: 9px var(--font-mono); }
-.roundness-result-badge { padding: 5px 7px; border: 1px solid var(--border); color: var(--muted); font: 8px var(--font-mono); text-transform: uppercase; letter-spacing: .04em; }
-.roundness-result-badge.good { border-color: color-mix(in srgb, var(--success) 55%, transparent); color: var(--success); background: color-mix(in srgb, var(--success) 8%, transparent); }
-.roundness-result-badge.bad { border-color: color-mix(in srgb, var(--danger) 55%, transparent); color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
-.roundness-preset-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.roundness-preset-row button { min-width: 0; min-height: 30px; padding: 4px 6px; font-size: 9px; }
-.roundness-preset-row button.active { border-color: var(--accent); color: var(--accent); background: rgba(var(--accent-rgb),.07); }
-.roundness-visual-layout { min-width: 0; display: grid; grid-template-columns: minmax(230px, 1fr) 126px; align-items: center; gap: 12px; }
-.roundness-drag-chart { display: block; width: 100%; aspect-ratio: 1; overflow: visible; touch-action: none; cursor: crosshair; border: 1px solid rgba(var(--ui-ink-rgb, 255,255,255),.055); background: radial-gradient(circle, rgba(var(--accent-rgb),.035), rgba(var(--ui-surface-rgb, 4,8,12),.35) 65%, rgba(var(--ui-surface-rgb, 4,8,12),.7)); }
+.roundness-drag-chart { display: block; width: min(100%, 400px); aspect-ratio: 1; margin-inline: auto; overflow: visible; touch-action: none; cursor: crosshair; }
 .roundness-drag-chart * { vector-effect: non-scaling-stroke; }
-.roundness-square-guide { fill: none; stroke: var(--border); stroke-width: 1; }
-.roundness-tolerance-guide { fill: none; stroke: var(--success); stroke-width: 1; stroke-dasharray: 3 5; }
-.roundness-standard-circle { fill: none; stroke: color-mix(in srgb, var(--success) 74%, transparent); stroke-width: 1.5; }
+.roundness-tolerance-guide { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 5; }
+.roundness-standard-circle { fill: none; stroke: var(--secondary); stroke-width: 1.5; stroke-dasharray: 6 5; }
 .roundness-sector-spoke { stroke: rgba(var(--ui-ink-rgb, 255,255,255),.055); stroke-width: 1; }
 .roundness-target-shape { fill: rgba(var(--accent-rgb),.08); stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
 .roundness-measured-fill { stroke: none; }
@@ -266,20 +239,6 @@ label { display: grid; gap: 8px; color: var(--secondary); font-size: 13px; }
 .roundness-drag-handle { fill: var(--inset-background, #0b1118); stroke: var(--accent); stroke-width: 2; cursor: grab; transition: r .12s ease, fill .12s ease; }
 .roundness-drag-handle:hover, .roundness-drag-handle:focus { r: 8px; fill: var(--accent); outline: none; }
 .roundness-live-point { fill: #fff; stroke: var(--accent); stroke-width: 7; pointer-events: none; }
-.roundness-test-summary { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--border); }
-.roundness-test-summary > div { display: grid; gap: 3px; padding: 9px 0; border-bottom: 1px solid var(--border); }
-.roundness-test-summary dt { color: var(--muted); font-size: 8px; text-transform: uppercase; letter-spacing: .05em; }
-.roundness-test-summary dd { margin: 0; color: var(--secondary); font: 11px var(--font-mono); }
-.roundness-test-note { min-height: 46px; margin: 0; padding: 10px 12px; border-left: 2px solid var(--accent); background: rgba(var(--accent-rgb),.035); color: var(--muted); font-size: 9px; line-height: 1.55; }
-.roundness-precision-values { border-top: 1px solid var(--border); }
-.roundness-precision-values summary { padding-top: 12px; color: var(--secondary); font-size: 10px; cursor: pointer; }
-.roundness-precision-values > p { margin: 9px 0 0; color: var(--muted); font: 9px var(--font-mono); }
-.roundness-raw-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; padding-top: 12px; }
-.roundness-raw-grid label { min-width: 0; display: grid; gap: 6px; padding: 8px; border: 1px solid var(--border); background: rgba(var(--ui-ink-rgb, 255,255,255),.012); }
-.roundness-raw-grid label > span { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; }
-.roundness-raw-grid b { color: var(--accent); font: 10px var(--font-mono); }
-.roundness-raw-grid small { color: var(--muted); font: 8px var(--font-mono); }
-.roundness-raw-grid input { width: 100%; min-width: 0; min-height: 32px; padding: 5px 6px; font: 11px var(--font-mono); }
 .advanced-bounds-section { display: grid; gap: 16px; padding-top: 24px; border-top: 1px solid var(--border); }
 .advanced-bounds-section > header p { margin: 5px 0 0; }
 .advanced-bounds-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
@@ -332,29 +291,8 @@ label { display: grid; gap: 8px; color: var(--secondary); font-size: 13px; }
 .lighting-swatches button.active { border-color: var(--swatch-color); box-shadow: 0 0 0 1px color-mix(in srgb, var(--swatch-color) 42%, transparent); }
 .lighting-enabled-note { border-left-color: var(--success); }
 .button-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 24px; }
-.rc-page-canvas { display: grid; gap: 26px; max-width: 1280px; }
-.rc-page-canvas > .competitive-risk-warning { margin-bottom: 0; }
-.rc-editor-split { align-items: start; }
-.rc-editor-split .input-viewer { padding-top: 10px; }
-.rc-editor-split .response-detail { margin-top: 14px; padding-top: 0; border: 0; }
-.rc-editor-stack { min-width: 0; display: grid; gap: 16px; }
-.rc-stick-card { display: grid; gap: 14px; padding: 17px; border: 1px solid var(--border); background: rgba(var(--ui-ink-rgb, 255,255,255),.014); }
-.rc-stage-card { display: grid; gap: 10px; padding: 13px 14px; border: 1px solid rgba(var(--ui-ink-rgb, 255,255,255),.065); background: rgba(var(--ui-surface-rgb, 7,12,17),.46); }
-.rc-stage-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; }
-.rc-stage-heading strong { font-size: 12px; }
 .toggle-field { display: flex; align-items: center; gap: 7px; min-height: 30px; color: var(--secondary); font: 10px var(--font-mono); }
 .toggle-field input { width: 16px; height: 16px; min-height: 0; margin: 0; accent-color: var(--accent); }
-.rc-control-row { min-width: 0; display: grid; grid-template-columns: minmax(145px, .7fr) minmax(120px, 1fr) 76px; align-items: center; gap: 13px; padding-top: 10px; border-top: 1px solid rgba(var(--ui-ink-rgb, 255,255,255),.055); }
-.rc-control-row > span { min-width: 0; display: grid; gap: 3px; }
-.rc-control-row strong { color: var(--secondary); font-size: 10px; }
-.rc-control-row small { color: var(--muted); font: 9px var(--font-mono); }
-.rc-number-input { width: 76px; min-width: 0; min-height: 32px; padding: 4px 6px; text-align: right; font: 10px var(--font-mono); }
-.rc-frequency-section { min-width: 0; display: grid; gap: 15px; padding-top: 24px; border-top: 1px solid var(--border); }
-.rc-frequency-section > header { display: flex; align-items: end; justify-content: space-between; gap: 20px; }
-.rc-frequency-section h2 { margin: 3px 0 0; }
-.rc-zero-key { padding: 6px 9px; border: 1px dashed rgba(var(--ui-ink-rgb, 255,255,255),.35); color: var(--secondary); font: 9px var(--font-mono); }
-.rc-chart-shell { width: 100%; min-width: 0; height: 390px; overflow: hidden; padding: 14px; border: 1px solid var(--border); background: var(--inset-background, #0b1118); }
-.rc-chart-shell canvas { width: 100% !important; max-width: 100%; min-width: 0; }
 .data-list { max-width: 960px; margin: 0; border-top: 1px solid var(--border); }
 .data-list > div { display: grid; grid-template-columns: minmax(180px, .6fr) 1fr; gap: 20px; padding: 13px 0; border-bottom: 1px solid var(--border); }
 .data-list dd { margin: 0; font: 12px var(--font-mono); }
@@ -899,7 +837,6 @@ input[type=range] { width: 100%; padding: 0; accent-color: var(--accent); }
   .controller-stage { padding-inline: 16px; }
   .controller-hotspot { width: 28px; height: 28px; min-height: 28px; }
   .combo-fields { grid-template-columns: 1fr 1fr; }
-  .roundness-editor-grid { grid-template-columns: 1fr; }
 }
 
 @media (min-width: 800px) and (max-width: 1099px) {
@@ -953,12 +890,7 @@ input[type=range] { width: 100%; padding: 0; accent-color: var(--accent); }
 }
 
 @media (max-width: 520px) {
-  .rc-control-row { grid-template-columns: minmax(0, 1fr) 72px; }
-  .rc-control-row > input[type=range] { grid-column: 1 / -1; grid-row: 2; }
-  .rc-number-input { grid-column: 2; grid-row: 1; }
   .toggle-field { justify-self: start; }
-  .rc-frequency-section > header { align-items: start; flex-direction: column; }
-  .rc-chart-shell { height: 330px; padding: 8px; }
 }
 
 @media (max-width: 519px) {
@@ -1012,12 +944,6 @@ input[type=range] { width: 100%; padding: 0; accent-color: var(--accent); }
   .macro-recorder-modal > footer button { flex: 1 1 auto; }
   .roundness-preview:not(.roundness-preview--compact) .roundness-stick-grid, .response-trigger-grid { grid-template-columns: 1fr; }
   .roundness-toolbar { align-items: flex-start; flex-direction: column; }
-  .roundness-editor-heading { align-items: flex-start; flex-direction: column; }
-  .roundness-test-actions { justify-content: flex-start; }
-  .roundness-visual-layout { grid-template-columns: 1fr; }
-  .roundness-test-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .roundness-test-summary > div:nth-child(odd) { padding-right: 12px; }
-  .roundness-raw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .firmware-entry-stage { min-height: 390px; padding-inline: 0; }
 }
 

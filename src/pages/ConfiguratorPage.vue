@@ -1,11 +1,14 @@
 <template>
-  <div class="page configurator-page">
+  <div class="page configurator-page" :class="{ 'stick-page': isSticks }">
     <nav class="subtabs" aria-label="Configurator sections">
-      <button v-for="item in tabs" :key="item.id" :class="{ active: section === item.id }" @click="$emit('section', item.id)">
+      <button v-for="item in tabs" :key="item.id" :class="{ active: activeSection === item.id }" @click="selectTab(item.id)">
         {{ item.label }}
       </button>
+      <button v-if="isSticks && belowCurves" type="button" class="back-to-curves" aria-label="Back to curves" @click="selectTab('sticks')">
+        <ArrowUp :size="16" aria-hidden="true" /><span>Back to curves</span>
+      </button>
     </nav>
-    <div class="configurator-content" :data-section="section">
+    <div class="configurator-content" :data-section="activeSection">
     <div v-if="section === 'system' || section === 'general'" class="system-settings">
       <header class="page-heading"><h1>System</h1><p>Profile input timing and device startup settings.</p></header>
       <section class="system-group"><h2>Current Profile</h2>
@@ -28,37 +31,43 @@
       <AdcSettings :bits="adcBits" :supported="!connected || configInfo?.adc_depth_supported" :disabled="directionDisabled" @update="$emit('adc-bits', $event)" />
       <AnalogDirectionEditor :calibration="calibration" :raw="raw" :legacy-axis-invert="configInfo?.axis_invert" :disabled="directionDisabled" @direction="$emit('direction', $event)" />
     </div>
-    <div v-else-if="section === 'sticks' || section === 'triggers'" class="editor-split">
+    <div v-else-if="isSticks || section === 'triggers'" class="editor-split">
       <div class="curve-stack">
-        <h1 v-if="section === 'sticks'" class="visually-hidden">Stick response</h1>
+        <h1 v-if="isSticks" ref="curveHeading" class="visually-hidden" tabindex="-1">Stick response</h1>
         <header v-else class="page-heading">
           <h1>Trigger response</h1>
           <p>Set the relationship between trigger travel and output to change the trigger feel.</p>
         </header>
-        <div class="curve-editor-grid">
+        <div v-if="isSticks && previewStickPresets" class="stick-pair stick-presets">
+          <label v-for="name in ['Left stick preset', 'Right stick preset']" :key="name">
+            {{ name }}
+            <select disabled><option>Unavailable</option></select>
+          </label>
+        </div>
+        <div class="curve-editor-grid" :class="{ 'stick-pair': isSticks }">
           <CurveEditor
             v-for="(response, index) in responses"
-            :key="index"
+            :key="`${activeSection}-${selectedProfile}-${index}`"
             :label="responseLabels[index]"
+            :stick="isSticks"
             :model-value="response"
             :baseline-value="baselineResponses?.[index]"
-            :anti-config="section === 'sticks' ? profile?.stick_rc?.[index] : null"
-            :baseline-anti-config="section === 'sticks' ? baselineProfile?.stick_rc?.[index] : null"
+            :anti-config="isSticks ? profile?.stick_rc?.[index] : null"
+            :baseline-anti-config="isSticks ? baselineProfile?.stick_rc?.[index] : null"
             :anti-supported="extendedCurvesSupported"
             @update:anti-config="$emit('stick-rc', { stickIndex: index, value: $event })"
-            :show-help="section === 'sticks'"
+            :show-help="isSticks"
             :can-paste="canPasteFromClipboard"
-            @update:model-value="$emit('response', { kind: section, index, value: $event })"
+            @update:model-value="$emit('response', { kind: activeSection, index, value: $event })"
             @copy-curve="copyCurveToClipboard(index)"
             @paste-curve="pasteCurveFromClipboard(index)"
             @paste-curve-text="pasteCurveText(index, $event)"
           />
         </div>
         <p v-if="clipboardUnavailable" class="support-note">Clipboard access is unavailable. Focus a curve card and press Ctrl/⌘+V to paste.</p>
-        <div class="button-row">
-          <button type="button" @click="$emit('reset-curves', section)">Reset curves</button>
-          <button type="button" @click="$emit('copy-curve', section)">Copy first to second</button>
-          <button v-if="section === 'sticks'" type="button" @click="$emit('calibrate')">Run Analog Calibration</button>
+        <div v-if="!isSticks" class="button-row">
+          <button type="button" @click="$emit('reset-curves', activeSection)">Reset curves</button>
+          <button type="button" @click="$emit('copy-curve', activeSection)">Copy first to second</button>
         </div>
       </div>
       <InputViewer
@@ -66,28 +75,38 @@
         :snapshot="snapshot"
         :calibration="calibration"
         :axis-invert="previewAxisInvert"
-        :detail-kind="section"
+        :detail-kind="activeSection"
+        :stick-tests="isSticks ? stickTests : null"
         mode="compact"
         title="Live preview"
         source-label="Firmware processed input"
       />
+      <template v-if="isSticks">
+        <section ref="shapeSection" class="stick-shapes" aria-label="Stick shape">
+          <StickRoundnessEditor
+            v-if="profile?.stick_shape"
+            :key="selectedProfile"
+            :profile="profile"
+            :snapshot="snapshot"
+            :targets="stickTests.targets.value"
+            :measurements="stickTests.processed.results.value"
+            @update="$emit('stick-shape', $event)"
+          />
+        </section>
+        <section ref="rcSection" class="stick-filters" aria-label="RC filter">
+          <CompetitiveRiskWarning>
+            <p>Some games or tournaments prohibit RC filtering. Violations may result in a ban.</p>
+          </CompetitiveRiskWarning>
+          <div class="stick-pair">
+            <RCFilterEditor
+              v-for="(rc, index) in profile?.stick_rc" :key="index"
+              :rc="rc" :stick-index="index"
+              @update="$emit('stick-rc', { stickIndex: index, value: $event })"
+            />
+          </div>
+        </section>
+      </template>
     </div>
-    <StickRoundnessEditor
-      v-else-if="section === 'shape'"
-      :profile="profile"
-      :snapshot="snapshot"
-      :can-test="canTest"
-      @update="$emit('stick-shape', $event)"
-    />
-    <RCFilterEditor
-      v-else-if="section === 'rc'"
-      :profile="profile"
-      :raw="raw"
-      :snapshot="snapshot"
-      :calibration="calibration"
-      :axis-invert="previewAxisInvert"
-      @update="$emit('stick-rc', $event)"
-    />
     <div v-else-if="section === 'buttons'" class="button-config-stack">
       <ResolverEditor
         :resolver="profile?.resolver"
@@ -146,7 +165,10 @@
 </template>
 
 <script setup>
-import { computed, ref, shallowRef, watch } from "vue";
+import { computed, onMounted, ref, shallowRef, watch } from "vue";
+import { ArrowUp } from "@lucide/vue";
+import { useStickTests } from "../stick-tests.js";
+import CompetitiveRiskWarning from "../components/CompetitiveRiskWarning.vue";
 import AnalogDirectionEditor from "../components/AnalogDirectionEditor.vue";
 import AdcSettings from "../components/AdcSettings.vue";
 import { analogAxisInvert } from "../analog-direction.js";
@@ -176,23 +198,62 @@ function requestMode(select) {
 const previewAxisInvert = computed(() => analogAxisInvert(props.calibration, props.configInfo?.axis_invert));
 const tabs = [
   { id: "system", label: "System" }, { id: "sticks", label: "Sticks" },
-  { id: "shape", label: "Stick shape" },
-  { id: "triggers", label: "Triggers" }, { id: "rc", label: "RC" },
+  { id: "triggers", label: "Triggers" },
   { id: "buttons", label: "Buttons" },
   { id: "lighting", label: "Lighting" },
 ];
+
+// Older hashes remain valid anchors within the single Sticks tab.
+const activeSection = computed(() => ["shape", "rc"].includes(props.section) ? "sticks" : props.section);
+const isSticks = computed(() => activeSection.value === "sticks");
+const stickTests = useStickTests(props);
+const previewStickPresets = import.meta.env.VITE_STICK_PRESET_PREVIEW === "true";
+const shapeSection = ref(null);
+const rcSection = ref(null);
+const curveHeading = ref(null);
+const belowCurves = ref(false);
+
+/** @brief Reuse the existing slot route without remounting the stick editors. */
+function selectTab(id) {
+  if (isSticks.value) {
+    window.scrollTo(0, 0);
+    if (id === "sticks") curveHeading.value?.focus({ preventScroll: true });
+  }
+  emit("section", id);
+}
+
+/** @brief Position old shape / RC bookmarks after Vue has rendered the panels. */
+function revealSection() {
+  if (props.section === "shape") shapeSection.value?.scrollIntoView();
+  if (props.section === "rc") rcSection.value?.scrollIntoView();
+  if (props.section === "sticks") window.scrollTo(0, 0);
+}
+onMounted(revealSection);
+watch(() => props.section, revealSection, { flush: "post" });
+
+// Start the opaque tab background as soon as content slides beneath the two nav bars.
+watch(curveHeading, (heading, _, onCleanup) => {
+  belowCurves.value = false;
+  if (!heading) return;
+  const observer = new IntersectionObserver(([entry]) => {
+    belowCurves.value = entry.boundingClientRect.top < 94;
+  }, { rootMargin: "-94px 0px 0px" });
+  observer.observe(heading);
+  onCleanup(() => observer.disconnect());
+});
+
 const profileRgb = computed(() => props.profile?.color_rgb || [48, 128, 255]);
 const profileHex = computed(() => `#${profileRgb.value.map((v) => v.toString(16).padStart(2, "0")).join("")}`);
 const lightingSwatches = [
   "#3080ff", "#55d6ff", "#7c72ff", "#ff4f87",
   "#ff3b30", "#ffb020", "#52e3a4", "#ffffff",
 ];
-const responses = computed(() => props.section === "sticks" ? props.profile?.stick_response || [] : props.profile?.trigger_response || []);
-const baselineResponses = computed(() => props.section === "sticks" ? props.baselineProfile?.stick_response : props.baselineProfile?.trigger_response);
-const responseLabels = computed(() => props.section === "sticks" ? ["Left stick", "Right stick"] : ["L2 response", "R2 response"]);
+const responses = computed(() => isSticks.value ? props.profile?.stick_response || [] : props.profile?.trigger_response || []);
+const baselineResponses = computed(() => isSticks.value ? props.baselineProfile?.stick_response : props.baselineProfile?.trigger_response);
+const responseLabels = computed(() => isSticks.value ? ["Left stick", "Right stick"] : ["L2 response", "R2 response"]);
 const extendedCurvesSupported = computed(() => !props.connected || props.configInfo?.schema_version >= 13);
 const curveSection = computed(() => !props.curveClipboardBlocked && responses.value.length
-  && ["sticks", "triggers"].includes(props.section) ? props.section : null);
+  && ["sticks", "triggers"].includes(activeSection.value) ? activeSection.value : null);
 const clipboardCurve = shallowRef(null);
 const clipboardUnavailable = ref(false);
 const canPasteFromClipboard = computed(() => canPasteCurve(clipboardCurve.value, curveSection.value, extendedCurvesSupported.value));
@@ -295,5 +356,4 @@ function pasteCurveText(index, event) {
 }
 </script>
 
-<style scoped>
-</style>
+<style src="../sticks.css"></style>
