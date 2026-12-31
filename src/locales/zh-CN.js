@@ -210,7 +210,6 @@ registerLocale("zh-CN", "中文", {
   "{axis} Lower bound": "{axis} 下界",
   "{axis} Upper bound": "{axis} 上界",
   "System": "系统",
-  "Profile input timing and device startup settings.": "槽位输入时序与设备启动设置。",
   "Current Profile": "当前槽位",
   "Device settings": "设备设置",
   "All digital buttons in the current Profile": "作用于当前槽位的全部数字按键",

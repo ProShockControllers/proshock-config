@@ -10,9 +10,9 @@
     </nav>
     <div class="configurator-content" :data-section="activeSection">
     <div v-if="section === 'system' || section === 'general'" class="system-settings">
-      <header class="page-heading"><h1>System</h1><p>Profile input timing and device startup settings.</p></header>
-      <section class="system-group"><h2>Current Profile</h2>
-        <div class="system-pollrate"><div class="help-label"><label for="profile-poll-rate">Poll rate</label><HelpTip id="R02" /></div><select id="profile-poll-rate" :value="pollrateHz" @change="$emit('pollrate', $event.target.value)"><option v-for="rate in [512,1000,2000,4000,8000]" :key="rate" :value="rate">{{ rate >= 1000 ? `${rate / 1000} kHz` : `${rate} Hz` }}</option></select></div>
+      <h1 class="visually-hidden">System</h1>
+      <section class="system-group profile-timing"><h2>Current Profile</h2>
+        <PollRateControl :model-value="pollrateHz" @update:model-value="$emit('pollrate', $event)" />
         <ButtonDebounceControl :model-value="profile?.button_debounce_samples" @update:model-value="$emit('button-debounce', $event)" @validity="$emit('debounce-validity', $event)" />
       </section>
       <section class="system-group"><h2>Device settings</h2>
@@ -170,6 +170,7 @@ import InputViewer from "../components/InputViewer.vue";
 import RCFilterEditor from "../components/RCFilterEditor.vue";
 import ResolverEditor from "../components/ResolverEditor.vue";
 import StickRoundnessEditor from "../components/StickRoundnessEditor.vue";
+import PollRateControl from "../components/PollRateControl.vue";
 import ButtonDebounceControl from "../components/ButtonDebounceControl.vue";
 import HelpTip from "../components/HelpTip.vue";
 

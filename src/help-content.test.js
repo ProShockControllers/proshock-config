@@ -10,7 +10,7 @@ test("every reviewed setting has bilingual copy and a visible helper placement",
 
   const sources = [
     "CurveEditor.vue", "components/AdcSettings.vue", "components/AnalogDirectionEditor.vue",
-    "components/ButtonDebounceControl.vue", "components/RCFilterEditor.vue",
+    "components/ButtonDebounceControl.vue", "components/PollRateControl.vue", "components/RCFilterEditor.vue",
     "components/SettingsApplyFooter.vue", "pages/AccessoryCenterPage.vue",
     "pages/ConfiguratorPage.vue",
   ].map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
