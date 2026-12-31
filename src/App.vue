@@ -55,9 +55,7 @@
       :can-test="connected && !hasDraft && !saveInProgress && !!analogSnapshot"
       @response="setResponse" @resolver="setResolver" @button-debounce="setButtonDebounce"
       @stick-shape="setStickShape" @stick-rc="setStickRc"
-      @reset-curves="resetCurves" @copy-curve="copyCurve"
       :curve-clipboard-blocked="connectionBlocked" @curve-clipboard-status="notify"
-      @calibrate="requestGo('calibration')"
     />
     <div v-else-if="page === 'calibration' && !iapMode" class="page calibration-workspace">
       <nav class="subtabs" aria-label="Calibration sections">
@@ -1001,25 +999,6 @@ function setCalibrationBound({ kind = "axis", index, axis, field, value }) {
   const target = calibrationDraft.value?.[kind]?.[targetIndex];
   if (!target || !fields.includes(field)) return;
   target[field] = Number.isFinite(value) && Number.isInteger(value) && value >= 0 && value <= 4095 ? value : NaN;
-}
-
-function resetCurves(kind) {
-  const field = kind === "sticks" ? "stick_response" : "trigger_response";
-  profileDraft.value[field] = [createLinearResponse(), createLinearResponse()];
-  if (kind === "sticks") profileDraft.value.stick_rc.forEach((rc) => {
-    rc.anti_deadzone_enabled = 0;
-    rc.anti_deadzone_gain_tenths = 0;
-  });
-}
-
-function copyCurve(kind) {
-  const field = kind === "sticks" ? "stick_response" : "trigger_response";
-  profileDraft.value[field][1] = clone(profileDraft.value[field][0]);
-  if (kind === "sticks") {
-    const [source, target] = profileDraft.value.stick_rc;
-    target.anti_deadzone_enabled = source.anti_deadzone_enabled || 0;
-    target.anti_deadzone_gain_tenths = source.anti_deadzone_gain_tenths || 0;
-  }
 }
 
 function downloadJson(filename, value) {

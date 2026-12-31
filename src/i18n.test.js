@@ -42,6 +42,16 @@ test("source-message placeholders preserve runtime values", () => {
   assert.equal(translate("Untranslated firmware status", "zh-CN"), "Untranslated firmware status");
 });
 
+test("trigger curves keep the channel and numeric values in Chinese", () => {
+  for (const channel of ["L2", "R2"]) {
+    assert.equal(translate(`${channel} curve`, "zh-CN"), `${channel} 曲线`);
+    assert.equal(translate(`${channel} curve preset`, "zh-CN"), `${channel} 曲线预设`);
+    assert.equal(translate(`${channel} inner deadzone`, "zh-CN"), `${channel} 内死区`);
+    assert.equal(translate(`${channel} outer deadzone exact value`, "zh-CN"), `${channel} 外死区精确值`);
+    assert.equal(translate(`${channel} input 12.5% output 7%`, "zh-CN"), `${channel} 输入 12.5% 输出 7%`);
+  }
+});
+
 test("analog calibration modes and progress are available in Chinese", () => {
   assert.equal(translate("Analog Calibration", "zh-CN"), "校准");
   assert.equal(translate("Quick · Default", "zh-CN"), "快速 · 默认");

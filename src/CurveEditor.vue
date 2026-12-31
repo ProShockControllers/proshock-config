@@ -1,10 +1,10 @@
 <template>
-  <section class="curve-editor" :class="{ 'has-anti-config': antiConfig, 'stick-curve': stick }" tabindex="0" :aria-label="label"
+  <section class="curve-editor" tabindex="0" :aria-label="label"
     @paste="$emit('paste-curve-text', $event)">
     <div class="response-head">
-      <div class="help-label"><strong>{{ stick ? `${label} curve` : label }}</strong><HelpTip v-if="showHelp" id="R10" /></div>
+      <div class="help-label"><strong>{{ `${label} curve` }}</strong><HelpTip v-if="showHelp" id="R10" /></div>
       <div class="curve-toolbar">
-        <select :aria-label="stick ? `${label} curve preset` : undefined" :value="preset" @change="applyPreset($event.target.value)">
+        <select :aria-label="`${label} curve preset`" :value="preset" @change="applyPreset($event.target.value)">
           <option value="linear">Linear</option>
           <option value="centerPrecise">Center Precise</option>
           <option value="centerAggressive">Center Aggressive</option>
@@ -30,8 +30,8 @@
         <input
           type="range"
           :aria-label="`${label} inner deadzone`"
-          :aria-valuetext="stick ? `${percent(displayResponse.inner_deadzone_q15)}%` : undefined"
-          :style="stick ? { '--fill': `${percent(displayResponse.inner_deadzone_q15) * 2.5}%` } : undefined"
+          :aria-valuetext="`${percent(displayResponse.inner_deadzone_q15)}%`"
+          :style="{ '--fill': `${percent(displayResponse.inner_deadzone_q15) * 2.5}%` }"
           min="0"
           max="40"
           step="0.1"
@@ -49,8 +49,8 @@
         <input
           type="range"
           :aria-label="`${label} outer deadzone`"
-          :aria-valuetext="stick ? `${percent(displayResponse.outer_deadzone_q15)}%` : undefined"
-          :style="stick ? { '--fill': `${percent(displayResponse.outer_deadzone_q15) * 2.5}%` } : undefined"
+          :aria-valuetext="`${percent(displayResponse.outer_deadzone_q15)}%`"
+          :style="{ '--fill': `${percent(displayResponse.outer_deadzone_q15) * 2.5}%` }"
           min="0"
           max="40"
           step="0.1"
@@ -105,7 +105,7 @@
           :y2="chartBounds.top"
           class="curve-reference"
         />
-        <g v-if="stick" class="zone-limits" aria-hidden="true">
+        <g class="zone-limits" aria-hidden="true">
           <line class="inner-zone" :x1="chartX(geometry.inner)" :x2="chartX(geometry.inner)"
             :y1="chartBounds.top" :y2="chartBounds.bottom" />
           <line class="outer-zone" :x1="chartX(geometry.outer)" :x2="chartX(geometry.outer)"
@@ -126,9 +126,7 @@
             r="7"
             :tabindex="pointLocked(point.index) ? -1 : 0"
             role="slider"
-            :aria-label="stick
-              ? `${label} input ${point.inputPercent}% output ${point.percent}%`
-              : `Input ${point.inputPercent}% output ${point.percent}%`"
+            :aria-label="`${label} input ${point.inputPercent}% output ${point.percent}%`"
             :aria-disabled="pointLocked(point.index)"
             :aria-valuenow="point.percent"
             aria-valuemin="0"
@@ -153,13 +151,13 @@
       </svg>
       <div class="curve-points">
         <label v-for="(point, index) in chartPoints" :key="index">
-          <span><template v-if="stick">Input </template>{{ point.inputPercent }}%</span>
+          <span><span>Input</span> {{ point.inputPercent }}%</span>
           <input
             type="number"
             min="0"
             max="100"
             step="0.1"
-            :aria-label="stick ? `Output at ${point.inputPercent}% input` : undefined"
+            :aria-label="`Output at ${point.inputPercent}% input`"
             :disabled="pointLocked(index)"
             :value="point.percent"
             @change="setPoint(index, $event.target.value)"
@@ -183,7 +181,6 @@ import HelpTip from "./components/HelpTip.vue";
 
 const props = defineProps({
   label: { type: String, required: true },
-  stick: { type: Boolean, default: false },
   modelValue: { type: Object, required: true },
   baselineValue: { type: Object, default: null },
   antiConfig: { type: Object, default: null },
@@ -471,11 +468,9 @@ function applyPreset(name) {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 20%, var(--surface-2));
 }
-.deadzone-grid { align-items: start; }
-.deadzone-setting { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-/* Size the shared control row to the taller stick, including optional gain controls. */
-.has-anti-config { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
-.has-anti-config .deadzone-grid { row-gap: 8px; margin-bottom: 10px; align-content: start; }
+.deadzone-grid { align-items: start; align-content: start; }
+/* Align both charts when a toolbar wraps or one stick has extra controls. */
+.curve-editor { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
 .anti-controls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; min-height: 32px; }
 .anti-controls .curve-chart-hint { flex-basis: 100%; margin: 0; }
 .anti-toggle { position: relative; display: flex; flex-direction: row; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; }

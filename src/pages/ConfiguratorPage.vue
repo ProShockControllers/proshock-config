@@ -1,6 +1,6 @@
 <template>
-  <div class="page configurator-page" :class="{ 'stick-page': isSticks }">
-    <nav class="subtabs" aria-label="Configurator sections">
+  <div class="page configurator-page" :class="{ 'response-page': isResponse, 'stick-page': isSticks, 'trigger-page': section === 'triggers' }">
+    <nav class="subtabs" :class="{ scrolled: belowCurves }" aria-label="Configurator sections">
       <button v-for="item in tabs" :key="item.id" :class="{ active: activeSection === item.id }" @click="selectTab(item.id)">
         {{ item.label }}
       </button>
@@ -31,25 +31,20 @@
       <AdcSettings :bits="adcBits" :supported="!connected || configInfo?.adc_depth_supported" :disabled="directionDisabled" @update="$emit('adc-bits', $event)" />
       <AnalogDirectionEditor :calibration="calibration" :raw="raw" :legacy-axis-invert="configInfo?.axis_invert" :disabled="directionDisabled" @direction="$emit('direction', $event)" />
     </div>
-    <div v-else-if="isSticks || section === 'triggers'" class="editor-split">
+    <div v-else-if="isResponse" class="editor-split">
       <div class="curve-stack">
-        <h1 v-if="isSticks" ref="curveHeading" class="visually-hidden" tabindex="-1">Stick response</h1>
-        <header v-else class="page-heading">
-          <h1>Trigger response</h1>
-          <p>Set the relationship between trigger travel and output to change the trigger feel.</p>
-        </header>
+        <h1 ref="curveHeading" class="visually-hidden" tabindex="-1">{{ isSticks ? "Stick response" : "Trigger response" }}</h1>
         <div v-if="isSticks && previewStickPresets" class="stick-pair stick-presets">
           <label v-for="name in ['Left stick preset', 'Right stick preset']" :key="name">
             {{ name }}
             <select disabled><option>Unavailable</option></select>
           </label>
         </div>
-        <div class="curve-editor-grid" :class="{ 'stick-pair': isSticks }">
+        <div class="curve-editor-grid">
           <CurveEditor
             v-for="(response, index) in responses"
             :key="`${activeSection}-${selectedProfile}-${index}`"
             :label="responseLabels[index]"
-            :stick="isSticks"
             :model-value="response"
             :baseline-value="baselineResponses?.[index]"
             :anti-config="isSticks ? profile?.stick_rc?.[index] : null"
@@ -65,10 +60,6 @@
           />
         </div>
         <p v-if="clipboardUnavailable" class="support-note">Clipboard access is unavailable. Focus a curve card and press Ctrl/⌘+V to paste.</p>
-        <div v-if="!isSticks" class="button-row">
-          <button type="button" @click="$emit('reset-curves', activeSection)">Reset curves</button>
-          <button type="button" @click="$emit('copy-curve', activeSection)">Copy first to second</button>
-        </div>
       </div>
       <InputViewer
         :raw="raw"
@@ -189,7 +180,7 @@ const props = defineProps({
   snapshot: Object, calibration: Object, configInfo: Object,
   directionDisabled: Boolean, connected: Boolean, readDigitalInput: Function, canTest: Boolean, curveClipboardBlocked: Boolean,
 });
-const emit = defineEmits(["apply-boot-mode", "usb-backend", "adc-bits", "ribbon-mode", "direction", "section", "profile-color", "pollrate", "boot-profile", "response", "resolver", "button-debounce", "stick-shape", "stick-rc", "debounce-validity", "reset-curves", "copy-curve", "curve-clipboard-status", "calibrate"]);
+const emit = defineEmits(["apply-boot-mode", "usb-backend", "adc-bits", "ribbon-mode", "direction", "section", "profile-color", "pollrate", "boot-profile", "response", "resolver", "button-debounce", "stick-shape", "stick-rc", "debounce-validity", "curve-clipboard-status"]);
 function requestMode(select) {
   const target = Number(select.value);
   select.value = String(props.usbBackend);
@@ -206,6 +197,7 @@ const tabs = [
 // Older hashes remain valid anchors within the single Sticks tab.
 const activeSection = computed(() => ["shape", "rc"].includes(props.section) ? "sticks" : props.section);
 const isSticks = computed(() => activeSection.value === "sticks");
+const isResponse = computed(() => isSticks.value || activeSection.value === "triggers");
 const stickTests = useStickTests(props);
 const previewStickPresets = import.meta.env.VITE_STICK_PRESET_PREVIEW === "true";
 const shapeSection = ref(null);
@@ -213,11 +205,11 @@ const rcSection = ref(null);
 const curveHeading = ref(null);
 const belowCurves = ref(false);
 
-/** @brief Reuse the existing slot route without remounting the stick editors. */
+/** @brief Keep the preview in place when returning to the current pair of curves. */
 function selectTab(id) {
-  if (isSticks.value) {
+  if (isResponse.value) {
     window.scrollTo(0, 0);
-    if (id === "sticks") curveHeading.value?.focus({ preventScroll: true });
+    if (id === activeSection.value) curveHeading.value?.focus({ preventScroll: true });
   }
   emit("section", id);
 }
@@ -226,7 +218,7 @@ function selectTab(id) {
 function revealSection() {
   if (props.section === "shape") shapeSection.value?.scrollIntoView();
   if (props.section === "rc") rcSection.value?.scrollIntoView();
-  if (props.section === "sticks") window.scrollTo(0, 0);
+  if (props.section === "sticks" || props.section === "triggers") window.scrollTo(0, 0);
 }
 onMounted(revealSection);
 watch(() => props.section, revealSection, { flush: "post" });
@@ -250,10 +242,10 @@ const lightingSwatches = [
 ];
 const responses = computed(() => isSticks.value ? props.profile?.stick_response || [] : props.profile?.trigger_response || []);
 const baselineResponses = computed(() => isSticks.value ? props.baselineProfile?.stick_response : props.baselineProfile?.trigger_response);
-const responseLabels = computed(() => isSticks.value ? ["Left stick", "Right stick"] : ["L2 response", "R2 response"]);
+const responseLabels = computed(() => isSticks.value ? ["Left stick", "Right stick"] : ["L2", "R2"]);
 const extendedCurvesSupported = computed(() => !props.connected || props.configInfo?.schema_version >= 13);
 const curveSection = computed(() => !props.curveClipboardBlocked && responses.value.length
-  && ["sticks", "triggers"].includes(activeSection.value) ? activeSection.value : null);
+  && isResponse.value ? activeSection.value : null);
 const clipboardCurve = shallowRef(null);
 const clipboardUnavailable = ref(false);
 const canPasteFromClipboard = computed(() => canPasteCurve(clipboardCurve.value, curveSection.value, extendedCurvesSupported.value));
