@@ -730,6 +730,82 @@ test('late center and trigger read errors cannot reopen a cancelled calibration 
   }
 });
 
+test('trigger guidance uses unique baseline progress and counts only paired releases through review', async () => {
+  const timers = [];
+  const run = harness({ timers });
+  await run(`
+    connected.value = true;
+    performGo("calibration", "triggers");
+    loadAllProfiles = async () => [];
+    let left = 64, right = 82, seq = 0;
+    const baselineCounts = [];
+    const schedule = window.setTimeout;
+    window.setTimeout = callback => {
+      if (releaseCount.value == null) return schedule(callback);
+      baselineCounts.push(calibrationMeasurements.value.releaseCount);
+      callback();
+    };
+    getRaw = async () => ({
+      sequence: Math.floor(++seq / 2), adc:[2048, 2048, 2048, 2048, left, right], buttons:0,
+    });
+    wizardPrimary();
+  `);
+  assert.equal(run('wizardStep.value'), 'triggers-pressed');
+  assert.deepEqual(Array.from(run('baselineCounts.slice(0, 5)')), [1, 2, 2, 3, 3]);
+  assert.equal(run('baselineCounts.at(-1)'), 64);
+  assert.equal(run('calibrationMeasurements.value.releaseCount'), null);
+  const frame = async (left, right, expected) => {
+    run(`left = ${left}; right = ${right};`);
+    await timers.shift()();
+    assert.deepEqual(Array.from(run('calibrationMeasurements.value.triggerStatus.sides')), expected);
+  };
+  const leftPeaks = [3210, 3700, 3748, 3820, 3910];
+  for (const [cycle, peak] of leftPeaks.entries()) {
+    await frame(peak, 82, ['hold', 'press']);
+    await frame(peak, 3697, ['release', 'release']);
+    await frame(64, 3697, ['rest', 'release']);
+    assert.equal(run('calibrationMeasurements.value.triggerWindows.length'), cycle);
+    await frame(64, 82, ['press', 'press']);
+  }
+  assert.equal(run('wizardStep.value'), 'validate-calibration');
+  assert.equal(run('calibrationMeasurements.value.triggerActive'), false);
+  assert.equal(run('calibrationMeasurements.value.triggerWindows.length'), 5);
+  assert.equal(run('calibrationMeasurements.value.triggerStatus.results[0].dispersion'), 700);
+  assert.equal(run('calibrationMeasurements.value.triggerStatus.results[0].measuredPressed'), 3748);
+  assert.equal(run('calibrationMeasurements.value.triggerStatus.results[1].dispersion'), 0);
+  assert.equal(run('calibrationValidation.value.pass'), true);
+  assert.equal(run('wizardError.value'), '');
+  assert.deepEqual(Array.from(run('Object.keys(calibrationDraft.value.trigger[0])')), ['name', 'raw_released', 'raw_pressed']);
+  assert.equal(run('calibrationDraft.value.trigger[0].raw_pressed'), 3674);
+  assert.equal(run('calibrationBackup.value.trigger[0].raw_pressed'), 4085);
+  assert.equal(timers.length, 0);
+  run('cancelWizard()');
+  assert.equal(run('calibrationMeasurements.value.triggerStatus'), null);
+  assert.equal(run('calibrationMeasurements.value.triggerWindows.length'), 0);
+  assert.equal(run('calibrationChanged.value'), false);
+});
+
+test('early controller confirmation is consumed and cannot auto-advance when rim coverage fills', async () => {
+  const run = harness();
+  run(`
+    connected.value = true;
+    performGo("calibration", "sticks");
+    wizardStep.value = "sticks-range";
+    startRangeCapture();
+    rangePreview.value.leftSectorCounts.fill(8);
+    rangePreview.value.rightSectorCounts.fill(7);
+    let confirmations = 0;
+    wizardPrimary = async () => { confirmations++; };
+  `);
+  assert.equal(await run('handleCalibrationStageConfirm({buttons:2})'), false);
+  run('rangePreview.value.rightSectorCounts.fill(8)');
+  assert.equal(await run('handleCalibrationStageConfirm({buttons:2})'), false);
+  assert.equal(run('confirmations'), 0);
+  await run('handleCalibrationStageConfirm({buttons:0})');
+  assert.equal(await run('handleCalibrationStageConfirm({buttons:4})'), true);
+  assert.equal(run('confirmations'), 1);
+});
+
 test('the outer sample limit freezes coverage and offers retry or confirmation without losing neutral', async () => {
   for (const enough of [false, true]) {
     const timers = [];

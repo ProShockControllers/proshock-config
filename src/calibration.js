@@ -845,6 +845,7 @@ export function estimateStickCoverage(
   return counts;
 }
 
+/** @brief Use the median of five peak windows for each trigger. Peak spread is diagnostic only. */
 export function analyzeTriggers(releasedSnapshots, pressWindows, directionMask = 0) {
   const released = dedupeSnapshots(releasedSnapshots);
   if (released.length < CENTER_SAMPLE_COUNT) {
@@ -868,9 +869,6 @@ export function analyzeTriggers(releasedSnapshots, pressWindows, directionMask =
     if (sign * (measuredPressed - measuredReleased) <= 0) {
       throw new Error(`${triggerIndex ? "R2" : "L2"} direction does not match Hardware directions.`);
     }
-    if (dispersion > ADC_MAX * 0.03) {
-      throw new Error(`${triggerIndex ? "R2" : "L2"} full-press dispersion exceeds 3%.`);
-    }
     const { rawReleased, rawPressed } = addTriggerEndpointMargins(
       measuredReleased,
       measuredPressed,
@@ -879,6 +877,7 @@ export function analyzeTriggers(releasedSnapshots, pressWindows, directionMask =
       name: triggerIndex ? "R2" : "L2",
       raw_released: rawReleased,
       raw_pressed: rawPressed,
+      measuredPressed,
       pressMedians,
       dispersion,
     };

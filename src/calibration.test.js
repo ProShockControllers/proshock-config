@@ -482,6 +482,26 @@ test("trigger analysis enforces released-low fixed polarity", () => {
   assert.ok(triggers.every((trigger) => trigger.raw_released < trigger.raw_pressed));
 });
 
+test("variable trigger peaks keep the median and margins for normal and inverted inputs", () => {
+  const released = Array.from({ length: 64 }, (_, i) => snapshot(i, [2048, 2048, 2048, 2048, 100, 4000]));
+  const peaks = [2700, 3600, 3500, 3800, 3400];
+  const windows = peaks.map((peak, i) => [
+    snapshot(64 + i, [2048, 2048, 2048, 2048, peak, 4100 - peak]),
+  ]);
+  const [left, right] = analyzeTriggers(released, windows, 1 << 5);
+  assert.deepEqual(left.pressMedians, peaks);
+  assert.equal(left.dispersion, 1100);
+  assert.equal(right.dispersion, 1100);
+  assert.deepEqual([left.raw_released, left.raw_pressed], [168, 3432]);
+  assert.deepEqual([right.raw_released, right.raw_pressed], [3932, 668]);
+
+  // Input direction and complete sampling are still required.
+  assert.throws(() => analyzeTriggers(released, windows), /R2 direction/);
+  assert.throws(() => analyzeTriggers(released, windows.slice(1), 1 << 5), /five/);
+  assert.throws(() => analyzeTriggers(released.slice(1), windows, 1 << 5), /64 unique/);
+  assert.throws(() => analyzeTriggers(released, Array(5).fill([released[0]])), /L2 direction/);
+});
+
 test("trigger calibration applies symmetric two-percent endpoint margins", () => {
   const released = Array.from({ length: 64 }, (_, index) => (
     snapshot(index, [2048, 2048, 2048, 2048, 100, 100])

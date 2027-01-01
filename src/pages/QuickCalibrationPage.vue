@@ -1,49 +1,22 @@
 <template>
   <div class="page calibration-page">
-    <label v-if="developmentPreview" class="calibration-preview-step">
-      <span>Preview step</span>
-      <select aria-label="Preview calibration step" :value="previewStep" @change="choosePreviewStep($event.target.value)">
-        <option value="">Current calibration step</option>
-        <option v-for="item in previewSteps" :key="item.id" :value="item.id">{{ item.label }}</option>
-      </select>
-      <small>Debug build · Switch views for screenshots.</small>
-    </label>
-    <p v-if="scope === 'sticks'" class="calibration-scope-note">Only stick calibration will change; trigger calibration is preserved.</p>
     <CalibrationWizard
-      :step="displayedStep"
-      :scope="scope"
-      :preview="previewActive"
-      :busy="busy"
-      :offline="offline"
-      :error="previewActive ? '' : error"
+      :step="displayedStep" :scope="scope" :preview="previewActive"
+      :busy="busy" :offline="offline" :error="previewActive ? '' : error"
       :calibration-mode="previewActive ? previewCalibrationMode : calibrationMode"
-      :neutral-result="neutralResult"
-      :center-capture-active="!previewActive && centerCaptureActive"
-      :center-capture-status="centerCaptureStatus"
-      :left-range="leftRange"
-      :right-range="rightRange"
-      :range-limit-state="previewActive ? '' : rangeLimitState"
-      :trigger-capture-active="!previewActive && triggerCaptureActive"
-      :trigger-window-count="triggerWindowCount"
-      :calibration-valid="calibrationValid"
-      @mode="handleMode"
-      @primary="handlePrimary"
-      @back="handleBack"
-      @cancel="handleCancel"
+      :measurements="measurements" :calibration-valid="calibrationValid"
+      @mode="handleMode" @primary="handlePrimary" @back="handleBack" @cancel="handleCancel"
     >
-      <template #validation>
-        <ul class="check-list calibration-review">
-          <li v-for="check in checks" :key="check.label" :class="checkStatus(check)">
-            <strong>{{ checkStatus(check).toUpperCase() }}</strong>
-            <span>{{ check.label }}</span>
-            <small>{{ check.detail }}</small>
-          </li>
-        </ul>
+      <template v-if="developmentPreview" #preview>
+        <select class="calibration-preview-step" aria-label="Preview calibration step" :value="previewStep" @change="choosePreviewStep($event.target.value)">
+          <option value="">Preview step</option>
+          <option v-for="item in previewSteps" :key="item.id" :value="item.id">{{ item.label }}</option>
+        </select>
       </template>
       <template #retest>
-        <section v-if="retestValues" class="calibration-retest">
-          <p>Test the live output with the current Profile. For a circle, use circular shape and a 100% curve endpoint.</p>
-          <StickRoundnessPreview :key="snapshot.runtime_generation" :stick-values="retestValues" />
+        <section class="calibration-retest">
+          <StickRoundnessPreview v-if="retestValues" :key="snapshot.runtime_generation" :stick-values="retestValues" compact />
+          <StickRoundnessPreview v-else :stick-values="[]" :live-available="false" position-only />
         </section>
       </template>
     </CalibrationWizard>
@@ -57,17 +30,11 @@ import CalibrationWizard from "../CalibrationWizard.vue";
 import StickRoundnessPreview from "../components/StickRoundnessPreview.vue";
 import { Q15_ONE } from "../protocol.js";
 
-function checkStatus(check) {
-  return check.status || (check.pass ? "pass" : "fail");
-}
-
 const props = defineProps({
   scope: { type: String, default: "automatic" },
-  step: String, busy: Boolean, offline: Boolean, error: String, neutralResult: Object, leftRange: Object,
+  step: String, busy: Boolean, offline: Boolean, error: String,
   calibrationMode: String, developmentPreview: Boolean,
-  centerCaptureActive: Boolean, centerCaptureStatus: Object,
-  rightRange: Object, rangeLimitState: String, triggerCaptureActive: Boolean, triggerWindowCount: Number,
-  calibrationValid: Boolean, checks: Array, snapshot: Object,
+  calibrationValid: Boolean, measurements: Object, snapshot: Object,
 });
 const emit = defineEmits(["primary", "back", "cancel", "mode"]);
 const previewStep = ref("");
@@ -119,9 +86,14 @@ function handleCancel() {
 </script>
 
 <style scoped>
-.calibration-retest { max-width: 680px; }
-.calibration-retest > p { color: var(--muted); font-size: 12px; line-height: 1.5; }
-.calibration-preview-step { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin: 0 0 20px; font-size: 12px; }
-.calibration-preview-step select { min-width: 240px; max-width: 100%; font-size: 12px; }
-.calibration-preview-step small { color: var(--muted); }
+.calibration-retest { max-width: 680px; margin: 0 auto; padding: 22px; }
+.calibration-retest :deep(.roundness-preview) { margin-top: 0; }
+.calibration-retest :deep(.roundness-stick) { border: 0; background: none; }
+.calibration-retest :deep(.roundness-stick > header) { order: 1; justify-content: center; }
+.calibration-retest :deep(.roundness-stick > dl) { order: 2; }
+.calibration-retest :deep(.roundness-stick svg) { width: min(100%, 212px); }
+.calibration-retest :deep(.roundness-stick > header strong) { font-size: 15px; }
+.calibration-retest :deep(.roundness-stick :is(dt, dd, span)),
+.calibration-retest :deep(.roundness-toolbar :is(small, button)) { font-size: 13px; }
+.calibration-preview-step { max-width: min(220px, 42vw); min-height: 32px; font-size: 13px; text-overflow: ellipsis; }
 </style>

@@ -65,28 +65,22 @@
         <button type="button" :class="{ active: calibrationSection === 'manual' }" :disabled="calibrationOwnsHeaderActions" @click="requestGo('calibration', 'manual')">Manual settings</button>
       </nav>
       <div v-if="calibrationSection === 'manual'" class="page manual-bounds-page">
-        <ManualBoundsEditor :calibration="calibrationDraft || defaultCalibration" :errors="calibrationValidation.failures" @update="setCalibrationBound">
-          <template #directions>
-            <AnalogDirectionEditor :calibration="calibrationDraft || defaultCalibration" :raw="latestRaw" :legacy-axis-invert="configInfo?.axis_invert" :disabled="busy || saveInProgress || calibrationOwnsHeaderActions" @direction="setAnalogDirection" />
-          </template>
-        </ManualBoundsEditor>
+        <ManualBoundsEditor
+          ref="manualBounds" :calibration="calibrationDraft || defaultCalibration" :errors="calibrationValidation.failures"
+          :raw="connected ? latestRaw : null" :axis-invert="draftAxisInvert" :disabled="busy || saveInProgress"
+          @update="setCalibrationBound" @direction="setAnalogDirection"
+        />
       </div>
-    <QuickCalibrationPage
-      v-else
-      :key="calibrationSection" :scope="calibrationSection"
-      :step="wizardStep" :development-preview="developmentPreview" :busy="busy || saveInProgress || wizardActionInProgress" :offline="!connected" :error="wizardError" :neutral-result="neutralResult"
-      :calibration-mode="calibrationMode"
-      :center-capture-active="centerCaptureActive" :center-capture-status="centerCaptureStatus"
-      :range-limit-state="rangeLimitState"
-      :left-range="rangeCaptureActive || rangeLimitState ? { sectorCounts: rangePreview.leftSectorCounts } : leftRange"
-      :right-range="rangeCaptureActive || rangeLimitState ? { sectorCounts: rangePreview.rightSectorCounts } : rightRange"
-      :trigger-capture-active="triggerCaptureActive" :trigger-window-count="triggerPressWindows.length"
-      :calibration-valid="calibrationValidation.pass"
-      :checks="calibrationChecks"
-      :snapshot="liveInputSnapshot"
-      @mode="setCalibrationMode"
-      @primary="wizardPrimary" @back="wizardBack" @cancel="cancelWizard"
-    />
+      <QuickCalibrationPage
+        v-else
+        :key="calibrationSection" :scope="calibrationSection"
+        :step="wizardStep" :development-preview="developmentPreview && !connected"
+        :busy="busy || saveInProgress || wizardActionInProgress" :offline="!connected" :error="wizardError"
+        :calibration-mode="calibrationMode" :measurements="calibrationMeasurements"
+        :calibration-valid="calibrationValidation.pass" :snapshot="liveInputSnapshot"
+        @mode="setCalibrationMode"
+        @primary="wizardPrimary" @back="wizardBack" @cancel="cancelWizard"
+      />
     </div>
     <FirmwareUpgradePage
       ref="firmwarePage"
@@ -126,7 +120,13 @@
       @section="requestGo('diagnostics', $event)" @export-log="downloadDiagnostics"
     />
     <SettingsApplyFooter v-if="settingsFooterVisible" :state="settingsActionState" :state-label="stateLabel"
-      :profile="page === 'calibration' ? undefined : selectedProfile" @primary-action="handleHeaderAction" />
+      :profile="page === 'calibration' ? undefined : selectedProfile" @primary-action="handleHeaderAction">
+      <template v-if="page === 'calibration' && manualBounds?.firstIssue" #status>
+        <button type="button" class="text-button calibration-locate" @click="manualBounds.focusIssue()">
+          <span>{{ manualBounds.firstIssue }}</span>
+        </button>
+      </template>
+    </SettingsApplyFooter>
     <CalibrationSafetyDialog v-if="calibrationSafetyOpen" @cancel="closeCalibrationSafety" @continue="confirmCalibrationSafety" />
     <UsbModeDialog v-if="connected && modeDialog" :mode="modeDialog.mode" :startup="modeDialog.startup"
       :busy="modeDialogBusy || busy || saveInProgress" :unsaved="hasUnsaved"
@@ -180,7 +180,7 @@ import { isConnectionBlocked } from "./connection-gate.js";
 import ProfileTransferDialog from "./features/profile-transfer/ProfileTransferDialog.vue";
 import { MAX_DOCUMENT_BYTES, parseTransferDocument, parseShareRoute, mergeTransfer } from "./features/profile-transfer/document.js";
 import ConnectionGate from "./components/ConnectionGate.vue";
-import AnalogDirectionEditor from "./components/AnalogDirectionEditor.vue";
+import { rangeActionReady, triggerFeedback } from "./calibration-guide.js";
 import { analogAxisInvert, changeAnalogDirection } from "./analog-direction.js";
 import ManualBoundsEditor from "./components/ManualBoundsEditor.vue";
 import { currentSkin } from "./theme.js";
@@ -339,6 +339,7 @@ const hasPendingMedia = computed(() => Object.values(oledMediaDrafts).some(draft
 let oledUploadAbort = null;
 const profileDraft = ref(null);
 const calibrationDraft = ref(null);
+const manualBounds = ref(null);
 const profileBackup = ref(null);
 const calibrationBackup = ref(null);
 const latestRaw = ref(null);
@@ -370,6 +371,8 @@ const rangePreview = ref({
   rightSectorCounts: Array(16).fill(0),
 });
 const releasedSamples = ref([]);
+const releaseCount = ref(null);
+const triggerStatus = ref(null);
 const triggerPressWindows = ref([]);
 const logs = ref([{ timestamp: new Date().toISOString(), severity: "info", detail: "Ready." }]);
 
@@ -618,57 +621,24 @@ const stateLabel = computed(() => {
   if (page.value === "accessories" && hasPendingMedia.value) return "OLED upload pending";
   return "Saved";
 });
-const calibrationChecks = computed(() => {
-  const checks = calibrationValidation.value.failures.map((detail) => ({
-    pass: false,
-    label: "Calibration payload",
-    detail,
-  }));
-  if (!checks.length) {
-    checks.push({
-      pass: true,
-      label: "Bounds and fixed directions",
-      detail: "All four axes and both trigger spans match the fixed hardware semantics.",
-    });
-  }
-  if (neutralResult.value) {
-    checks.push({
-      pass: true,
-      label: "Center calibration mode",
-      detail: neutralResult.value.mode === "standard"
-        ? "Standard four-direction automatic return capture."
-        : "Quick single-window neutral capture.",
-    });
-    neutralResult.value.axes.forEach((axis) => checks.push({
-      pass: true,
-      status: axis.warning ? "warning" : "pass",
-      label: `${axis.name} neutral stability`,
-      detail: neutralResult.value.mode === "standard"
-        ? `Returns ${axis.returnCenters.join(" / ")}; max window noise ${axis.noiseSpan.toFixed(1)} counts (warn > 32); direction spread ${axis.returnCenterSpan.toFixed(1)} counts (warn > 64).`
-        : `Center ${axis.center}; window noise ${axis.noiseSpan.toFixed(1)} counts (warn > 32).`,
-    }));
-    neutralResult.value.warnings?.forEach((warning) => checks.push({
-      pass: true,
-      status: "warning",
-      label: "Automatic center fallback",
-      detail: `${warning.stage} used the best available center window after waiting; noise span ${warning.noiseSpan.toFixed(1)} counts.`,
-    }));
-  }
-  [leftRange.value, rightRange.value].filter(Boolean).forEach((range) => {
-    checks.push({
-      pass: range.sectorCounts.every((count) => count >= 8),
-      label: `${range.stickIndex ? "Right" : "Left"} stick outer coverage`,
-      detail: `${range.sectorCounts.filter((count) => count >= 8).length}/16 sectors have at least 8 rim samples.`,
-    });
-    range.warnings?.forEach((warning) => checks.push({
-      pass: true,
-      status: "warning",
-      label: `${warning.axis} center noise`,
-      detail: `${(warning.ratio * 100).toFixed(2)}% of its shorter calibrated span (${warning.noiseSpan.toFixed(1)} / ${warning.shorterSpan} counts; warn > 2%).`,
-    }));
-  });
-  return checks;
-});
+// Publish readings to the calibration UI without exposing recorder state or write actions.
+const calibrationMeasurements = computed(() => ({
+  raw: connected.value ? latestRaw.value : null,
+  calibration: calibrationDraft.value || defaultCalibration,
+  axisInvert: draftAxisInvert.value,
+  errors: calibrationValidation.value.failures,
+  centerActive: centerCaptureActive.value,
+  centerStatus: centerCaptureStatus.value,
+  neutral: neutralResult.value,
+  ranges: rangeCaptureActive.value || rangeLimitState.value
+    ? [rangePreview.value.leftSectorCounts, rangePreview.value.rightSectorCounts].map(sectorCounts => ({ sectorCounts }))
+    : [leftRange.value, rightRange.value],
+  rangeLimit: rangeLimitState.value,
+  releaseCount: releaseCount.value,
+  triggerActive: triggerCaptureActive.value,
+  triggerStatus: triggerStatus.value,
+  triggerWindows: triggerPressWindows.value,
+}));
 const statusText = computed(() => JSON.stringify({
   load: namedStatus(configInfo.value?.load_status),
   save: namedStatus(configInfo.value?.save_status),
@@ -1859,6 +1829,8 @@ function resetCalibrationProgress() {
   leftRange.value = null;
   rightRange.value = null;
   releasedSamples.value = [];
+  triggerStatus.value = null;
+  releaseCount.value = null;
   triggerPressWindows.value = [];
   wizardStep.value = calibrationSection.value === "triggers" ? "trigger-start" : "neutral";
   wizardError.value = "";
@@ -2095,19 +2067,27 @@ async function getDigitalInput(fallbackRaw = null) {
   };
 }
 
+/** @brief Display the actual number of distinct baseline readings during release. */
 async function collectUnique(count) {
   const samples = [];
   let attempts = 0;
-  while (dedupeSnapshots(samples).length < count && attempts < count * 8) {
-    samples.push(await getRaw());
-    attempts += 1;
-    await new Promise((resolve) => window.setTimeout(resolve, RAW_POLL_MS));
+  let unique = [];
+  releaseCount.value = 0;
+  try {
+    while (unique.length < count && attempts < count * 8) {
+      samples.push(await getRaw());
+      unique = dedupeSnapshots(samples);
+      releaseCount.value = unique.length;
+      attempts += 1;
+      await new Promise((resolve) => window.setTimeout(resolve, RAW_POLL_MS));
+    }
+    if (unique.length < count) {
+      throw new Error(`Only ${unique.length}/${count} unique ADC snapshots arrived. Check ADC running state.`);
+    }
+    return unique.slice(-count);
+  } finally {
+    releaseCount.value = null;
   }
-  const unique = dedupeSnapshots(samples);
-  if (unique.length < count) {
-    throw new Error(`Only ${unique.length}/${count} unique ADC snapshots arrived. Check ADC running state.`);
-  }
-  return unique.slice(-count);
 }
 
 /** @brief Publish progress for quick windows and standard return captures. */
@@ -2158,6 +2138,7 @@ async function handleCalibrationStageConfirm(raw) {
     || calibrationConfirmActionActive
     || wizardActionInProgress.value
     || wizardStep.value === "complete"
+    || (wizardStep.value === "sticks-range" && !rangeActionReady(calibrationMeasurements.value))
   ) {
     return false;
   }
@@ -2322,6 +2303,7 @@ function stopTriggerTimer() {
   }
 }
 
+/** @brief Keep the measured peaks in the review and only put calibrated endpoints in the draft. */
 async function completeTriggerCycleCapture() {
   const triggers = analyzeTriggers(releasedSamples.value, triggerPressWindows.value, calibrationDraft.value.direction_mask);
   calibrationDraft.value = buildScopedCalibrationDraft(
@@ -2332,6 +2314,7 @@ async function completeTriggerCycleCapture() {
     rightRange.value,
     triggers,
   );
+  triggerStatus.value = { ...triggerStatus.value, results: triggers };
   stopTriggerTimer();
   wizardStep.value = "validate-calibration";
 }
@@ -2347,10 +2330,9 @@ function scheduleTriggerCyclePoll() {
         const raw = await getRaw();
         if (capture !== triggerCycleCapture) return;
         consumeCalibrationConfirmEdge(calibrationConfirmLatch, raw.buttons);
-        if (
-          triggerCaptureActive.value
-          && recordTriggerCycleSample(triggerCycleCapture, raw)
-        ) {
+        const recorded = triggerCaptureActive.value && recordTriggerCycleSample(triggerCycleCapture, raw);
+        triggerStatus.value = triggerFeedback(capture, raw);
+        if (recorded) {
           triggerPressWindows.value = [...triggerCycleCapture.pressWindows];
           if (triggerPressWindows.value.length >= 5) {
             await completeTriggerCycleCapture();
@@ -2370,6 +2352,7 @@ function startTriggerCycleCapture() {
   stopTriggerTimer();
   triggerPressWindows.value = [];
   triggerCycleCapture = createTriggerCycleCapture(releasedSamples.value, calibrationDraft.value.direction_mask);
+  triggerStatus.value = triggerFeedback(triggerCycleCapture);
   triggerCaptureActive.value = true;
   scheduleTriggerCyclePoll();
 }

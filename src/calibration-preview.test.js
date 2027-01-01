@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { parse } from '@vue/compiler-sfc';
+import { guideStage, rangeActionReady } from './calibration-guide.js';
 import { Q15_ONE } from './protocol.js';
 import { computed, reactive, ref } from 'vue';
 import { CENTER_RETURN_DIRECTIONS, WIZARD_STEPS, calibrationSteps } from './calibration.js';
@@ -13,7 +14,7 @@ function componentState(file, input) {
   const source = descriptor.scriptSetup.content.replace(/import\s+[\s\S]*?\s+from\s+"[^"]+";/g, '');
   const props = reactive(input);
   const events = [];
-  const context = vm.createContext({ computed, reactive, ref, Q15_ONE, CENTER_RETURN_DIRECTIONS, WIZARD_STEPS, calibrationSteps,
+  const context = vm.createContext({ computed, reactive, ref, Q15_ONE, CENTER_RETURN_DIRECTIONS, WIZARD_STEPS, calibrationSteps, guideStage, rangeActionReady,
     defineProps: () => props, defineEmits: () => (...args) => events.push(args) });
   vm.runInContext(source, context);
   return { props, events, run: code => vm.runInContext(code, context) };
@@ -63,6 +64,30 @@ test('preview Apply and Save are disabled even with a connected controller and v
   props.step = 'complete';
   assert.equal(run('footerState.value.disabled'), true);
   assert.equal(run('progress.value'), 100);
+});
+
+test('footer groups related phases and enables finish or retry from actual coverage only', () => {
+  const { props, run } = componentState('./CalibrationWizard.vue', {
+    step: 'sticks-range', scope: 'automatic', measurements: {
+      ranges: [{sectorCounts: Array(16).fill(8)}, {sectorCounts: Array(16).fill(7)}],
+    },
+  });
+  assert.deepEqual(Array.from(run('stages.value')), ['neutral', 'sticks-range', 'triggers', 'validate-calibration', 'save']);
+  assert.equal(run('footerState.value.disabled'), true);
+  props.measurements.rangeLimit = 'retry';
+  assert.equal(run('footerState.value.disabled'), false);
+  assert.equal(run('footerState.value.label'), 'Retake outer range');
+  props.measurements.rangeLimit = '';
+  props.measurements.ranges[1].sectorCounts.fill(8);
+  assert.equal(run('footerState.value.disabled'), false);
+  assert.equal(run('footerState.value.label'), 'Finish sampling');
+  props.scope = 'triggers';
+  props.step = 'triggers-pressed';
+  props.measurements.triggerActive = true;
+  assert.deepEqual(Array.from(run('stages.value')), ['triggers', 'validate-calibration', 'save']);
+  assert.equal(run('footerState.value.disabled'), true);
+  props.measurements.triggerActive = false;
+  assert.equal(run('footerState.value.label'), 'Retry detection');
 });
 
 test('immediate retest uses actual firmware output only after applying stick calibration', () => {

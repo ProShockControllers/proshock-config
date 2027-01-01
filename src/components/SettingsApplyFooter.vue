@@ -2,10 +2,12 @@
   <footer class="configurator-apply-footer" aria-label="Current settings">
     <div class="settings-footer-inner">
       <div class="settings-footer-status" aria-live="polite">
-        <span v-if="profile !== undefined">Slot {{ profile + 1 }}</span>
-        <span v-else>Device settings</span>
-        <strong>{{ stateLabel }}</strong>
-        <HelpTip id="R01" />
+        <slot name="status">
+          <span v-if="profile !== undefined">Slot {{ profile + 1 }}</span>
+          <span v-else>Device settings</span>
+          <strong>{{ stateLabel }}</strong>
+          <HelpTip id="R01" />
+        </slot>
       </div>
       <div class="settings-footer-actions">
         <slot name="secondary-actions"></slot>
