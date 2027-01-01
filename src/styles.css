@@ -535,72 +535,6 @@ label { display: grid; gap: 8px; color: var(--secondary); font-size: 13px; }
 .macro-output-icons.compact .macro-output-icon { width: 25px; height: 25px; padding: 2px; }
 .macro-pause { color: var(--muted); font: 9px var(--font-mono); text-transform: uppercase; letter-spacing: .08em; }
 
-.macro-recorder-modal::backdrop { background: rgba(2,5,8,.76); backdrop-filter: blur(7px); }
-.macro-recorder-modal { position: fixed; inset: 0; margin: auto; padding: 0; width: min(760px, calc(100% - 48px)); height: min(820px, calc(100dvh - 48px)); max-width: none; max-height: none; min-width: 0; min-height: 0; overflow: hidden; color: var(--text); border: 1px solid rgba(var(--accent-rgb),.28); background: var(--inset-background, #0b1118); box-shadow: 0 30px 90px rgba(0,0,0,.62); }
-.macro-recorder-modal[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
-.macro-playback-options { display: grid; gap: 10px; margin-top: 16px; font-size: 12px; }
-.macro-playback-options label { display: flex; align-items: center; gap: 8px; }
-.macro-playback-options input { width: 16px; min-height: 16px; accent-color: var(--accent); }
-.macro-playback-options p { margin: 0; font-size: 11px; }
-.macro-playback-options [role="alert"] { color: var(--danger); }
-.macro-recorder-modal > header { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 14px 0 20px; border-bottom: 1px solid var(--border); }
-.macro-recorder-modal > header div { display: grid; grid-template-columns: auto auto; align-items: baseline; gap: 10px; }
-.macro-recorder-modal > header span { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .1em; }
-.macro-recorder-modal > header strong { color: var(--accent); font-size: 15px; }
-.macro-recorder-modal > header button { width: 32px; min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 19px; }
-.macro-recorder-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 18px 20px; }
-.macro-recorder-status { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--border); color: var(--secondary); font-size: 12px; line-height: 1.45; }
-.macro-recorder-status i, .record-button i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
-.macro-recorder-status.recording i, .record-button i { background: var(--danger); box-shadow: 0 0 12px rgba(255,100,124,.75); }
-.macro-recorder-status.waiting i { background: var(--warning); box-shadow: 0 0 12px rgba(255,190,77,.65); }
-.macro-recorder-status.waiting [role="status"] { color: var(--warning); }
-.macro-recorder-count { font-variant-numeric: tabular-nums; }
-.macro-recorder-status b { color: var(--accent); font: 12px var(--font-mono); }
-.macro-live-input { min-height: 86px; display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 7px 14px; padding: 15px 0; border-bottom: 1px solid var(--border); }
-.macro-live-input > span { grid-row: 1 / 3; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
-.macro-live-input small { color: var(--secondary); font-size: 10px; }
-.macro-recorded-preview { min-height: 0; padding-top: 15px; }
-.macro-recorded-preview > header { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 9px; color: var(--secondary); font-size: 10px; text-transform: uppercase; letter-spacing: .07em; }
-.macro-recording-empty { min-height: 120px; display: grid; place-items: center; padding: 18px; border: 1px dashed var(--border-strong); color: var(--muted); font-size: 11px; line-height: 1.5; text-align: center; }
-.macro-recording-steps { display: grid; align-content: start; gap: 6px; }
-.macro-recording-step { min-height: 50px; display: grid; grid-template-columns: 24px minmax(0, 1fr) 84px 44px 28px; align-items: center; gap: 8px; padding: 7px 8px; border-left: 2px solid var(--accent); background: rgba(var(--accent-rgb),.035); }
-.macro-recording-step.editing { background: rgba(var(--accent-rgb),.065); }
-.macro-recording-step > b { color: var(--muted); font: 10px var(--font-mono); }
-.macro-recording-step > label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; }
-.macro-recording-step > label input { width: 100%; min-height: 30px; padding: 0 5px; text-align: right; font: 10px var(--font-mono); }
-.macro-recording-step > label span { color: var(--muted); font: 9px var(--font-mono); }
-.macro-recording-step > button { min-height: 29px; padding: 0 6px; border-color: var(--border); background: transparent; color: var(--muted); font-size: 9px; }
-.macro-recording-step > button.active { border-color: rgba(var(--accent-rgb),.4); color: var(--accent); }
-.macro-recording-step > .macro-step-remove { width: 28px; padding: 0; color: var(--danger); font-size: 16px; }
-.macro-step-editor { grid-column: 1 / -1; min-width: 0; padding: 9px; border-top: 1px solid var(--border); }
-.macro-step-editor > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; color: var(--secondary); font-size: 9px; text-transform: uppercase; letter-spacing: .07em; }
-.macro-step-editor > header button { min-height: 26px; padding: 0 8px; border-color: var(--border); background: transparent; color: var(--muted); font-size: 8px; }
-.macro-step-editor > header button.active { border-color: rgba(255,190,77,.4); background: rgba(255,190,77,.07); color: var(--warning); }
-.macro-step-output-picker { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
-.macro-step-output-picker > button { min-width: 0; min-height: 48px; display: grid; grid-template-columns: 27px minmax(0, 1fr); align-items: center; gap: 4px; padding: 3px 5px; border-color: var(--border); background: rgba(var(--ui-surface-rgb, 7,11,16),.35); color: var(--muted); text-align: left; }
-.macro-step-output-picker > button:hover:not(:disabled) { background: rgba(var(--ui-ink-rgb, 255,255,255),.025); }
-.macro-step-output-picker > button.active { border-color: rgba(var(--accent-rgb),.42); background: rgba(var(--accent-rgb),.08); color: var(--accent); }
-.macro-step-output-picker .macro-output-icons.compact .macro-output-icon { width: 25px; height: 25px; }
-.macro-step-output-picker > button > span { overflow: hidden; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
-.macro-step-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
-.macro-step-tools button { min-height: 30px; padding: 3px 8px; font-size: 10px; }
-.macro-step-note { grid-column: 1 / -1; margin: 0; font-size: 11px; }
-.macro-step-note.error { color: var(--danger); }
-.macro-add-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
-.macro-add-steps button { font-size: 11px; }
-.macro-recording-notice { font-size: 12px; color: var(--warning); }
-.macro-add-steps small { color: var(--muted); }
-.macro-option-mode { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 14px; margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border); }
-.macro-option-mode > span { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
-.macro-option-mode > div { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; border: 1px solid var(--border); }
-.macro-option-mode button { min-height: 36px; border: 0; border-right: 1px solid var(--border); border-radius: 0; background: transparent; color: var(--muted); font-size: 10px; }
-.macro-option-mode button:last-child { border-right: 0; }
-.macro-option-mode button.active { background: rgba(var(--accent-rgb),.1); color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
-.macro-recorder-modal > footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
-.macro-recorder-modal > footer [role="alert"] { margin-right: auto; }
-.record-button { color: var(--text); }
-.stop-recording-button { border-color: rgba(255,100,124,.45); background: rgba(255,100,124,.08); color: var(--danger); }
-
 .layer-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .layer-cards article > header > div { display: grid; gap: 4px; }
 .layer-cards article > header strong { font-size: 12px; }
@@ -925,18 +859,6 @@ input[type=range] { width: 100%; padding: 0; accent-color: var(--accent); }
   .combo-fields label select { width: 100%; min-width: 0; }
   .tool-page-heading { align-items: stretch; flex-direction: column; }
   .macro-slot-grid { grid-template-columns: 1fr; }
-  .macro-recorder-modal { width: 100%; height: 100dvh; border-inline: 0; }
-  .macro-recorder-body { padding: 14px; }
-  .macro-recorder-status { grid-template-columns: 8px minmax(0, 1fr) auto; gap: 4px 8px; padding: 9px 14px; }
-  .macro-recorder-status [role="status"] { grid-column: 2 / -1; }
-  .macro-recorder-count { grid-column: 2; }
-  .macro-recorder-modal > footer [role="alert"] { flex-basis: 100%; }
-  .macro-live-input, .macro-option-mode { grid-template-columns: 1fr; }
-  .macro-live-input > span { grid-row: auto; }
-  .macro-recording-step { grid-template-columns: 20px minmax(0, 1fr) 74px 40px 28px; gap: 4px; padding-inline: 4px; }
-  .macro-step-output-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .macro-recorder-modal > footer { justify-content: stretch; }
-  .macro-recorder-modal > footer button { flex: 1 1 auto; }
   .roundness-preview:not(.roundness-preview--compact) .roundness-stick-grid { grid-template-columns: 1fr; }
   .roundness-toolbar { align-items: flex-start; flex-direction: column; }
   .firmware-entry-stage { min-height: 390px; padding-inline: 0; }

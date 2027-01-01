@@ -321,7 +321,7 @@
           class="macro-slot-card"
           :class="{ filled: resolver.macros[index - 1], locked: index - 1 > resolver.macros.length || (!resolver.macros[index - 1] && stepCount >= 10) }"
           :disabled="index - 1 > resolver.macros.length || (!resolver.macros[index - 1] && stepCount >= 10)"
-          @click="openMacroRecorder(index - 1)"
+          @click="macroEditor.openMacroRecorder(index - 1)"
         >
           <span class="macro-slot-heading">
             <b>Macro {{ index }}</b>
@@ -363,154 +363,23 @@
         </aside>
       </div>
 
-      <Teleport to="body">
-        <dialog v-if="macroRecorderSlot !== null" ref="macroDialog" class="macro-recorder-modal" aria-label="Edit macro" @cancel.prevent="requestMacroClose">
-          <header>
-            <div><span>{{ recorderExisting ? "Edit macro" : "New macro" }}</span><strong>Macro {{ macroRecorderSlot + 1 }}</strong></div>
-            <button type="button" aria-label="Close macro recorder" @click="requestMacroClose">×</button>
-          </header>
-          <div ref="recorderBody" class="macro-recorder-body" :inert="discardPending" @scroll="trackRecorderScroll">
-            <div class="macro-live-input">
-              <span>Current input</span>
-              <MacroOutputIcons :mask="liveOutputMask" />
-              <small>{{ liveOutputLabel }}</small>
-            </div>
-
-            <div class="macro-recorded-preview">
-              <header><span>Macro sequence</span></header>
-              <div v-if="!visibleSteps.length && !isRecording" class="macro-recording-empty">Add a step to build a macro, or connect a controller to record input.</div>
-              <div v-else class="macro-recording-steps">
-                <div
-                  v-for="(step, stepIndex) in visibleSteps"
-                  :key="stepIndex"
-                  class="macro-recording-step"
-                  :class="{ editing: editingStepIndex === stepIndex }"
-                >
-                  <b>{{ stepIndex + 1 }}</b>
-                  <MacroOutputIcons :mask="step.output_mask" compact />
-                  <label>
-                    <input
-                      type="number"
-                      min="4"
-                      max="1020"
-                      step="4"
-                      :value="step.duration_input ?? step.duration_4ms * 4"
-                      :aria-invalid="!!stepDuration(step).error"
-                      :disabled="isRecording"
-                      aria-label="Step duration in milliseconds"
-                      @input="updateRecordedStepDuration(stepIndex, $event)"
-                    >
-                    <span>ms</span>
-                  </label>
-                  <button
-                    type="button"
-                    class="macro-step-edit"
-                    :class="{ active: editingStepIndex === stepIndex }"
-                    :aria-expanded="editingStepIndex === stepIndex"
-                    :disabled="isRecording"
-                    @click="toggleRecordedStepEditor(stepIndex)"
-                  >{{ editingStepIndex === stepIndex ? "Done" : "Edit" }}</button>
-                  <button
-                    type="button"
-                    class="macro-step-remove"
-                    :disabled="isRecording"
-                    aria-label="Remove captured step"
-                    @click="removeRecordedStep(stepIndex)"
-                  >×</button>
-                  <div class="macro-step-tools">
-                    <button type="button" :disabled="isRecording || stepIndex === 0" aria-label="Move step up" @click="moveRecordedStep(stepIndex, -1)">↑</button>
-                    <button type="button" :disabled="isRecording || stepIndex === recordedSteps.length - 1" aria-label="Move step down" @click="moveRecordedStep(stepIndex, 1)">↓</button>
-                    <button type="button" :disabled="isRecording || recordedSteps.length >= recorderStepLimit" @click="addRecordedStep(stepIndex + 1, step)">Duplicate step</button>
-                    <button type="button" :disabled="isRecording || recordedSteps.length >= recorderStepLimit" @click="addRecordedStep(stepIndex + 1)">Insert pause after</button>
-                  </div>
-                  <p v-if="stepDuration(step).error" class="macro-step-note error" role="alert">{{ stepDuration(step).error }}</p>
-                  <p v-else-if="Number(step.duration_input ?? step.duration_4ms * 4) !== stepDuration(step).milliseconds" class="macro-step-note">Stored duration: {{ stepDuration(step).milliseconds }} ms</p>
-                  <div v-if="editingStepIndex === stepIndex" class="macro-step-editor">
-                    <header>
-                      <span>Step output</span>
-                      <button type="button" :class="{ active: step.output_mask === 0 }" @click="setRecordedStepPause(stepIndex)">Pause</button>
-                    </header>
-                    <div class="macro-step-output-picker">
-                      <button
-                        v-for="outputId in 18"
-                        :key="outputId"
-                        type="button"
-                        :class="{ active: step.output_mask & (1 << (outputId - 1)) }"
-                        :aria-pressed="!!(step.output_mask & (1 << (outputId - 1)))"
-                        :aria-label="`Toggle ${SOURCE_NAMES[outputId - 1]}`"
-                        :title="SOURCE_NAMES[outputId - 1]"
-                        data-i18n-ignore
-                        @click="toggleRecordedStepOutput(stepIndex, outputId - 1)"
-                      >
-                        <MacroOutputIcons :mask="1 << (outputId - 1)" compact />
-                        <span>{{ SOURCE_NAMES[outputId - 1] }}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="macro-add-steps">
-              <button type="button" :disabled="isRecording || recordedSteps.length >= recorderStepLimit" @click="addRecordedStep(recordedSteps.length, { output_mask: 1, duration_4ms: 25 })">Add button step</button>
-              <button type="button" :disabled="isRecording || recordedSteps.length >= recorderStepLimit" @click="addRecordedStep(recordedSteps.length)">Add pause</button>
-              <small>Remaining steps: {{ recorderStepLimit - visibleSteps.length }}</small>
-            </div>
-            <p v-if="!connected" class="support-note">Connect a controller to record. Manual editing remains available offline.</p>
-            <p class="support-note">Recording uses live snapshots about every 50 ms and may miss short presses. The 4 ms step size is storage precision.</p>
-            <p class="support-note">Step durations use 4 ms increments (4–1020 ms). Other values are rounded to the nearest increment.</p>
-            <div class="macro-option-mode">
-              <span>Next recording starts</span>
-              <div>
-                <button type="button" :class="{ active: recorderStartMode === 'record' }" :disabled="isRecording" @click="recorderStartMode = 'record'">On Record</button>
-                <button type="button" :class="{ active: recorderStartMode === 'first-input' }" :disabled="isRecording" @click="recorderStartMode = 'first-input'">First input</button>
-              </div>
-            </div>
-
-            <div class="macro-option-mode">
-              <span>Trigger mode</span>
-              <div>
-                <button v-for="mode in MACRO_MODES" :key="mode.id" type="button" :class="{ active: recorderMode === mode.id }" :aria-pressed="recorderMode === mode.id" @click="setRecorderMode(mode.id)">{{ mode.label }}</button>
-              </div>
-            </div>
-            <div class="macro-playback-options">
-              <label><input v-model="recorderLoop" type="checkbox"> <span>Loop sequence</span></label>
-              <label><input v-model="recorderHoldLast" type="checkbox"> <span>Hold last step</span></label>
-              <p v-if="recorderLoop && recorderHoldLast">Loop takes priority over holding the last step.</p>
-              <p v-if="recorderMode === 0 && recorderHoldLast" role="alert">Once mode cannot hold the last step. Turn off Hold last step or change the trigger mode.</p>
-            </div>
-            <p class="support-note">Complete editing updates this Profile draft. Apply sends it to RAM; Save persists it.</p>
-            <p v-if="recorderError" class="resolver-errors" role="alert">{{ recorderError }}</p>
-          </div>
-          <div class="macro-recorder-status" :class="{ recording: isRecording, waiting: recordingWaitingForInput }">
-            <i></i>
-            <span role="status" :class="{ 'macro-recording-notice': !isRecording && recordingNotice }">{{ recorderStatusLabel }}</span>
-            <span class="macro-recorder-count">{{ visibleSteps.length }} / {{ recorderStepLimit }} steps</span>
-            <b>{{ isRecording ? formatDuration(recordingElapsedMs) : (resolvedSteps.error ? "—" : formatDuration(resolvedSteps.totalMs)) }}</b>
-          </div>
-          <footer v-if="discardPending">
-            <span role="alert">Discard changes to this macro?</span>
-            <button type="button" class="danger-text" @click="closeMacroRecorder">Discard changes</button>
-            <button ref="keepEditingButton" type="button" class="primary" @click="keepEditingMacro">Keep editing</button>
-          </footer>
-          <footer v-else>
-            <button v-if="recorderExisting && !isRecording" type="button" class="text-button danger-text" @click="clearRecordedMacro">Clear slot</button>
-            <button v-if="previousTake && !isRecording" type="button" class="text-button" @click="restorePreviousTake">Restore previous take</button>
-            <button ref="cancelMacroButton" type="button" @click="requestMacroClose">Cancel</button>
-            <button v-if="!isRecording" type="button" class="record-button" :disabled="!connected || recorderStepLimit <= 0" @click="startMacroRecording"><i></i>{{ recorderDirty ? "Record again" : "Record" }}</button>
-            <button v-else type="button" class="stop-recording-button" @click="stopMacroRecording">Stop</button>
-            <button type="button" class="primary" :disabled="isRecording || !recorderDirty || !recordedSteps.length" @click="saveMacroRecording">Complete editing</button>
-          </footer>
-        </dialog>
-      </Teleport>
+      <MacroEditorDialog
+        ref="macroEditor"
+        :resolver="resolver"
+        :connected="connected"
+        :raw="raw"
+        :hotspots="frontHotspots"
+        @save="saveMacro"
+        @clear="deleteMacro"
+      />
     </div>
   </section>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
-import { advanceMacroCapture, createMacroCapture } from "../macro-capture.js";
-import { cloneMacroDraft, insertMacroStep, moveMacroStep, parseStepDuration, removeMacroSlot, resolveMacroSteps } from "../macro-editor.js";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { removeMacroSlot } from "../macro-editor.js";
+import MacroEditorDialog from "./MacroEditorDialog.vue";
 import CompetitiveRiskWarning from "./CompetitiveRiskWarning.vue";
 import MacroOutputIcons from "./MacroOutputIcons.vue";
 import { translate } from "../i18n.js";
@@ -530,7 +399,6 @@ import {
   canMapKeyboard,
   isKeyboardAction,
   GPIO_NAMES,
-  MACRO_MODES,
   SOURCE_GROUPS,
   SOURCE_NAMES,
   actionLabel,
@@ -565,32 +433,7 @@ const debugAutoAdvance = ref(true);
 const debugMarkedSources = ref(new Set());
 const lastDebugPoint = ref(null);
 const debugCopyStatus = ref("Copy array");
-const macroRecorderSlot = ref(null);
-const isRecording = ref(false);
-const recordedSteps = ref([]);
-const captureSteps = ref([]);
-const visibleSteps = computed(() => isRecording.value ? captureSteps.value : recordedSteps.value);
-const previousTake = ref(null);
-const discardPending = ref(false);
-const keepEditingButton = ref(null);
-const cancelMacroButton = ref(null);
-const recorderBody = ref(null);
-let followCapture = false;
-let lastRecorderScroll = 0;
-const recorderMode = ref(0);
-const recorderLoop = ref(false);
-const recorderHoldLast = ref(false);
-const recorderError = ref("");
-const macroDialog = ref(null);
-let recorderSource = null;
-let recorderReturnFocus = null;
-const recorderStartMode = ref("record");
-const recordingWaitingForInput = ref(false);
-const editingStepIndex = ref(null);
-const recordingElapsedMs = ref(0);
-let recordingTimer = null;
-let macroCapture = null;
-const recordingNotice = ref("");
+const macroEditor = ref(null);
 let comboCaptureTimer = null;
 let comboCaptureTracker = null;
 const systemCombos = [
@@ -660,43 +503,6 @@ const selectedTargetMeta = computed(() => (
 const selectedTargetAction = computed(() => (
   selectedComboIndex.value === null ? effectiveAction(selectedSource.value) : selectedCombo.value?.action_id ?? ACTION.NONE
 ));
-const recorderExisting = computed(() => (
-  macroRecorderSlot.value === null ? null : resolver.value.macros[macroRecorderSlot.value]
-));
-const recorderStepLimit = computed(() => (
-  10 - stepCount.value + (recorderExisting.value?.steps.length || 0)
-));
-const liveOutputMask = computed(() => {
-  let mask = (props.raw?.buttons || 0) & 0x3fff;
-  const hat = props.raw?.dpad_hat ?? 8;
-  if ([0, 1, 7].includes(hat)) mask |= 1 << 14;
-  if ([1, 2, 3].includes(hat)) mask |= 1 << 15;
-  if ([3, 4, 5].includes(hat)) mask |= 1 << 16;
-  if ([5, 6, 7].includes(hat)) mask |= 1 << 17;
-  return mask;
-});
-const liveOutputLabel = computed(() => (
-  SOURCE_NAMES.slice(0, 18).filter((_, index) => liveOutputMask.value & (1 << index)).join(" + ") || "No buttons pressed"
-));
-const resolvedSteps = computed(() => resolveMacroSteps(recordedSteps.value));
-// Compare the editable fields so undo and reverting a manual edit also clear the exit guard.
-const recorderDirty = computed(() => {
-  if (macroRecorderSlot.value === null) return false;
-  return recorderMode.value !== recorderSource.mode || recorderLoop.value !== recorderSource.loop
-    || recorderHoldLast.value !== recorderSource.hold_last || recordedSteps.value.length !== recorderSource.steps.length
-    || recordedSteps.value.some((step, index) => {
-      const original = recorderSource.steps[index];
-      return step.output_mask !== original.output_mask
-        || Number(step.duration_input ?? step.duration_4ms * 4) !== original.duration_4ms * 4;
-    });
-});
-const recorderStatusLabel = computed(() => {
-  if (recordingWaitingForInput.value) return "Armed — waiting for first controller input";
-  if (isRecording.value) return "Recording controller input";
-  if (recordingNotice.value) return recordingNotice.value;
-  if (recordingElapsedMs.value && recordedSteps.value.length) return "Recording stopped — steps can be edited";
-  return recordedSteps.value.length ? "Editing macro steps" : "Ready to build or record";
-});
 const pressedSources = computed(() => physicalPressedSources(props.raw));
 const filteredGroups = computed(() => {
   const query = sourceQuery.value.trim().toLowerCase();
@@ -754,18 +560,10 @@ const comboCaptureDetail = computed(() => {
   return "";
 });
 
-watch(liveOutputMask, (mask) => {
-  if (isRecording.value) updateMacroCapture(mask);
-});
-
 watch(comboDrawerOpen, (open) => {
   if (!open) resetComboCapture();
 });
 watch(() => props.connected, (connected) => {
-  if (!connected && isRecording.value) {
-    stopMacroRecording();
-    recordingNotice.value = "Controller disconnected. Recording stopped; captured steps were preserved.";
-  }
   if (!connected && comboCaptureActive.value) {
     clearComboCaptureTimer();
     comboCaptureState.value = "error";
@@ -773,10 +571,7 @@ watch(() => props.connected, (connected) => {
   }
 });
 
-onBeforeUnmount(() => {
-  clearRecordingTimer();
-  clearComboCaptureTimer();
-});
+onBeforeUnmount(clearComboCaptureTimer);
 
 function cloneResolver() {
   return {
@@ -1052,217 +847,9 @@ function updateCombo(index, field, value) { commit((next) => { next.combos[index
 function deleteMacro(index) {
   commit((next) => removeMacroSlot(next, index));
 }
-/** @brief Open an isolated macro draft in a viewport-level modal. */
-async function openMacroRecorder(index) {
-  const existing = resolver.value.macros[index];
-  recorderSource = cloneMacroDraft(existing);
-  recorderReturnFocus = document.activeElement;
-  recorderError.value = "";
-  recordingNotice.value = "";
-  recorderLoop.value = recorderSource.loop;
-  recorderHoldLast.value = recorderSource.hold_last;
-  macroRecorderSlot.value = index;
-  recorderMode.value = existing?.mode ?? 0;
-  recordedSteps.value = existing?.steps.map((step) => ({ ...step })) || [];
-  recordingWaitingForInput.value = false;
-  editingStepIndex.value = null;
-  recordingElapsedMs.value = 0;
-  await nextTick();
-  macroDialog.value?.showModal();
-}
-/** @brief Release the capture timer on stop, close, or component teardown. */
-function clearRecordingTimer() {
-  if (recordingTimer !== null) window.clearInterval(recordingTimer);
-  recordingTimer = null;
-}
-/** @brief Yield to someone scrolling back through earlier steps until the next recording. */
-function trackRecorderScroll(event) {
-  const top = event.target.scrollTop;
-  if (top < lastRecorderScroll - 1) followCapture = false;
-  lastRecorderScroll = top;
-}
-/** @brief Reveal new steps inside the sequence scroller without moving the page or the controls. */
-async function revealCapturedStep(capture) {
-  await nextTick();
-  const body = recorderBody.value;
-  if (!body || !followCapture || macroCapture !== capture) return;
-  const last = body.querySelector(".macro-recording-step:last-child");
-  if (!last) return;
-  const overflow = last.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
-  if (overflow > 0) body.scrollTop += overflow + 8;
-}
-/** @brief Preview a separate take and only replace the draft when the take is usable. */
-function updateMacroCapture(mask = liveOutputMask.value, stop = false) {
-  if (!macroCapture?.active) return;
-  advanceMacroCapture(macroCapture, mask, performance.now(), { stop });
-  if (captureSteps.value.length !== macroCapture.steps.length || !macroCapture.active) {
-    captureSteps.value = macroCapture.steps.map((step) => ({ ...step }));
-    if (captureSteps.value.length) void revealCapturedStep(macroCapture);
-  }
-  isRecording.value = macroCapture.active;
-  recordingWaitingForInput.value = macroCapture.waiting;
-  recordingElapsedMs.value = macroCapture.elapsedMs;
-  if (isRecording.value) return;
-  clearRecordingTimer();
-
-  // A silent re-take must not replace a sequence with a pause, even in On Record mode.
-  if (recordedSteps.value.length) {
-    if (!captureSteps.value.some((step) => step.output_mask)) {
-      recordingNotice.value ||= "No input. Previous steps kept.";
-      return;
-    }
-    previousTake.value = { steps: recordedSteps.value, notice: recordingNotice.value };
-  }
-  recordedSteps.value = captureSteps.value;
-  recordingNotice.value = macroCapture.notice;
-}
-/** @brief Restore the last replaced sequence while preserving playback option edits. */
-function restorePreviousTake() {
-  if (isRecording.value || !previousTake.value) return;
-  recordedSteps.value = previousTake.value.steps;
-  recordingNotice.value = previousTake.value.notice;
-  recordingElapsedMs.value = 0;
-  previousTake.value = null;
-  editingStepIndex.value = null;
-  recorderError.value = "";
-}
-/** @brief Start a fresh capture without clearing any unsaved steps. */
-function startMacroRecording() {
-  if (discardPending.value || !props.connected || isRecording.value || recorderStepLimit.value <= 0) return;
-  clearRecordingTimer();
-  captureSteps.value = [];
-  editingStepIndex.value = null;
-  recorderError.value = "";
-  followCapture = true;
-  lastRecorderScroll = 0;
-  if (recorderBody.value) recorderBody.value.scrollTop = 0;
-  macroCapture = createMacroCapture({
-    limit: recorderStepLimit.value,
-    startMode: recorderStartMode.value,
-    mask: liveOutputMask.value,
-    now: performance.now(),
-  });
-  isRecording.value = macroCapture.active;
-  recordingWaitingForInput.value = macroCapture.waiting;
-  recordingElapsedMs.value = 0;
-  recordingTimer = window.setInterval(() => updateMacroCapture(), 20);
-}
-/** @brief Finish the pending input segment, including capacity and armed-state handling. */
-function stopMacroRecording() {
-  if (isRecording.value) updateMacroCapture(macroCapture.mask, true);
-  clearRecordingTimer();
-}
-/** @brief Route Escape, the close icon and Cancel through the same inline decision. */
-function requestMacroClose() {
-  if (discardPending.value) return keepEditingMacro();
-  stopMacroRecording();
-  if (!recorderDirty.value) return closeMacroRecorder();
-  discardPending.value = true;
-  nextTick(() => keepEditingButton.value?.focus());
-}
-/** @brief Resume editing without restarting a capture or changing the local sequence. */
-function keepEditingMacro() {
-  discardPending.value = false;
-  nextTick(() => cancelMacroButton.value?.focus());
-}
-/** @brief Discard the local draft and return focus to its launcher. */
-function closeMacroRecorder() {
-  stopMacroRecording();
-  macroDialog.value?.close();
-  const returnFocus = recorderReturnFocus;
-  nextTick(() => { if (returnFocus?.isConnected) returnFocus.focus(); });
-  macroRecorderSlot.value = null;
-  macroCapture = null;
-  previousTake.value = null;
-  captureSteps.value = [];
-  discardPending.value = false;
-  recordedSteps.value = [];
-  recordingWaitingForInput.value = false;
-  editingStepIndex.value = null;
-}
-/** @brief Change only the trigger mode; leave end behavior for explicit editing. */
-function setRecorderMode(mode) {
-  if (recorderMode.value === mode) return;
-  recorderMode.value = mode;
-}
-/** @brief Expand or collapse a single step output editor. */
-function toggleRecordedStepEditor(stepIndex) {
-  editingStepIndex.value = editingStepIndex.value === stepIndex ? null : stepIndex;
-}
-/** @brief Keep raw input until submission so blank and invalid edits remain visible. */
-function updateRecordedStepDuration(stepIndex, event) {
-  recordedSteps.value[stepIndex].duration_input = event.target.value;
-  recorderError.value = "";
-}
-/** @brief Return the stored duration or an actionable validation error. */
-function stepDuration(step) {
-  return parseStepDuration(step.duration_input ?? step.duration_4ms * 4);
-}
-/** @brief Insert a step, open its output editor, and reveal it after layout. */
-async function addRecordedStep(index, source) {
-  if (isRecording.value || !insertMacroStep(recordedSteps.value, index, recorderStepLimit.value, source)) return;
-  editingStepIndex.value = index;
-  await nextTick();
-  macroDialog.value?.querySelectorAll(".macro-recording-step")[index]?.scrollIntoView({ block: "nearest" });
-}
-/** @brief Reorder steps without changing timing, outputs, or editor selection. */
-function moveRecordedStep(index, direction) {
-  if (isRecording.value) return;
-  editingStepIndex.value = moveMacroStep(recordedSteps.value, index, index + direction, editingStepIndex.value);
-}
-/** @brief Toggle an output while keeping opposite D-pad directions exclusive. */
-function toggleRecordedStepOutput(stepIndex, outputId) {
-  const step = recordedSteps.value[stepIndex];
-  const outputBit = 1 << outputId;
-  const oppositeDpad = { 14: 16, 15: 17, 16: 14, 17: 15 };
-  const adding = (step.output_mask & outputBit) === 0;
-  let nextMask = (step.output_mask ^ outputBit) >>> 0;
-
-  if (adding && oppositeDpad[outputId] !== undefined) {
-    nextMask &= ~(1 << oppositeDpad[outputId]);
-  }
-  step.output_mask = nextMask >>> 0;
-}
-/** @brief Turn one step into a release without changing its duration. */
-function setRecordedStepPause(stepIndex) {
-  recordedSteps.value[stepIndex].output_mask = 0;
-}
-/** @brief Delete a step and keep the remaining editor selection aligned. */
-function removeRecordedStep(stepIndex) {
-  recordedSteps.value.splice(stepIndex, 1);
-  if (editingStepIndex.value === stepIndex) editingStepIndex.value = null;
-  else if (editingStepIndex.value > stepIndex) editingStepIndex.value--;
-}
-/** @brief Validate and merge the macro draft without writing the device. */
-function saveMacroRecording() {
-  if (isRecording.value || macroRecorderSlot.value === null || !recordedSteps.value.length) return;
-  recorderError.value = resolvedSteps.value.error;
-  if (recorderError.value) return;
-  const index = macroRecorderSlot.value;
-  const macro = cloneMacroDraft({
-    ...recorderSource,
-    mode: recorderMode.value,
-    loop: recorderLoop.value,
-    hold_last: recorderHoldLast.value,
-    steps: resolvedSteps.value.steps,
-  });
-  const next = cloneResolver();
-  if (index === next.macros.length) next.macros.push(macro);
-  else next.macros[index] = macro;
-  recorderError.value = validateResolver(next)[0] || "";
-  if (recorderError.value) return;
-  emit("update", next);
-  closeMacroRecorder();
-}
-/** @brief Remove the stored draft slot and return to the macro manager. */
-function clearRecordedMacro() {
-  if (macroRecorderSlot.value === null) return;
-  deleteMacro(macroRecorderSlot.value);
-  closeMacroRecorder();
-}
-/** @brief Display exact millisecond precision for the macro timeline. */
-function formatDuration(milliseconds) {
-  return `${(milliseconds / 1000).toFixed(3)} s`;
+/** @brief Merge only the confirmed macro into the current Profile draft. */
+function saveMacro(index, macro) {
+  commit((next) => { next.macros[index] = macro; });
 }
 function removeLayerEntry(layerIndex, sourceId) { commit((next) => { next.layers[layerIndex].overrides = next.layers[layerIndex].overrides.filter((entry) => entry.source_id !== sourceId); }); }
 </script>
