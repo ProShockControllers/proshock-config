@@ -22,6 +22,7 @@
       :center-capture-status="centerCaptureStatus"
       :left-range="leftRange"
       :right-range="rightRange"
+      :range-limit-state="previewActive ? '' : rangeLimitState"
       :trigger-capture-active="!previewActive && triggerCaptureActive"
       :trigger-window-count="triggerWindowCount"
       :calibration-valid="calibrationValid"
@@ -65,7 +66,7 @@ const props = defineProps({
   step: String, busy: Boolean, offline: Boolean, error: String, neutralResult: Object, leftRange: Object,
   calibrationMode: String, developmentPreview: Boolean,
   centerCaptureActive: Boolean, centerCaptureStatus: Object,
-  rightRange: Object, triggerCaptureActive: Boolean, triggerWindowCount: Number,
+  rightRange: Object, rangeLimitState: String, triggerCaptureActive: Boolean, triggerWindowCount: Number,
   calibrationValid: Boolean, checks: Array, snapshot: Object,
 });
 const emit = defineEmits(["primary", "back", "cancel", "mode"]);

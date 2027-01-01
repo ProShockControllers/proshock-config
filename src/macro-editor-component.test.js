@@ -34,7 +34,9 @@ function harness(connected = true) {
   const scope = effectScope();
   const api = scope.run(() => vm.runInContext(source + `\n({ openMacroRecorder, closeMacroRecorder, startMacroRecording, stopMacroRecording,
     saveMacroRecording, updateRecordedStepDuration, recorderMode, recorderLoop, recorderHoldLast,
-    recordedSteps, recorderError, recordingNotice, isRecording, recorderStartMode })`, context));
+    recordedSteps, recorderError, recordingNotice, isRecording, recorderStartMode, visibleSteps,
+    requestMacroClose, keepEditingMacro, restorePreviousTake, discardPending, macroRecorderSlot,
+    recorderStatusLabel, recorderDirty, previousTake, recorderStepLimit })`, context));
   return { api, props, timers, teardown: () => { teardown(); scope.stop(); }, time: (value) => { now = value; }, tick: () => [...timers.values()].forEach((fn) => fn()) };
 }
 
@@ -76,7 +78,8 @@ test("component stops on disconnect and releases timers on stop, restart, close 
   h.api.recorderStartMode.value = "first-input";
   h.api.startMacroRecording();
   h.api.stopMacroRecording();
-  assert.equal(h.api.recordedSteps.value.length, 0);
+  assert.equal(h.api.recordedSteps.value.length, 1);
+  assert.equal(h.api.recordedSteps.value[0].duration_4ms, 25);
   assert.equal(h.timers.size, 0);
   h.api.startMacroRecording();
   h.api.closeMacroRecorder();
@@ -97,5 +100,124 @@ test("component timer ends a long hold at the shared capacity", async () => {
   assert.equal(h.api.isRecording.value, false);
   assert.equal(h.timers.size, 0);
   assert.match(h.api.recordingNotice.value, /truncated/);
+  assert.equal(h.api.recorderStatusLabel.value, capture.MACRO_CAPTURE_FULL);
+  h.teardown();
+});
+
+test("empty retakes preserve a five-step draft and a successful retake can be undone", async () => {
+  const h = harness();
+  const { api } = h;
+  await api.openMacroRecorder(0);
+  api.recorderStartMode.value = "first-input";
+  api.startMacroRecording();
+  for (const [index, mask] of [1, 0, 2, 0, 4].entries()) {
+    h.time(index * 80);
+    h.props.raw.buttons = mask;
+    await nextTick();
+  }
+  h.time(400);
+  api.stopMacroRecording();
+  h.props.raw.buttons = 0;
+  await nextTick();
+  api.updateRecordedStepDuration(0, { target: { value: "68" } });
+  const original = JSON.stringify(api.recordedSteps.value);
+  assert.equal(api.recordedSteps.value.length, 5);
+  for (const mode of ["first-input", "record"]) {
+    api.recorderStartMode.value = mode;
+    api.startMacroRecording();
+    if (mode === "first-input") assert.match(api.recorderStatusLabel.value, /waiting/);
+    api.stopMacroRecording();
+    assert.equal(JSON.stringify(api.recordedSteps.value), original);
+    assert.equal(api.previousTake.value, null);
+  }
+  h.props.raw.buttons = 8;
+  api.startMacroRecording();
+  h.time(500);
+  api.stopMacroRecording();
+  assert.equal(api.recordedSteps.value.length, 1);
+  assert.equal(api.recordedSteps.value[0].output_mask, 8);
+  assert.match(api.recorderStatusLabel.value, /stopped/);
+  api.recorderLoop.value = true;
+  api.restorePreviousTake();
+  assert.equal(JSON.stringify(api.recordedSteps.value), original);
+  assert.equal(api.recorderLoop.value, true);
+  assert.equal(api.previousTake.value, null);
+  assert.equal(api.recorderDirty.value, true);
+  assert.equal(h.props.resolver.macros.length, 0);
+  api.saveMacroRecording();
+  assert.equal(h.props.resolver.macros[0].steps[0].duration_4ms, 17);
+  assert.equal(h.props.resolver.macros[0].steps.length, 5);
+  h.teardown();
+});
+
+test("a dirty exit stops capture and offers an inline decision without committing or silently discarding", async () => {
+  const h = harness();
+  const { api } = h;
+  await api.openMacroRecorder(0);
+  api.requestMacroClose();
+  assert.equal(api.macroRecorderSlot.value, null);
+  await api.openMacroRecorder(0);
+  h.props.raw.buttons = 1;
+  api.startMacroRecording();
+  h.time(100);
+  api.requestMacroClose();
+  assert.equal(h.timers.size, 0);
+  assert.equal(api.discardPending.value, true);
+  assert.equal(api.macroRecorderSlot.value, 0);
+  api.requestMacroClose();
+  assert.equal(api.discardPending.value, false);
+  assert.equal(api.recordedSteps.value[0].duration_4ms, 25);
+  api.requestMacroClose();
+  api.keepEditingMacro();
+  assert.equal(api.discardPending.value, false);
+  api.requestMacroClose();
+  api.closeMacroRecorder();
+  assert.equal(api.macroRecorderSlot.value, null);
+  assert.equal(h.props.resolver.macros.length, 0);
+  h.teardown();
+});
+
+test("undo, unchanged playback options and reverted edits do not trigger discard prompts", async () => {
+  const h = harness();
+  const { api } = h;
+  h.props.resolver.macros.push({ mode: 1, loop: false, hold_last: true, steps: [{ output_mask: 2, duration_4ms: 25 }] });
+  await api.openMacroRecorder(0);
+  h.props.raw.buttons = 8;
+  api.startMacroRecording();
+  h.time(40);
+  api.stopMacroRecording();
+  assert.equal(api.recorderDirty.value, true);
+  api.restorePreviousTake();
+  assert.equal(api.recorderDirty.value, false);
+  api.updateRecordedStepDuration(0, { target: { value: "" } });
+  assert.equal(api.recorderDirty.value, true);
+  api.updateRecordedStepDuration(0, { target: { value: "100" } });
+  api.recorderLoop.value = true;
+  assert.equal(api.recorderDirty.value, true);
+  api.recorderLoop.value = false;
+  api.requestMacroClose();
+  assert.equal(api.macroRecorderSlot.value, null);
+  h.teardown();
+});
+
+test("live step count and truncation reflect the room left by other macro slots", async () => {
+  const h = harness();
+  const { api } = h;
+  h.props.resolver.macros.push({ mode: 0, steps: Array(8).fill({ output_mask: 2, duration_4ms: 25 }) });
+  await api.openMacroRecorder(1);
+  assert.equal(api.recorderStepLimit.value, 2);
+  api.startMacroRecording();
+  h.time(40);
+  h.props.raw.buttons = 1;
+  await nextTick();
+  assert.equal(api.visibleSteps.value.length, 1);
+  assert.equal(api.recordedSteps.value.length, 0);
+  h.time(80);
+  h.props.raw.buttons = 0;
+  await nextTick();
+  assert.equal(api.visibleSteps.value.length, 2);
+  assert.equal(api.isRecording.value, false);
+  assert.equal(api.recorderStatusLabel.value, capture.MACRO_CAPTURE_FULL);
+  assert.equal(h.timers.size, 0);
   h.teardown();
 });

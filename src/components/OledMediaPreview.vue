@@ -4,19 +4,23 @@
       <div class="oled-panel"><slot name="yellow"></slot><canvas ref="canvas" width="128" height="48" aria-label="Monochrome OLED media preview"></canvas></div>
       <p v-if="converting" role="status">Converting media…</p>
       <p v-else-if="asset" class="oled-hint">{{ asset.frames }} {{ asset.frames === 1 ? 'frame' : 'frames' }} · {{ (asset.bytes.length / 1024).toFixed(2) }} KiB</p>
-      <p v-if="filename" class="oled-hint oled-filename" data-i18n-ignore>{{ filename }}</p>
+      <div v-if="filename" class="oled-file-status">
+        <span class="oled-filename" data-i18n-ignore>{{ filename }}</span>
+        <span v-if="draft?.pending && !draft.uploading" role="status">Pending upload</span>
+        <button v-if="draft" type="button" class="text-button" aria-label="Remove local file" title="Remove local file" :disabled="disabled" @click="removeFile">×</button>
+      </div>
       <p v-if="error" role="alert">{{ error }}</p>
       <button type="button" :disabled="disabled || converting || !asset" @click="submit">Upload to controller</button>
-      <template v-if="upload && requested">
+      <template v-if="upload && (requested || draft?.uploading)">
         <progress :value="upload.completed" :max="upload.total || 1" aria-label="OLED upload progress"></progress>
         <p role="status">{{ phaseLabels[upload.phase] || upload.phase }}</p>
         <p v-if="upload.message" role="alert">{{ upload.message }}</p>
         <button v-if="!['complete', 'error'].includes(upload.phase)" type="button" @click="$emit('cancel')">Cancel upload</button>
       </template>
-      <p class="oled-hint">Uploading stores this media on the controller. Reporting pauses during flash writes.</p>
+      <p class="oled-hint">Saving settings does not upload media. Uploading pauses controller reports during flash writes.</p>
     </div>
     <div class="oled-settings-column">
-      <label v-if="!walle" class="oled-file"><span>{{ kind === 1 ? 'Video · up to 3 seconds / 15 fps' : 'Custom image' }}</span><input type="file" :accept="kind === 1 ? 'video/*' : 'image/*'" :disabled="disabled" @change="selectFile"></label>
+      <label v-if="!walle" class="oled-file"><span>{{ kind === 1 ? 'Video · up to 3 seconds / 15 fps' : 'Custom image' }}</span><input ref="fileInput" type="file" :accept="kind === 1 ? 'video/*' : 'image/*'" :disabled="disabled" @change="selectFile"></label>
       <p class="oled-hint">Only the blue 128 × 48 area is used. The yellow area is controlled separately.</p>
       <template v-if="source">
         <fieldset class="oled-controls" :disabled="disabled">
@@ -49,16 +53,17 @@
 <script setup>
 import { ref, shallowRef, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { loadOledMedia, oledImageCrop, OLED_FPS, OLED_FRAME_BYTES } from '../oled-media.js';
-const props = defineProps({ kind: { type: Number, required: true }, disabled: Boolean, walle: Boolean, upload: Object });
-const emit = defineEmits(['upload', 'cancel']);
+const props = defineProps({ kind: { type: Number, required: true }, disabled: Boolean, walle: Boolean, upload: Object, draft: Object });
+const emit = defineEmits(['upload', 'cancel', 'draft']);
 const phaseLabels = { checking: 'Checking stored media…', erasing: 'Preparing media storage…', uploading: 'Uploading media…', verifying: 'Verifying media…', complete: 'Media stored and verified.', error: 'Upload stopped.' };
 import walleOriginal from '../assets/walle-customs-original.png';
 const invert = ref(false), dither = ref(false);
-const canvas = ref(null), cropCanvas = ref(null);
+const canvas = ref(null), cropCanvas = ref(null), fileInput = ref(null);
 const source = shallowRef(null), asset = shallowRef(null);
 const converting = ref(false), error = ref(''), filename = ref(''), requested = ref(false);
 const cropping = ref(true), aspect = ref('blue'), zoom = ref(1), positionX = ref(0.5), positionY = ref(0.5);
 const threshold = ref(128), sharpness = ref(0);
+const controls = { cropping, aspect, zoom, positionX, positionY, threshold, sharpness, invert, dither };
 const crop = computed(() => {
   if (!source.value || !cropping.value) return null;
   const ratios = { wordmark: 1354 / 576, blue: 8 / 3, original: source.value.width / source.value.height, square: 1, wide: 16 / 9 };
@@ -110,6 +115,20 @@ function reset() {
   cropping.value = props.kind === 2; resetCrop(); resetAdjustments(); drawFrame();
 }
 
+/** @brief Keep only the original file and scalar controls, never the decoder, canvas or timers. */
+function stageDraft(file) {
+  const settings = Object.fromEntries(Object.entries(controls).map(([name, control]) => [name, control.value]));
+  emit('draft', { kind: props.kind, file, settings, pending: true });
+}
+
+/** @brief Release this local selection without changing the controller's stored media. */
+function removeFile() {
+  if (props.disabled) return;
+  if (fileInput.value) fileInput.value.value = '';
+  reset();
+  emit('draft', { kind: props.kind, file: null });
+}
+
 /** @brief Debounce edits and block upload until preview and packed bytes are regenerated together. */
 function scheduleConversion() {
   if (!source.value) return;
@@ -120,7 +139,7 @@ function scheduleConversion() {
     if (current !== generation || !source.value) return;
     try {
       asset.value = source.value.render({ threshold: threshold.value, sharpness: sharpness.value, invert: invert.value, dither: dither.value, crop: crop.value });
-      error.value = ''; frame = 0; drawFrame();
+      frame = 0; drawFrame();
       if (asset.value.frames > 1) timer = setInterval(drawFrame, 1000 / OLED_FPS);
     } catch (failure) { asset.value = null; error.value = failure.message; drawFrame(); }
     finally { converting.value = false; }
@@ -130,18 +149,18 @@ function scheduleConversion() {
 /** @brief Upload only the exact asset currently displayed by the packed-pixel preview. */
 function submit() {
   if (!asset.value || props.disabled || converting.value) return;
-  requested.value = true; emit('upload', asset.value);
+  requested.value = true; emit('upload', asset.value, props.draft);
 }
 
 /** @brief Decode locally once, ignoring and closing results from an obsolete selection. */
 async function selectFile(event) {
-  const file = event.target.files?.[0]; event.target.value = '';
-  await loadFile(file);
+  await loadFile(event.target.files?.[0]);
 }
 
-/** @brief Load the original wordmark into the same local editor as a user image. */
-async function loadFile(file, wordmark = false) {
-  if (!wordmark && (!file || props.disabled)) return;
+/** @brief Decode the original file and restore its controls before rendering the first preview. */
+async function loadFile(file, wordmark = false, restored = null) {
+  if (!wordmark && (!file || (props.disabled && !restored))) return;
+  const previous = props.draft;
   reset(); const current = generation;
   if (wordmark) {
     aspect.value = 'wordmark';
@@ -149,6 +168,17 @@ async function loadFile(file, wordmark = false) {
     invert.value = true;
     threshold.value = 80;
     sharpness.value = 0.35;
+  } else if (restored) {
+    for (const [name, control] of Object.entries(controls)) control.value = restored.settings[name];
+    // Keep the native picker in sync with the previously selected File on remount.
+    if (fileInput.value && typeof DataTransfer !== 'undefined') {
+      const selection = new DataTransfer();
+      selection.items.add(file);
+      fileInput.value.files = selection.files;
+    }
+  } else {
+    // A connector switch can unmount this editor before the decoder resolves.
+    stageDraft(file);
   }
   abortController = new AbortController(); converting.value = true;
   try {
@@ -163,7 +193,14 @@ async function loadFile(file, wordmark = false) {
     if (current !== generation) { decoded.close(); return; }
     source.value = decoded; scheduleConversion();
   } catch (failure) {
-    if (current === generation) { error.value = failure.message; converting.value = false; }
+    if (current !== generation) return;
+    converting.value = false;
+    if (!wordmark && previous && !restored) {
+      // An unreadable replacement must not discard the previous crop.
+      emit('draft', previous);
+      void loadFile(previous.file, false, previous);
+    } else if (!wordmark) removeFile();
+    error.value = failure.message;
   }
 }
 
@@ -189,9 +226,18 @@ function endDrag(event) {
   if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   drag = null;
 }
-watch([cropping, aspect, zoom, positionX, positionY, threshold, sharpness, invert, dither], scheduleConversion, { flush: 'sync' });
+watch(Object.values(controls), () => {
+  if (!source.value) return;
+  error.value = '';
+  if (props.draft) stageDraft(props.draft.file);
+  scheduleConversion();
+}, { flush: 'sync' });
 watch(() => props.kind, reset);
-onMounted(() => { drawFrame(); if (props.walle) loadFile(null, true); });
+onMounted(() => {
+  drawFrame();
+  if (props.walle) loadFile(null, true);
+  else if (props.draft) loadFile(props.draft.file, false, props.draft);
+});
 onBeforeUnmount(reset);
 </script>
 
@@ -218,6 +264,9 @@ onBeforeUnmount(reset);
 .oled-crop-stage { display: flex; justify-content: center; background: #03080b; border-radius: 6px; padding: 8px; }
 .oled-crop-stage canvas { display: block; max-width: 100%; height: auto; object-fit: contain; touch-action: none; cursor: move; }
 .oled-hint { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.oled-file-status { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--secondary); }
+.oled-file-status [role="status"] { flex: none; color: var(--warning); }
+.oled-file-status button { flex: none; min-width: 24px; min-height: 24px; padding: 0; color: var(--muted); }
 .oled-filename { overflow-wrap: anywhere; }
 [role="alert"] { color: var(--danger, #ff9191); font-size: 11px; }
 </style>

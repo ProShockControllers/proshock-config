@@ -659,6 +659,121 @@ test('independent calibration routes start at the right stage and guard changes 
   assert.equal(run('triggerCaptureActive.value'), false);
 });
 
+test('leaving an idle calibration keeps manual calibration, profile and device drafts', () => {
+  const run = harness();
+  run(`
+    performGo("configurator", "sticks");
+    profileDraft.value.stick_response[0].inner_deadzone_q15 = 2621;
+    adcBits.value = 14;
+    pendingNames.value.set(2, "Race");
+    calibrationDraft.value.axis[0].raw_min = 125;
+    performGo("calibration", "automatic");
+    cancelWizard();
+  `);
+  assert.equal(run('currentRouteHash'), '#/configurator/slot/1/sticks');
+  assert.equal(run('profileDraft.value.stick_response[0].inner_deadzone_q15'), 2621);
+  assert.equal(run('adcBits.value'), 14);
+  assert.equal(run('pendingNames.value.get(2)'), 'Race');
+  assert.equal(run('calibrationDraft.value.axis[0].raw_min'), 125);
+  assert.equal(run('hasDraft.value'), true);
+});
+
+test('cancel only abandons the current calibration, even with a raw read in flight', async () => {
+  const timers = [];
+  const run = harness({ timers });
+  run(`
+    performGo("calibration", "sticks");
+    adcBits.value = 14;
+    profileDraft.value.color_rgb[0] = 17;
+    let release;
+    getRaw = () => new Promise(resolve => { release = resolve; });
+    wizardStep.value = "sticks-range";
+    startRangeCapture();
+  `);
+  const read = timers.shift()();
+  run('cancelWizard(); release({ sequence: 1, buttons: 2 })');
+  await read;
+  assert.equal(timers.length, 0);
+  assert.equal(run('wizardStep.value'), 'neutral');
+  assert.equal(run('rangeSamples.value.length'), 0);
+  assert.equal(run('wizardError.value'), '');
+  run('wizardStep.value = "validate-calibration"; calibrationDraft.value.axis[0].raw_min = 100; cancelWizard()');
+  assert.equal(run('calibrationChanged.value'), false);
+  assert.equal(run('adcBits.value'), 14);
+  assert.equal(run('profileDraft.value.color_rgb[0]'), 17);
+  run('wizardStep.value = "save"; calibrationDraft.value.axis[0].raw_min = 150; calibrationBackup.value = clone(calibrationDraft.value); cancelWizard()');
+  assert.equal(run('calibrationDraft.value.axis[0].raw_min'), 150);
+});
+
+test('late center and trigger read errors cannot reopen a cancelled calibration or stop its replacement', async () => {
+  for (const scope of ['sticks', 'triggers']) {
+    const timers = [];
+    const run = harness({ timers });
+    run(`
+      performGo("calibration", "${scope}");
+      let fail;
+      getRaw = () => new Promise((_, reject) => { fail = reject; });
+      function start() {
+        if (calibrationSection.value === 'sticks') return startCenterCapture();
+        releasedSamples.value = [{sequence:1,adc:[2048,2048,2048,2048,0,0]}];
+        wizardStep.value = 'triggers-pressed';
+        startTriggerCycleCapture();
+      }
+      start();
+    `);
+    const oldRead = timers.shift()();
+    run('cancelWizard(); start(); fail(new Error("stale read"))');
+    await oldRead;
+    assert.equal(run('wizardError.value'), '');
+    assert.equal(run('centerCaptureActive.value || triggerCaptureActive.value'), true);
+    assert.equal(timers.length, 1);
+  }
+});
+
+test('the outer sample limit freezes coverage and offers retry or confirmation without losing neutral', async () => {
+  for (const enough of [false, true]) {
+    const timers = [];
+    const run = harness({ timers });
+    run(`
+      connected.value = true;
+      performGo("calibration", "sticks");
+      wizardStep.value = "sticks-range";
+      neutralResult.value = { axes: Array.from({length:4}, () => ({center:2048})) };
+      const center = neutralResult.value;
+      startRangeCapture();
+      function sample(sequence) {
+        const angle = 2 * Math.PI * (sequence % 64) / 64;
+        const x = 2048 + Math.round(1900 * Math.cos(angle));
+        const y = 2048 + Math.round(1900 * Math.sin(angle));
+        return { sequence, adc: [x, y, ${enough ? 'x, y' : '2048, 2048'}, 0, 0], buttons: 2 };
+      }
+      rangeSamples.value.push(...Array.from({length:RANGE_SAMPLE_LIMIT - 1}, (_, index) => sample(index)));
+      getRaw = async () => sample(RANGE_SAMPLE_LIMIT - 1);
+    `);
+    await timers.shift()();
+    assert.equal(timers.length, 0);
+    assert.equal(run('rangeCaptureActive.value'), false);
+    assert.equal(run('wizardStep.value'), 'sticks-range');
+    assert.equal(run('rangeLimitState.value'), enough ? 'ready' : 'retry');
+    assert.equal(run('rangePreview.value.leftSectorCounts.every(n => n >= 8)'), true);
+    run('const frozenCoverage = JSON.stringify(rangePreview.value); getRaw = async () => sample(2000); pollAnalogSnapshot = async () => {}');
+    await run('pollLiveState()');
+    assert.equal(run('rangeSamples.value.length'), run('RANGE_SAMPLE_LIMIT'));
+    assert.equal(run('JSON.stringify(rangePreview.value) === frozenCoverage'), true);
+    assert.equal(await run('handleCalibrationStageConfirm({buttons:2})'), false);
+    await run('wizardPrimary()');
+    assert.equal(run('neutralResult.value === center'), true);
+    assert.equal(run('rangeLimitState.value'), '');
+    assert.equal(run('rangeCaptureActive.value'), !enough);
+    assert.equal(run('wizardStep.value'), enough ? 'validate-calibration' : 'sticks-range');
+    if (!enough) {
+      assert.equal(run('rangeSamples.value.length'), 0);
+      assert.equal(run('rangePreview.value.leftSectorCounts.every(n => n === 0)'), true);
+      assert.equal(timers.length, 1);
+    }
+  }
+});
+
 test('stick-only completion skips triggers and preserves their full calibration', async () => {
   const run = harness();
   run('performGo("calibration", "sticks"); const oldTriggers = JSON.stringify(calibrationDraft.value.trigger); neutralResult.value = {axes:calibrationDraft.value.axis.map(a => ({center:a.raw_center}))}; analyzeStickRange = (samples, index) => ({axis:calibrationDraft.value.axis.slice(index*2,index*2+2).map(a => ({...a,raw_min:100})),radius_q15:[...calibrationDraft.value.stick[index].radius_q15]}); wizardStep.value = "sticks-range";');
@@ -916,6 +1031,64 @@ test('legacy OLED firmware preserves content and yellow bits it does not adverti
 });
 
 
+test('local OLED media survives navigation and settings changes without affecting Apply, Save or storage', () => {
+  const storage = new Map();
+  const run = harness({ storage });
+  run(`
+    connected.value=true; configInfo.value={boot_profile:0,feature_flags:0,adc_bits:12,
+      oled_modes_supported:true,oled_enabled:false,oled_content:0,oled_yellow:0,oled_automatic:false};
+    let writes = 0;
+    command = async () => { writes++; };
+    const unloadBlocked = () => {
+      let blocked = false;
+      handleBeforeUnload({preventDefault(){ blocked = true; }});
+      return blocked;
+    };
+    performGo('accessories');
+    stageOledMediaDraft({kind:2, file:{name:'picture.png'}, settings:{zoom:1.1}, pending:true});
+  `);
+  assert.equal(run('unloadBlocked()'), true);
+  assert.equal(run('hasUnsaved.value || canApply.value || canSave.value'), false);
+  assert.equal(run('stateLabel.value'), 'OLED upload pending');
+  assert.equal(run('settingsActionState.value.label'), 'Settings saved');
+  assert.equal(run('settingsActionState.value.disabled'), true);
+  run('requestGo("home"); restoreLocalBaselines(); captureSavedBaselines()');
+  assert.equal(run('page.value'), 'home');
+  assert.equal(run('leaveGuardOpen.value'), false);
+  assert.equal(run('stateLabel.value'), 'Saved');
+  assert.equal(run('oledMediaDrafts[2].settings.zoom'), 1.1);
+  run('stageOledMediaDraft({kind:1,file:{name:"clip.mp4"},pending:true}); stageOledMediaDraft({kind:2,file:null})');
+  assert.equal(run('oledMediaDrafts[1].file.name'), 'clip.mp4');
+  assert.equal(run('unloadBlocked()'), true);
+  run('stageOledMediaDraft({kind:1,file:null})');
+  assert.equal(run('unloadBlocked()'), false);
+  assert.equal(run('writes'), 0);
+  assert.equal(storage.size, 0);
+});
+
+test('verified upload clears only the submitted edit, never a newer selection or a different media kind', async () => {
+  const run = harness();
+  run(`connected.value=true; configInfo.value={boot_profile:0,feature_flags:0x240,oled_modes_supported:true};
+    oledEnabled.value=true; oledContent.value=2;
+    let finish;
+    const asset = {kind:2,bytes:new Uint8Array(768)};
+    stageOledMediaDraft({kind:2, file:{name:"first.png"}, pending:true});
+    const first = oledMediaDrafts[2];
+    uploadOledAsset=()=>new Promise(resolve=>{finish=resolve});`);
+  const upload = run('uploadOledMedia(asset, first)');
+  assert.equal(run('first.uploading && first.pending'), true);
+  run('stageOledMediaDraft({kind:2,file:{name:"second.png"},pending:true}); finish()');
+  assert.equal(await upload, true);
+  assert.equal(run('first.uploading || first.pending'), false);
+  assert.equal(run('oledMediaDrafts[2].pending'), true);
+  run('uploadOledAsset=async()=>{}');
+  await run('uploadOledMedia(asset)');
+  assert.equal(run('hasPendingMedia.value'), true);
+  await run('uploadOledMedia(asset, oledMediaDrafts[2])');
+  assert.equal(run('hasPendingMedia.value'), false);
+  assert.equal(run('oledMediaDrafts[2].file.name'), 'second.png');
+});
+
 test('OLED upload stages a mode only after verified completion and does not save global settings', async () => {
   const run = harness();
   run(`connected.value=true;configInfo.value={boot_profile:0,feature_flags:0,oled_supported:true,oled_modes_supported:true};
@@ -933,8 +1106,11 @@ test('OLED upload stages a mode only after verified completion and does not save
 test('failed OLED upload keeps the mode draft intact and releases the operation guard', async () => {
   const run = harness();
   run(`connected.value=true;configInfo.value={boot_profile:0,feature_flags:0,oled_modes_supported:true};
+    stageOledMediaDraft({kind:1,file:{name:"clip.mp4"},pending:true});
     uploadOledAsset=async()=>{throw new Error('flash failed')};`);
-  assert.equal(await run('uploadOledMedia({kind:1,bytes:new Uint8Array(768)})'), false);
+  assert.equal(await run('uploadOledMedia({kind:1,bytes:new Uint8Array(768)},oledMediaDrafts[1])'), false);
+  assert.equal(run('oledMediaDrafts[1].pending'), true);
+  assert.equal(run('oledMediaDrafts[1].uploading'), false);
   assert.equal(run('oledEnabled.value'), false);
   assert.equal(run('oledContent.value'), 0);
   assert.equal(run('oledUpload.value.phase'), 'error');

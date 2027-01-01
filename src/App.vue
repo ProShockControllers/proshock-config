@@ -77,8 +77,9 @@
       :step="wizardStep" :development-preview="developmentPreview" :busy="busy || saveInProgress || wizardActionInProgress" :offline="!connected" :error="wizardError" :neutral-result="neutralResult"
       :calibration-mode="calibrationMode"
       :center-capture-active="centerCaptureActive" :center-capture-status="centerCaptureStatus"
-      :left-range="rangeCaptureActive ? { sectorCounts: rangePreview.leftSectorCounts } : leftRange"
-      :right-range="rangeCaptureActive ? { sectorCounts: rangePreview.rightSectorCounts } : rightRange"
+      :range-limit-state="rangeLimitState"
+      :left-range="rangeCaptureActive || rangeLimitState ? { sectorCounts: rangePreview.leftSectorCounts } : leftRange"
+      :right-range="rangeCaptureActive || rangeLimitState ? { sectorCounts: rangePreview.rightSectorCounts } : rightRange"
       :trigger-capture-active="triggerCaptureActive" :trigger-window-count="triggerPressWindows.length"
       :calibration-valid="calibrationValidation.pass"
       :checks="calibrationChecks"
@@ -107,6 +108,7 @@
       :disabled="busy || saveInProgress || calibrationOwnsHeaderActions"
       :motion="motionDraft" :motion-supported="motionSupported" :motion-telemetry="motionTelemetry"
       :oled-enabled="oledEnabled" :oled-content="oledContent" :oled-yellow="oledYellow" :strip-style="stripStyle" :strip-supported="stripSupported" @strip-style="stripStyle = $event" :oled-automatic="oledAutomatic" :oled-contrast="oledContrast" :oled-contrast-supported="oledContrastSupported"
+      :oled-drafts="oledMediaDrafts" @oled-draft="stageOledMediaDraft"
       :oled-upload="oledUpload" @oled-upload="uploadOledMedia" @oled-cancel="cancelOledUpload"
       @oled="oledEnabled = $event" @oled-content="oledContent = $event" @oled-yellow="oledYellow = $event" @oled-automatic="oledAutomatic = $event" @oled-contrast="oledContrast = $event"
       :motion-calibration="motionCalibration"
@@ -163,7 +165,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 import {
   HEADER_ACTION,
   LEAVE_GUARD_KIND,
@@ -331,6 +333,9 @@ const oledAutomatic = ref(false);
 const oledContrast = ref(OLED_CONTRAST_DEFAULT);
 const oledContrastSupported = computed(() => !!configInfo.value?.oled_supported && firmwareBuildVersion.value >= OLED_CONTRAST_MIN_BUILD);
 const oledUpload = ref(null);
+// Keep only the selected Files and editing controls in this tab, outside the device configuration.
+const oledMediaDrafts = reactive({});
+const hasPendingMedia = computed(() => Object.values(oledMediaDrafts).some(draft => draft.pending));
 let oledUploadAbort = null;
 const profileDraft = ref(null);
 const calibrationDraft = ref(null);
@@ -357,6 +362,7 @@ const centerCaptureStatus = ref({
 const leftRange = ref(null);
 const rightRange = ref(null);
 const rangeCaptureActive = ref(false);
+const rangeLimitState = ref("");
 const triggerCaptureActive = ref(false);
 const rangeSamples = ref([]);
 const rangePreview = ref({
@@ -405,6 +411,7 @@ let calibrationConfirmActionActive = false;
 let digitalInputCommandSupported = null;
 let pendingNavigation = null;
 let currentRouteHash = "";
+let calibrationReturnHash = "";
 let busyDepth = 0;
 
 const pollrateHz = computed({
@@ -549,8 +556,12 @@ const automaticCalibrationPage = computed(() => !iapMode.value && page.value ===
 const settingsFooterVisible = computed(() => page.value !== "about" && !iapMode.value && !automaticCalibrationPage.value
   && (connected.value || page.value === "configurator" || page.value === "calibration"));
 // The footer uses the same action as the header; offline connection stays in the header.
-const settingsActionState = computed(() => connected.value ? headerState.value : {
-  mode: "offline", label: "Apply", action: null, disabled: true, spinning: false,
+const settingsActionState = computed(() => {
+  if (!connected.value) return { mode: "offline", label: "Apply", action: null, disabled: true, spinning: false };
+  if (page.value === "accessories" && hasPendingMedia.value && headerState.value.mode === "saved") {
+    return { ...headerState.value, label: "Settings saved" };
+  }
+  return headerState.value;
 });
 const connectionBlocked = computed(() => isConnectionBlocked({
   page: page.value, connected: connected.value, iapReady: iapGate.value.ready,
@@ -604,6 +615,7 @@ const stateLabel = computed(() => {
   if (busy.value) return "Working…";
   if (hasDraft.value) return "Draft changed";
   if (configInfo.value?.dirty) return "Applied · Not saved";
+  if (page.value === "accessories" && hasPendingMedia.value) return "OLED upload pending";
   return "Saved";
 });
 const calibrationChecks = computed(() => {
@@ -733,6 +745,7 @@ function routeHash(nextPage, section = null) {
 
 function performGo(nextPage, section = null) {
   if (nextPage !== 'accessories') cancelMotionCalibration();
+  if (nextPage === "calibration" && page.value !== "calibration") calibrationReturnHash = currentRouteHash;
   if (calibrationSafetyOpen.value && (nextPage !== "calibration" || (section && section !== "automatic"))) closeCalibrationSafety();
   if (
     nextPage === "calibration"
@@ -1700,22 +1713,35 @@ function requestProfileSwitch(index) {
 /** @brief Cancel at the next command boundary; firmware keeps the prior committed asset. */
 function cancelOledUpload() { oledUploadAbort?.abort(); }
 
+/** @brief Retain one local edit per media type across accessory switches and page navigation. */
+function stageOledMediaDraft(draft) {
+  if (draft.file) oledMediaDrafts[draft.kind] = draft;
+  else delete oledMediaDrafts[draft.kind];
+}
+
 /** @brief Store selected media, then stage its display mode for the normal Apply/Save flow. */
-async function uploadOledMedia(asset) {
+async function uploadOledMedia(asset, draft) {
   if (!connected.value || busy.value || saveInProgress.value || !configInfo.value?.oled_modes_supported) return false;
   const mediaKind = asset.kind;
+  const submitted = draft && oledMediaDrafts[mediaKind] === draft ? draft : null;
   return runBusyOperation(async () => {
+    if (submitted) submitted.uploading = true;
     oledUploadAbort = new AbortController();
     oledUpload.value = { phase: "checking", completed: 0, total: asset.bytes.length };
     try {
       await uploadOledAsset(command, asset, { signal: oledUploadAbort.signal, onProgress: progress => { oledUpload.value = progress; } });
+      // Only the exact draft submitted by the user was verified, never a newer edit or a preset.
+      if (submitted) submitted.pending = false;
       oledContent.value = mediaKind; oledEnabled.value = true;
       notify("OLED media stored and verified. Apply and Save to select this display mode.");
       return true;
     } catch (error) {
       oledUpload.value = { ...oledUpload.value, phase: "error", message: error.message };
       log(error.message); notify(error.message); return false;
-    } finally { oledUploadAbort = null; }
+    } finally {
+      if (submitted) submitted.uploading = false;
+      oledUploadAbort = null;
+    }
   });
 }
 
@@ -1820,11 +1846,15 @@ function handleHeaderAction(action) {
   }
 }
 
+/** @brief Retire only the current calibration session, leaving other drafts alone. */
 function resetCalibrationProgress() {
   calibrationMode.value = "quick";
   stopCenterTimer(true);
   stopRangeTimer();
   stopTriggerTimer();
+  rangeLimitState.value = "";
+  rangeSamples.value = [];
+  calibrationProfileGuard.value = null;
   neutralResult.value = null;
   leftRange.value = null;
   rightRange.value = null;
@@ -2020,7 +2050,7 @@ async function discardFromLeaveGuard() {
 }
 
 function handleBeforeUnload(event) {
-  if (!hasUnsaved.value) {
+  if (!hasUnsaved.value && !hasPendingMedia.value) {
     return;
   }
   event.preventDefault();
@@ -2145,10 +2175,12 @@ function scheduleCenterPoll() {
   if (!centerCaptureActive.value || !centerReturnCapture) {
     return;
   }
+  const capture = centerReturnCapture;
   centerTimer = window.setTimeout(async () => {
     try {
       if (!client.busy && centerReturnCapture) {
         const raw = await getRaw();
+        if (capture !== centerReturnCapture) return;
         consumeCalibrationConfirmEdge(calibrationConfirmLatch, raw.buttons);
         const complete = centerReturnCapture.mode === "quick"
           ? recordQuickCenterSample(centerReturnCapture, raw)
@@ -2183,6 +2215,7 @@ function scheduleCenterPoll() {
         }
       }
     } catch (error) {
+      if (capture !== centerReturnCapture) return;
       stopCenterTimer();
       wizardError.value = error.message;
     }
@@ -2208,41 +2241,61 @@ async function startCenterCapture() {
   scheduleCenterPoll();
 }
 
+/** @brief Keep the last coverage visible when the bounded sample buffer fills. */
 function scheduleRangePoll() {
   if (!rangeCaptureActive.value) {
     return;
   }
+  const samples = rangeSamples.value;
   rangeTimer = window.setTimeout(async () => {
     try {
-      if (!client.busy && rangeSamples.value.length < RANGE_SAMPLE_LIMIT) {
+      if (!client.busy) {
         const raw = await getRaw();
-        if (!rangeSamples.value.some((sample) => sample.sequence === raw.sequence)) {
-          rangeSamples.value.push(raw);
+        if (!rangeCaptureActive.value || samples !== rangeSamples.value) return;
+        if (samples.length < RANGE_SAMPLE_LIMIT && !samples.some((sample) => sample.sequence === raw.sequence)) {
+          samples.push(raw);
           rangePreview.value = {
             leftSectorCounts: estimateStickCoverage(
-              rangeSamples.value,
+              samples,
               0,
               neutralResult.value,
               draftAxisInvert.value,
             ),
             rightSectorCounts: estimateStickCoverage(
-              rangeSamples.value,
+              samples,
               1,
               neutralResult.value,
               draftAxisInvert.value,
             ),
           };
         }
+        if (samples.length >= RANGE_SAMPLE_LIMIT) {
+          // Consume the last edge so a held button cannot immediately restart sampling.
+          consumeCalibrationConfirmEdge(calibrationConfirmLatch, raw.buttons);
+          stopRangeTimer();
+          wizardError.value = "";
+          try {
+            analyzeCapturedRanges();
+            rangeLimitState.value = "ready";
+          } catch {
+            rangeLimitState.value = "retry";
+          }
+          return;
+        }
         await handleCalibrationStageConfirm(raw);
       }
     } catch (error) {
+      if (!rangeCaptureActive.value || samples !== rangeSamples.value) return;
       wizardError.value = error.message;
     }
     scheduleRangePoll();
   }, RAW_POLL_MS);
 }
 
+/** @brief Start or retry the outer range without discarding the center sample. */
 function startRangeCapture() {
+  stopRangeTimer();
+  rangeLimitState.value = "";
   rangeSamples.value = [];
   rangePreview.value = {
     leftSectorCounts: Array(16).fill(0),
@@ -2270,7 +2323,6 @@ function stopTriggerTimer() {
 }
 
 async function completeTriggerCycleCapture() {
-  stopTriggerTimer();
   const triggers = analyzeTriggers(releasedSamples.value, triggerPressWindows.value, calibrationDraft.value.direction_mask);
   calibrationDraft.value = buildScopedCalibrationDraft(
     calibrationDraft.value,
@@ -2280,6 +2332,7 @@ async function completeTriggerCycleCapture() {
     rightRange.value,
     triggers,
   );
+  stopTriggerTimer();
   wizardStep.value = "validate-calibration";
 }
 
@@ -2287,10 +2340,12 @@ function scheduleTriggerCyclePoll() {
   if (!triggerCaptureActive.value) {
     return;
   }
+  const capture = triggerCycleCapture;
   triggerTimer = window.setTimeout(async () => {
     try {
       if (!client.busy) {
         const raw = await getRaw();
+        if (capture !== triggerCycleCapture) return;
         consumeCalibrationConfirmEdge(calibrationConfirmLatch, raw.buttons);
         if (
           triggerCaptureActive.value
@@ -2303,6 +2358,7 @@ function scheduleTriggerCyclePoll() {
         }
       }
     } catch (error) {
+      if (capture !== triggerCycleCapture) return;
       stopTriggerTimer();
       wizardError.value = error.message;
     }
@@ -2318,23 +2374,21 @@ function startTriggerCycleCapture() {
   scheduleTriggerCyclePoll();
 }
 
+/** @brief Use the same physical range checks at the limit and on explicit confirmation. */
+function analyzeCapturedRanges() {
+  return [0, 1].map(index => analyzeStickRange(
+    rangeSamples.value, index, neutralResult.value, draftAxisInvert.value,
+  ));
+}
+
+/** @brief Advance only after the user accepts a valid pair of ranges. */
 async function finishRangeCapture() {
   try {
-    const nextLeftRange = analyzeStickRange(
-      rangeSamples.value,
-      0,
-      neutralResult.value,
-      draftAxisInvert.value,
-    );
-    const nextRightRange = analyzeStickRange(
-      rangeSamples.value,
-      1,
-      neutralResult.value,
-      draftAxisInvert.value,
-    );
+    const [nextLeftRange, nextRightRange] = analyzeCapturedRanges();
     leftRange.value = nextLeftRange;
     rightRange.value = nextRightRange;
     stopRangeTimer();
+    rangeLimitState.value = "";
     if (calibrationSection.value === "sticks") {
       calibrationDraft.value = buildScopedCalibrationDraft(calibrationDraft.value, "sticks", neutralResult.value, nextLeftRange, nextRightRange);
     }
@@ -2344,6 +2398,7 @@ async function finishRangeCapture() {
     wizardError.value = error.message;
     if (rangeSamples.value.length >= RANGE_SAMPLE_LIMIT) {
       stopRangeTimer();
+      rangeLimitState.value = "retry";
     }
   }
 }
@@ -2395,7 +2450,8 @@ async function wizardPrimary() {
       wizardStep.value = "triggers-pressed";
       startTriggerCycleCapture();
     } else if (wizardStep.value === "sticks-range") {
-      await finishRangeCapture();
+      if (rangeLimitState.value === "retry") startRangeCapture();
+      else await finishRangeCapture();
     } else if (wizardStep.value === "triggers-released") {
       releasedSamples.value = await collectUnique(64);
       wizardStep.value = "triggers-pressed";
@@ -2434,6 +2490,7 @@ async function wizardPrimary() {
 
 function wizardBack() {
   stopRangeTimer();
+  rangeLimitState.value = "";
   stopCenterTimer();
   stopTriggerTimer();
   wizardError.value = "";
@@ -2451,10 +2508,17 @@ function wizardBack() {
   }
 }
 
+/** @brief Leave an idle wizard or discard only the current, unapplied capture. */
 function cancelWizard() {
-  requestNavigation(async () => {
-    restoreLocalBaselines();
-  });
+  if (busy.value || saveInProgress.value || wizardActionInProgress.value) return;
+  if (!calibrationOwnsHeaderActions.value) {
+    const previous = parseRouteHash(calibrationReturnHash || "#/home");
+    requestGo(previous.page, previous.section);
+    return;
+  }
+  // Capture can only start with clean calibration data. Apply updates this baseline.
+  if (calibrationWorkflowPending.value) calibrationDraft.value = clone(calibrationBackup.value);
+  resetCalibrationProgress();
 }
 
 /**

@@ -2,7 +2,7 @@
   <section class="wizard">
     <header>
       <h1>{{ title }}</h1>
-      <p>{{ instruction }}</p>
+      <p :role="rangeLimitState ? 'status' : undefined">{{ instruction }}</p>
     </header>
 
     <div v-if="step === 'neutral'" class="calibration-mode-switch" aria-label="Center calibration mode">
@@ -89,8 +89,8 @@
 
     <SettingsApplyFooter :state="footerState" :state-label="footerStatus" @primary-action="$emit('primary')">
       <template #secondary-actions>
-        <button type="button" :disabled="preview ? step === 'neutral' : busy || stepNumber <= 1 || step === 'save' || step === 'complete'" @click="$emit('back')">Back</button>
-        <button type="button" :disabled="busy && !preview" @click="$emit('cancel')">{{ preview ? "Exit preview" : "Cancel" }}</button>
+        <button v-if="!canReturn" type="button" :disabled="preview ? step === 'neutral' : busy || stepNumber <= 1 || step === 'save' || step === 'complete'" @click="$emit('back')">Back</button>
+        <button type="button" :disabled="busy && !preview" @click="$emit('cancel')">{{ preview ? "Exit preview" : canReturn ? "Back" : "Cancel" }}</button>
       </template>
       <template #primary-content>
         <span>{{ footerState.label }}</span>
@@ -122,6 +122,7 @@ const props = defineProps({
   centerCaptureStatus: { type: Object, default: null },
   leftRange: { type: Object, default: null },
   rightRange: { type: Object, default: null },
+  rangeLimitState: { type: String, default: "" },
   triggerCaptureActive: { type: Boolean, default: false },
   triggerWindowCount: { type: Number, default: 0 },
   calibrationValid: { type: Boolean, default: false },
@@ -133,6 +134,8 @@ const visibleSteps = computed(() => calibrationSteps(props.scope).filter((step) 
 const visibleStepCount = computed(() => visibleSteps.value.length);
 const stepNumber = computed(() => props.step === "complete" ? visibleStepCount.value : Math.max(1, visibleSteps.value.indexOf(props.step) + 1));
 const progress = computed(() => stepNumber.value / visibleStepCount.value * 100);
+const canReturn = computed(() => !props.preview && !props.centerCaptureActive
+  && ["neutral", "trigger-start", "complete"].includes(props.step));
 const stickRanges = computed(() => [
   { label: "Left stick", data: props.leftRange },
   { label: "Right stick", data: props.rightRange },
@@ -190,17 +193,20 @@ const copy = {
 };
 
 const title = computed(() => copy[props.step]?.[0] || "Calibration complete");
-const instruction = computed(() => (
-  props.step === "neutral" && props.centerCaptureActive
-    ? centerStatusLabel.value
-    : copy[props.step]?.[1] || "The analog calibration workflow is complete."
-));
+const instruction = computed(() => {
+  if (props.step === "neutral" && props.centerCaptureActive) return centerStatusLabel.value;
+  if (props.step === "sticks-range") {
+    if (props.rangeLimitState === "retry") return "Sampling stopped at the limit. Retake the outer range. Your center measurement is kept.";
+    if (props.rangeLimitState === "ready") return "Sampling complete. Both stick ranges are ready to confirm.";
+  }
+  return copy[props.step]?.[1] || "The analog calibration workflow is complete.";
+});
 const primaryLabel = computed(() => ({
   "trigger-start": "Capture released",
   neutral: props.centerCaptureActive
     ? "Listening…"
     : props.calibrationMode === "quick" ? "Start quick calibration" : "Start standard calibration",
-  "sticks-range": "Finish both sticks",
+  "sticks-range": props.rangeLimitState === "retry" ? "Retake outer range" : "Finish both sticks",
   "triggers-released": "Capture released",
   "triggers-pressed": props.triggerCaptureActive ? "Listening…" : "Retry detection",
   "validate-calibration": "Apply",

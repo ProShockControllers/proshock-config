@@ -46,7 +46,10 @@
                   <label class="accessory-setting"><span>OLED contrast</span><input aria-label="OLED contrast" type="range" min="0" max="255" step="1" :value="oledContrast" :disabled="!connected || disabled || !oledEnabled" @input="$emit('oled-contrast', Number($event.target.value))" /><output>{{ oledContrast }} / 255</output></label>
                   <p class="accessory-note">Lower contrast reduces brightness. Apply to preview; Save to keep after restart.</p>
                 </template>
-                <OledMediaPreview v-if="oledEnabled && (oledContent === 1 || oledContent === 2)" :key="walleMode ? 'walle' : oledContent" :walle="walleMode" :kind="oledContent" :disabled="!connected || disabled" :upload="oledUpload" @upload="$emit('oled-upload', $event)" @cancel="$emit('oled-cancel')">
+                <OledMediaPreview v-if="oledEnabled && (oledContent === 1 || oledContent === 2)" :key="walleMode ? 'walle' : oledContent"
+                  :walle="walleMode" :kind="oledContent" :disabled="!connected || disabled" :upload="oledUpload"
+                  :draft="walleMode ? undefined : oledDrafts?.[oledContent]" @draft="$emit('oled-draft', $event)"
+                  @upload="(asset, draft) => $emit('oled-upload', asset, draft)" @cancel="$emit('oled-cancel')">
                   <template #yellow><OledYellowPreview :style-id="stripStyle" :mode="oledYellow" :content="oledContent" :rate="pollrate" :bits="adcBits" :profile="configInfo?.active_profile ?? 0" /></template>
                 </OledMediaPreview>
                 <div v-else-if="oledEnabled" class="strip-preview"><OledYellowPreview :style-id="stripStyle" :mode="oledYellow" :content="oledContent" :rate="pollrate" :bits="adcBits" :profile="configInfo?.active_profile ?? 0" /></div>
@@ -95,8 +98,8 @@ import OledMediaPreview from "../components/OledMediaPreview.vue";
 import MotionSettings from "../components/MotionSettings.vue";
 import HelpTip from "../components/HelpTip.vue";
 
-const props = defineProps({ pollrate: Number, adcBits: Number, ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledUpload: Object, oledContrastSupported: Boolean, oledContrast: { type: Number, default: 255 }, oledAutomatic: Boolean, oledEnabled: Boolean, oledContent: { type: Number, default: 0 }, stripStyle: Number, stripSupported: Boolean, oledYellow: { type: Number, default: 0 } });
-const emit = defineEmits(["strip-style", "oled-contrast", "oled-automatic", "oled-upload", "oled-cancel", "oled", "oled-content", "oled-yellow", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
+const props = defineProps({ pollrate: Number, adcBits: Number, ribbonMode: Number, calibration: Object, configInfo: Object, connected: Boolean, disabled: Boolean, motion: Object, motionSupported: Boolean, motionTelemetry: Object, motionCalibration: Object, oledUpload: Object, oledDrafts: Object, oledContrastSupported: Boolean, oledContrast: { type: Number, default: 255 }, oledAutomatic: Boolean, oledEnabled: Boolean, oledContent: { type: Number, default: 0 }, stripStyle: Number, stripSupported: Boolean, oledYellow: { type: Number, default: 0 } });
+const emit = defineEmits(["strip-style", "oled-contrast", "oled-automatic", "oled-draft", "oled-upload", "oled-cancel", "oled", "oled-content", "oled-yellow", "ribbon-mode", "direction", "buttons", "motion", "motion-refresh", "motion-calibrate", "motion-cancel"]);
 const active = ref(null);
 const walleMode = ref(false);
 const title = ref(null);
