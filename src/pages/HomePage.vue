@@ -27,9 +27,9 @@
         <AxisTable :raw="raw" :snapshot="snapshot" />
       </div>
       <section class="telemetry-band">
-        <div><span>Configured</span><strong>{{ configInfo?.pollrate_hz ? `${configInfo.pollrate_hz} Hz` : "—" }}</strong></div>
-        <div><span>Effective rate</span><strong class="unsupported">Not supported by firmware</strong></div>
-        <div><span>Stick precision</span><strong>4096</strong></div>
+        <div><span>Configured report rate</span><strong>{{ formatPollRate(configInfo?.pollrate_hz) }}</strong></div>
+        <div><span>Measured report rate</span><strong class="unsupported">Not supported by firmware</strong></div>
+        <div><span>Raw ADC range</span><strong>0–{{ ADC_MAX }}</strong></div>
         <div><span>Config state</span><strong>{{ stateLabel }}</strong></div>
         <div><span>ADC</span><strong>{{ snapshot?.adc_running ? "Running" : "—" }}</strong></div>
       </section>
@@ -40,6 +40,8 @@
 <script setup>
 import InputViewer from "../components/InputViewer.vue";
 import AxisTable from "../components/AxisTable.vue";
+import { ADC_MAX } from "../protocol.js";
+import { formatPollRate } from "../poll-rate.js";
 import ProfileStrip from "../components/ProfileStrip.vue";
 import controllerIconSource from "../assets/dualshock-4-layout.svg?raw";
 

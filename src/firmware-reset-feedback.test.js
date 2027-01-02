@@ -79,8 +79,9 @@ test("both native reset prompts are localized before any IAP command is sent", a
   h.context.window.confirm = message => prompts.push(message) === 1;
   await h.api.factoryReset();
   assert.equal(prompts.length, 2);
-  assert.match(prompts[0], /すべてのプロファイル、補正値、本体設定が削除されます/);
-  assert.match(prompts[1], /Config A と Config B を消去/);
+  assert.match(prompts[0], /すべてのプロファイル、補正値、本体設定が消去されます/);
+  assert.match(prompts[1], /両方の設定領域（Config A と Config B）を消去/);
+  assert.match(prompts[1], /この操作は取り消せません/);
   assert.deepEqual(h.calls, []);
 });
 

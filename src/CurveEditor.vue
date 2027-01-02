@@ -21,15 +21,15 @@
     </div>
     <div class="deadzone-grid">
       <div class="deadzone-setting" data-zone="inner">
-        <div class="deadzone-heading"><div class="help-label"><span>Inner deadzone</span><HelpTip v-if="showHelp" id="R08" /></div><label class="deadzone-inline-label"><input
+        <div class="deadzone-heading"><div class="help-label"><span>{{ innerLabel }}</span><HelpTip v-if="showHelp" id="R08" /></div><label class="deadzone-inline-label"><input
           class="deadzone-exact-input" type="number" min="0" max="40" step="0.1" inputmode="decimal"
-          :aria-label="`${label} inner deadzone exact value`"
+          :aria-label="`${label} ${innerLabel.toLowerCase()} exact value`"
           :value="percent(displayResponse.inner_deadzone_q15)"
           @change="setExactDeadzone('inner_deadzone_q15', $event)"
         ><span>%</span></label></div>
         <input
           type="range"
-          :aria-label="`${label} inner deadzone`"
+          :aria-label="`${label} ${innerLabel.toLowerCase()}`"
           :aria-valuetext="`${percent(displayResponse.inner_deadzone_q15)}%`"
           :style="{ '--fill': `${percent(displayResponse.inner_deadzone_q15) * 2.5}%` }"
           min="0"
@@ -40,15 +40,15 @@
         >
       </div>
       <div class="deadzone-setting" data-zone="outer">
-        <div class="deadzone-heading"><div class="help-label"><span>Outer deadzone</span><HelpTip v-if="showHelp" id="R09" /></div><label class="deadzone-inline-label"><input
+        <div class="deadzone-heading"><div class="help-label"><span>{{ outerLabel }}</span><HelpTip v-if="showHelp" id="R09" /></div><label class="deadzone-inline-label"><input
           class="deadzone-exact-input" type="number" min="0" max="40" step="0.1" inputmode="decimal"
-          :aria-label="`${label} outer deadzone exact value`"
+          :aria-label="`${label} ${outerLabel.toLowerCase()} exact value`"
           :value="percent(displayResponse.outer_deadzone_q15)"
           @change="setExactDeadzone('outer_deadzone_q15', $event)"
         ><span>%</span></label></div>
         <input
           type="range"
-          :aria-label="`${label} outer deadzone`"
+          :aria-label="`${label} ${outerLabel.toLowerCase()}`"
           :aria-valuetext="`${percent(displayResponse.outer_deadzone_q15)}%`"
           :style="{ '--fill': `${percent(displayResponse.outer_deadzone_q15) * 2.5}%` }"
           min="0"
@@ -186,10 +186,13 @@ const props = defineProps({
   antiConfig: { type: Object, default: null },
   baselineAntiConfig: { type: Object, default: null },
   antiSupported: { type: Boolean, default: true },
+  isTrigger: Boolean,
   showHelp: { type: Boolean, default: false },
   canPaste: { type: Boolean, default: false },
 });
 const emit = defineEmits(["update:modelValue", "update:antiConfig", "copy-curve", "paste-curve", "paste-curve-text"]);
+const innerLabel = computed(() => props.isTrigger ? "Initial travel deadzone" : "Inner deadzone");
+const outerLabel = computed(() => props.isTrigger ? "Full press deadzone" : "Outer deadzone");
 const chart = ref(null);
 const dragIndex = ref(null);
 const dragPointerId = ref(null);

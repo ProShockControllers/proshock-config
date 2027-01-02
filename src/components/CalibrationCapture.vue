@@ -132,7 +132,8 @@ const counter = computed(() => {
 const instruction = computed(() => {
   if (centering) {
     const { action, direction } = center.value;
-    if (action === "center" || data.value.centerStatus?.phase === "baseline") return "Release both sticks and keep them still";
+    if (action === "center") return "Release both sticks";
+    if (data.value.centerStatus?.phase === "baseline") return "Release both sticks and keep them still";
     if (action === "still") return "Keep both sticks still";
     if (action === "return") return "Let both sticks spring back to center";
     return `Push both sticks to the ${translate(direction.label).toLowerCase()} corner`;

@@ -709,6 +709,8 @@ input[type=range] { width: 100%; padding: 0; accent-color: var(--accent); }
 .calibration-safety-remember input { width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); }
 .calibration-safety-dialog footer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .leave-guard-dialog { width: min(560px, 100%); padding: 22px; border: 1px solid rgba(242,184,75,.3); border-radius: 8px; background: var(--panel-background, #10171f); box-shadow: 0 28px 90px rgba(0,0,0,.68); }
+.leave-guard-dialog.connection-exit { width: fit-content; min-width: min(560px, 100%); max-width: min(900px, 100%); }
+.leave-guard-dialog button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 90%, var(--text)); }
 .leave-guard-dialog > header { padding-bottom: 14px; border-bottom: 1px solid var(--border); }
 .leave-guard-dialog > header h2 { margin-bottom: 8px; }
 .leave-guard-dialog > header p:last-child { margin-bottom: 0; }

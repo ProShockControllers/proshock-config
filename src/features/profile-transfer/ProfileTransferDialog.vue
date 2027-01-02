@@ -19,7 +19,13 @@
       <div v-if="exporting || session.document" class="transfer-modules">
         <label v-for="item in items" :key="item.id" class="transfer-module" :class="{ unavailable: !exporting && !item.compatible }">
           <input v-model="selected" type="checkbox" :value="item.id" :disabled="busy || (!exporting && !item.compatible)">
-          <span><strong>{{ item.label }}</strong><small v-if="item.id === 'name'" data-i18n-ignore>{{ exporting ? (session.profile.name || "—") : (session.document.modules.find(m => m.id === "name")?.data || "—") }}</small><small v-if="item.reason">{{ item.reason }}</small><small v-else>{{ item.detail }}</small></span>
+          <span>
+            <strong>{{ item.label }}</strong>
+            <small v-if="item.id === 'name'" data-i18n-ignore>{{ exporting ? (session.profile.name || "—") : (session.document.modules.find(m => m.id === "name")?.data || "—") }}</small>
+            <small v-if="item.reason">{{ item.reason }}</small>
+            <small v-else-if="item.id === 'pollrate'">{{ formatPollRate(profileRate) }}</small>
+            <small v-else>{{ item.detail }}</small>
+          </span>
         </label>
       </div>
       <p v-if="exporting" class="transfer-note">Exporting the current Profile draft.</p>
@@ -41,6 +47,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { X } from "@lucide/vue";
+import { formatPollRate } from "../../poll-rate.js";
 import { translate } from "../../i18n.js";
 import { MODULES, DEFAULT_MODULES, createTransferDocument, createShareLink, assessTransfer } from "./document.js";
 
@@ -48,6 +55,9 @@ const props = defineProps({ session: { type: Object, required: true }, capabilit
 const emit = defineEmits(["close", "connect", "import"]);
 const panel = ref(null);
 const exporting = computed(() => props.session.mode === "export");
+const profileRate = computed(() => exporting.value
+  ? props.session.profile.pollrate_hz
+  : props.session.document?.modules.find(module => module.id === "pollrate")?.data);
 const targetIndex = ref(props.session.targetIndex ?? 0);
 /** @brief Legacy Profiles omit the name module entirely. */
 function defaultSelection(session) {

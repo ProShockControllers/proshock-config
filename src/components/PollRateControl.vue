@@ -26,18 +26,13 @@
 <script setup>
 import { computed } from "vue";
 import { Infinity as InfinityIcon } from "@lucide/vue";
+import { formatPollRate } from "../poll-rate.js";
 import HelpTip from "./HelpTip.vue";
 import SteppedRange from "./SteppedRange.vue";
 
 const props = defineProps({ modelValue: { type: String, required: true } });
 const emit = defineEmits(["update:modelValue"]);
-const rates = [
-  { hz: "512", label: "512 Hz" },
-  { hz: "1000", label: "1 kHz" },
-  { hz: "2000", label: "2 kHz" },
-  { hz: "4000", label: "4 kHz" },
-  { hz: "8000", label: "8 kHz" },
-];
+const rates = [512, 1000, 2000, 4000, 8000].map(hz => ({ hz: String(hz), label: formatPollRate(hz) }));
 const index = computed(() => Math.max(0, rates.findIndex(rate => rate.hz === props.modelValue)));
 
 /** @brief Map equally spaced stops to the profile's actual USB rates. */

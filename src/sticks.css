@@ -111,6 +111,15 @@
   align-items: center;
   font-size: 15px;
 }
+/* Fit both trigger labels to the longer translation while keeping the sliders aligned. */
+.trigger-page .curve-editor .deadzone-grid {
+  grid-template-columns: max-content minmax(0, 1fr) var(--zone-value);
+  column-gap: var(--zone-gap);
+}
+.trigger-page .curve-editor .deadzone-grid .deadzone-setting {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
 .curve-editor .deadzone-heading { display: contents; }
 .curve-editor .deadzone-heading .help-label { gap: 4px; white-space: nowrap; }
 .curve-editor .deadzone-inline-label { position: relative; grid-area: 1 / 3; margin: 0; min-width: 0; }
@@ -231,6 +240,7 @@
   font-size: 14px;
   color: var(--secondary);
 }
+:lang(ja) .rc-control-row { grid-template-columns: 11.5em minmax(0, 1fr) 64px 22px; }
 :lang(zh) .rc-control-row { grid-template-columns: 88px minmax(0, 1fr) 64px 22px; }
 .rc-coefficient { position: relative; }
 .rc-coefficient strong { font-weight: 500; }

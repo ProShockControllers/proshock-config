@@ -184,9 +184,26 @@ function dialogHarness(initial) {
   const bindings = { computed: Vue.computed, nextTick: Vue.nextTick, ref: Vue.ref, watch: Vue.watch, onMounted: () => {}, onUnmounted: () => {},
     defineProps: () => props, defineEmits: () => () => {}, MODULES, DEFAULT_MODULES,
     createTransferDocument, createShareLink, assessTransfer };
-  const state = scope.run(() => new Function(...Object.keys(bindings), source + '\nreturn { selected, targetIndex, status, error, items, exportResult };')(...Object.values(bindings)));
+  const state = scope.run(() => new Function(...Object.keys(bindings), source + '\nreturn { selected, targetIndex, status, error, items, exportResult, profileRate };')(...Object.values(bindings)));
   return { props, state, stop: () => scope.stop() };
 }
+
+test('transfer summaries track the source rate, including an edited draft and a file with no rate', async () => {
+  const h = dialogHarness({ session: { mode: 'export', profile: fixture(), source: capabilities }, connected: true, capabilities });
+  assert.equal(h.state.profileRate.value, 1000);
+  h.props.session.profile.pollrate_hz = 8000;
+  assert.equal(h.state.profileRate.value, 8000);
+
+  const source = { ...fixture(), pollrate_hz: 512 };
+  h.props.session = { mode: 'import', document: createTransferDocument(source, ['pollrate'], capabilities) };
+  await Vue.nextTick();
+  assert.equal(h.state.profileRate.value, 512);
+  h.props.session = { mode: 'import', document: createTransferDocument(source, ['lighting'], capabilities) };
+  await Vue.nextTick();
+  assert.equal(h.state.profileRate.value, undefined);
+  assert.equal(h.state.items.value.find(row => row.id === 'pollrate').reason, 'Not included in this file.');
+  h.stop();
+});
 
 test('a share URL replacing an export dialog resets selection, destination and prior status', async () => {
   const h = dialogHarness({ session: {mode:'export', profile:fixture(), targetIndex:2, source:capabilities}, connected:false, capabilities });

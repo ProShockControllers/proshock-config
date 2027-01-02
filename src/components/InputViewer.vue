@@ -49,6 +49,7 @@ import ControllerVisual from "../ControllerVisual.vue";
 import { normalizeAxis, normalizedTrigger } from "../calibration.js";
 import { analogAxisInvert } from "../analog-direction.js";
 import { Q15_ONE } from "../protocol.js";
+import { SOURCE_NAMES } from "../resolver-schema.js";
 import InputResponseDetails from "./InputResponseDetails.vue";
 
 const props = defineProps({
@@ -64,10 +65,8 @@ const props = defineProps({
   detailsOnly: { type: Boolean, default: false },
 });
 
-const buttons = [
-  "Square", "Cross", "Circle", "Triangle", "L1", "R1", "L2", "R2",
-  "Create", "Options", "L3", "R3", "PS", "Touchpad",
-].map((label, bit) => ({ label, bit }));
+// The first 14 source IDs match the button bits. The D-pad uses its own hat field.
+const buttons = SOURCE_NAMES.slice(0, 14).map((label, bit) => ({ label, bit }));
 const viewMode = ref("processed");
 const recentButtons = ref(new Set());
 let activityTimer = null;

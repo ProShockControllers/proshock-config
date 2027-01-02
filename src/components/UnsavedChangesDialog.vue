@@ -3,6 +3,7 @@
     <section
       ref="dialog"
       class="leave-guard-dialog"
+      :class="{ 'connection-exit': connectionExit }"
       role="dialog"
       aria-modal="true"
       aria-labelledby="leave-guard-title"
@@ -21,7 +22,7 @@
           :disabled="busy || !canDiscard"
           :title="discardReason"
           @click="$emit('discard')"
-        >Discard & leave</button>
+        >{{ connectionExit ? "Discard and disconnect" : "Discard & leave" }}</button>
         <button
           v-if="connectionExit"
           type="button"
@@ -29,7 +30,7 @@
           @click="$emit('keep-ram')"
         >Disconnect keeping RAM</button>
         <button ref="stayButton" type="button" :disabled="busy" @click="$emit('stay')">
-          {{ kind === "calibration" ? "Continue calibration" : "Stay" }}
+          {{ kind === "calibration" ? "Continue calibration" : connectionExit ? "Stay connected" : "Stay" }}
         </button>
         <button
           v-if="kind === 'draft'"
@@ -44,14 +45,14 @@
           class="primary"
           :disabled="busy || !canSave"
           @click="$emit('save')"
-        >{{ busy ? "Saving…" : "Save & leave" }}</button>
+        >{{ busy ? "Saving…" : connectionExit ? "Save and disconnect" : "Save & leave" }}</button>
       </footer>
     </section>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, ref, watch } from "vue";
 
 const props = defineProps({
   kind: { type: String, required: true },
@@ -68,12 +69,14 @@ defineEmits(["stay", "apply", "save", "discard", "keep-ram"]);
 const dialog = ref(null);
 const stayButton = ref(null);
 const title = computed(() => ({
-  draft: "Apply changes before leaving?",
+  draft: props.connectionExit ? "Apply changes before disconnecting?" : "Apply changes before leaving?",
   calibration: "Calibration is still in progress",
-  applied: "Save applied changes before leaving?",
+  applied: props.connectionExit ? "Save changes before disconnecting?" : "Save applied changes before leaving?",
 }[props.kind] || "Unsaved changes"));
 const detail = computed(() => ({
-  draft: "The current draft has not reached firmware RAM. Apply it first, stay here, or explicitly discard it.",
+  draft: props.connectionExit
+    ? "This draft is not on the controller yet. Apply it first to choose whether to save it."
+    : "The current draft has not reached firmware RAM. Apply it first, stay here, or explicitly discard it.",
   calibration: "The current measurements have not completed the validated Apply and Save sequence.",
   applied: "The configuration is active in firmware RAM but has not been committed to flash.",
 }[props.kind] || ""));
@@ -104,8 +107,8 @@ function handleKeydown(event) {
   }
 }
 
-onMounted(async () => {
-  await nextTick();
-  stayButton.value?.focus();
-});
+// Apply disables the focused button and replaces it with Save. Keep Escape inside the dialog.
+watch([stayButton, () => props.busy], ([button, busy]) => {
+  if (!busy) button?.focus();
+}, { flush: "post" });
 </script>

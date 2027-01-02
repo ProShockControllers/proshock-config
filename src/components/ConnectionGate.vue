@@ -7,7 +7,7 @@
       </div>
       <span class="gate-symbol" aria-hidden="true">↗</span>
       <h1 id="connection-title">{{ firmware ? "Connect for firmware recovery" : "Connect your controller" }}</h1>
-      <p>{{ firmware ? "Connect an IAP controller to continue. Hold PS + Options while reconnecting power to enter recovery." : "Connect and load your controller settings to use this page." }}</p>
+      <p>{{ firmware ? "Connect an IAP controller to continue. Hold PS + OPTIONS while reconnecting power to enter recovery." : "Connect and load your controller settings to use this page." }}</p>
       <p v-if="busy" role="status">Connecting and reading device settings…</p>
       <p v-if="error" class="gate-error" role="alert">{{ error }}</p>
       <div class="gate-actions">

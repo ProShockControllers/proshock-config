@@ -14,7 +14,7 @@ export const MACRO_STEP_LIMIT = 10;
 
 export const SOURCE_NAMES = [
   "Square", "Cross", "Circle", "Triangle", "L1", "R1", "L2", "R2",
-  "Share", "Options", "L3", "R3", "PS", "Trackpad", "D-pad Up",
+  "SHARE", "OPTIONS", "L3", "R3", "PS", "Touchpad", "D-pad Up",
   "D-pad Right", "D-pad Down", "D-pad Left", "K1", "K2", "K3", "K4",
   "K5", "K6", "K7", "K8", "K9", "K10",
 ];

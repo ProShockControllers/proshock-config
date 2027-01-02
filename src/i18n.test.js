@@ -38,18 +38,51 @@ test("Japanese distinguishes USB reports, ADC resolution, stick processing and p
   assert.equal(ja("Sampling depth"), "量子化ビット数");
   assert.equal(ja("Smoothing"), "平滑化");
   assert.equal(ja("Left stick curve"), "左スティックの応答曲線");
-  assert.equal(ja("R2 inner deadzone exact value"), "R2 の内側の不感帯を数値で指定");
+  assert.equal(ja("R2 initial travel deadzone exact value"), "R2 の押し始めの不感帯を数値で指定");
   assert.equal(ja("Right stick input 91.5% output 94%"), "右スティックの入力 91.5%、出力 94%");
   assert.equal(ja("Square"), "Square");
   assert.equal(ja("Square shape"), "正方形");
   assert.equal(ja("Press L2 and R2 fully together"), "L2 と R2 を同時に奥まで押してください");
-  assert.equal(ja("Release R2 completely"), "R2 から完全に指を離してください");
+  assert.equal(ja("Release R2 completely"), "R2 から指を離してください");
   assert.equal(ja("Trigger mode"), "再生条件");
   assert.equal(ja("Pause"), "待機");
   assert.equal(ja("Update draft"), "下書きを更新");
-  assert.equal(ja("Macro 3 cannot hold forever in Once mode."), "マクロ 3 は「1 回」では最後の入力を保持できません。");
+  assert.equal(ja("Macro 3 cannot hold forever in Once mode."), "マクロ 3 の再生条件が「1 回」のときは「最終入力を保持」を選べません。");
   assert.equal(ja("Downgrade 0.8.4 to 0.8.3?"), "0.8.4 から 0.8.3 にダウングレードしますか？");
   assert.equal(ja("Explain $&"), "$&の説明");
+});
+
+test("Japanese labels reflect the target control and distinguish a connection from a page", () => {
+  const ja = source => translate(source, "ja-JP");
+  assert.equal(ja("Accessories"), "拡張");
+  assert.equal(ja("Accessory"), "接続機器");
+  assert.equal(ja("Onboard expansion"), "基板上の拡張端子");
+  assert.equal(ja("21 / 63 bytes"), "21 / 63 バイト");
+  assert.equal(ja("0 / 63 bytes"), "0 / 63 バイト");
+  assert.equal(ja("Discard and disconnect"), "変更を破棄して切断");
+  assert.equal(ja("Discard & leave"), "破棄して移動");
+  assert.equal(ja("Save and disconnect"), "保存して切断");
+  assert.equal(ja("Switch and restart"), "切り替えて再起動");
+  assert.equal(ja("Save and restart"), "保存して再起動");
+  assert.equal(ja("Right stick outer deadzone"), "右スティックの外側の不感帯");
+  for (const channel of ["L2", "R2"]) {
+    assert.equal(ja(`${channel} initial travel deadzone`), `${channel} の${ja("Initial travel deadzone")}`);
+    assert.equal(ja(`${channel} full press deadzone exact value`), `${channel} の${ja("Full press deadzone")}を数値で指定`);
+  }
+});
+
+test("Japanese UI terms stay consistent across controls, hints and validation", () => {
+  const ja = source => translate(source, "ja-JP");
+  assert.equal(ja("Hold last"), ja("Hold last step"));
+  assert.ok(ja("Hold last requires While held or Toggle.").includes(ja("Hold last")));
+  assert.ok(ja("Combo 2 leader is not a member.").includes(ja("Leader")));
+  assert.ok(ja("External ADC · coming later").startsWith(ja("External ADC")));
+  assert.ok(ja("Configured report rate").startsWith(ja("Poll rate")));
+  assert.ok(ja("Measured report rate").startsWith(ja("Poll rate")));
+  assert.equal(ja("Poll rate"), ja("Poll Rate"));
+  assert.doesNotMatch(ja("Neutral requires 16 unique samples."), /異なる/);
+  assert.match(ja("Neutral requires 16 unique samples."), /16 回分/);
+  assert.match(ja("Trigger release requires 32 unique samples."), /32 回分/);
 });
 
 test("the Japanese manual link identifies the available English edition", () => {
@@ -76,7 +109,7 @@ test("Japanese OLED details keep the units and distinguish a still image from vi
 });
 
 test("short navigation and the Diagnostic menu item have Chinese labels", () => {
-  const labels = ["Home", "Config", "Calibrate", "Update", "Accessory", "About", "Diagnostic"];
+  const labels = ["Home", "Config", "Calibrate", "Update", "Accessories", "About", "Diagnostic"];
   assert.deepEqual(labels.map(label => translate(label, "zh-CN")), ["首页", "配置", "校准", "更新", "附件", "关于", "诊断"]);
 });
 
@@ -112,8 +145,8 @@ test("trigger curves keep the channel and numeric values in Chinese", () => {
   for (const channel of ["L2", "R2"]) {
     assert.equal(translate(`${channel} curve`, "zh-CN"), `${channel} 曲线`);
     assert.equal(translate(`${channel} curve preset`, "zh-CN"), `${channel} 曲线预设`);
-    assert.equal(translate(`${channel} inner deadzone`, "zh-CN"), `${channel} 内死区`);
-    assert.equal(translate(`${channel} outer deadzone exact value`, "zh-CN"), `${channel} 外死区精确值`);
+    assert.equal(translate(`${channel} initial travel deadzone`, "zh-CN"), `${channel} 起始死区`);
+    assert.equal(translate(`${channel} full press deadzone exact value`, "zh-CN"), `${channel} 末端死区精确值`);
     assert.equal(translate(`${channel} input 12.5% output 7%`, "zh-CN"), `${channel} 输入 12.5% 输出 7%`);
   }
 });

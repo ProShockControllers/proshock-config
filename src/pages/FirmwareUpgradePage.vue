@@ -20,7 +20,7 @@
       </template>
       <template v-else>
         <h2 id="iap-entry-title">Select an IAP device</h2>
-        <p>Hold PS + Options while connecting power. When the red LED flashes, click Connect IAP. Alternatively, click Connect in the top-right corner, then Restart to IAP.</p>
+        <p>Hold PS + OPTIONS while connecting power. When the red LED flashes, click Connect IAP. Alternatively, click Connect in the top-right corner, then Restart to IAP.</p>
       </template>
 
       <p v-if="configurationDirty" class="firmware-warning">Apply and Save or discard configuration changes before entering IAP.</p>
@@ -133,7 +133,7 @@
             <TriangleAlert aria-hidden="true" />
             <div>
               <strong>Do not disconnect USB during the upgrade</strong>
-              <p>If USB or power is interrupted, hold <b>PS + Options</b> while reconnecting power to enter IAP and flash the firmware again.</p>
+              <p>If USB or power is interrupted, hold <b>PS + OPTIONS</b> while reconnecting power to enter IAP and flash the firmware again.</p>
             </div>
           </div>
           <ol class="firmware-phase-list">

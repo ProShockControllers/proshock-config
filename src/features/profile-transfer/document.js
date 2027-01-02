@@ -23,7 +23,7 @@ export const MODULES = [
   { id: "mapping", label: "Button mapping", detail: "Base mappings, layers, combos and macros" },
   { id: "shape", label: "Stick shape", detail: "16-direction shape adjustments" },
   { id: "lighting", label: "Lighting", detail: "Profile color" },
-  { id: "pollrate", label: "Poll rate", detail: "Profile report rate" },
+  { id: "pollrate", label: "Poll rate", detail: "" },
   { id: "debounce", label: "Button debounce", detail: "Button debounce duration" },
   { id: "name", label: "Profile name", detail: "" },
 ];

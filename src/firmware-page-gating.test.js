@@ -39,7 +39,7 @@ test("install card is replaced in place by a same-height progress warning", () =
   );
   assert.match(pageSource, /getBoundingClientRect\(\)\.height/);
   assert.match(pageSource, /Do not disconnect USB during the upgrade/);
-  assert.match(pageSource, /hold <b>PS \+ Options<\/b>/);
+  assert.match(pageSource, /hold <b>PS \+ OPTIONS<\/b>/);
 });
 
 test("factory reset lets the user restart or remain in IAP", () => {

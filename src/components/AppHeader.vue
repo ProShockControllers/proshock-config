@@ -199,7 +199,7 @@ const navigation = [
   { id: "configurator", label: "Config", icon: SlidersHorizontal },
   { id: "calibration", label: "Calibrate", icon: Gauge },
   { id: "firmware", label: "Update", icon: UploadCloud },
-  { id: "accessories", label: "Accessory", icon: Blocks },
+  { id: "accessories", label: "Accessories", icon: Blocks },
   { id: "about", label: "About", icon: Info },
 ];
 

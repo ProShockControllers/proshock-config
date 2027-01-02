@@ -921,7 +921,7 @@ async function startMotionCalibration() {
   if (!connected.value || !motionSupported.value || !motionDraft.value?.enabled
     || busy.value || saveInProgress.value || calibrationOwnsHeaderActions.value) return;
   if (!motionBackup.value?.enabled) {
-    motionCalibration.value = { phase: 'error', message: 'Sensor is not streaming. Apply Motion sensor and retry.' };
+    motionCalibration.value = { phase: 'error', message: 'Apply the motion sensor setting before calibrating the gyroscope.' };
     return;
   }
   const token = ++motionCalibrationToken;
@@ -1784,12 +1784,12 @@ async function saveConfig() {
       if (!after.boot_backend_supported || after.boot_backend !== before.boot_backend
           || ack.sequence !== nextSequence || after.sequence !== nextSequence
           || ack.active_slot !== nextSlot || after.active_slot !== nextSlot) {
-        throw new Error("Save could not be verified. Check startup mode and flash sequence in Diagnostics.");
+        throw new Error("Save could not be verified. Check startup mode in Config → System and the save sequence in Diagnostic → Config Storage.");
       }
     }
     captureSavedBaselines(true);
     notify(before.boot_backend_supported
-      ? (after.boot_backend ? "Saved. Startup mode: Xbox." : "Saved. Startup mode: PS4.")
+      ? (after.boot_backend ? "Saved. Startup mode: Xbox." : "Saved. Startup mode: PlayStation.")
       : "Configuration saved and verified.");
     return true;
   } catch (error) {

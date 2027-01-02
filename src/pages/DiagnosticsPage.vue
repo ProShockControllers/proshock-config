@@ -8,9 +8,9 @@
       <AxisTable :raw="raw" :snapshot="snapshot" />
     </div>
     <section v-else-if="section === 'poll'" class="form-section">
-      <header><h1>Poll rate monitor</h1><p>Configured and effective report rates are shown separately.</p></header>
+      <header><h1>Poll rate</h1><p>Only the configured USB report rate is available.</p></header>
       <dl class="data-list">
-        <div><dt>Configured report rate</dt><dd>{{ configInfo?.pollrate_hz ? `${configInfo.pollrate_hz} Hz` : "—" }}</dd></div>
+        <div><dt>Configured report rate</dt><dd>{{ formatPollRate(configInfo?.pollrate_hz) }}</dd></div>
         <div><dt>Input preview</dt><dd>{{ connected ? "Available" : "—" }}</dd></div>
         <div><dt>Effective / jitter / skipped</dt><dd class="unsupported">Not supported by firmware</dd></div>
       </dl>
@@ -28,8 +28,9 @@
     <section v-else-if="section === 'storage'" class="form-section">
       <header><h1>Config storage</h1><p>RAM and flash state reported by the firmware.</p></header>
       <dl class="data-list">
-        <div><dt>RAM dirty</dt><dd>{{ configInfo?.dirty ? "Yes" : "No" }}</dd></div>
-        <div><dt>Save requested / active</dt><dd>{{ configInfo?.save_requested ?? "—" }} / {{ configInfo?.save_active ?? "—" }}</dd></div>
+        <div><dt>Unsaved changes in RAM</dt><dd>{{ flagLabel(configInfo?.dirty, "Present", "None") }}</dd></div>
+        <div><dt>Save requested</dt><dd>{{ flagLabel(configInfo?.save_requested, "Present", "None") }}</dd></div>
+        <div><dt>Save in progress</dt><dd>{{ flagLabel(configInfo?.save_active) }}</dd></div>
         <div><dt>Active flash slot / sequence</dt><dd>{{ configInfo?.active_slot ?? "—" }} / {{ configInfo?.sequence ?? "—" }}</dd></div>
         <div><dt>Load / validation / save</dt><dd>{{ configInfo?.load_status ?? "—" }} / {{ configInfo?.validation_status ?? "—" }} / {{ configInfo?.save_status ?? "—" }}</dd></div>
       </dl>
@@ -42,6 +43,7 @@
 </template>
 
 <script setup>
+import { formatPollRate } from "../poll-rate.js";
 import AxisTable from "../components/AxisTable.vue";
 import InputViewer from "../components/InputViewer.vue";
 defineProps({
@@ -49,6 +51,11 @@ defineProps({
   profile: Object, connected: Boolean, deviceLabel: String, firmwareBuildVersion: Number, logs: Array,
 });
 defineEmits(["section", "export-log"]);
+/** @brief Distinguish a missing device status from a reported zero. */
+function flagLabel(value, on = "Yes", off = "No") {
+  return value == null ? "—" : value ? on : off;
+}
+
 const tabs = [
   { id: "device", label: "Device Info" }, { id: "input", label: "Input Monitor" },
   { id: "poll", label: "Poll Rate" }, { id: "storage", label: "Config Storage" },

@@ -51,6 +51,7 @@
             :baseline-anti-config="isSticks ? baselineProfile?.stick_rc?.[index] : null"
             :anti-supported="extendedCurvesSupported"
             @update:anti-config="$emit('stick-rc', { stickIndex: index, value: $event })"
+            :is-trigger="!isSticks"
             :show-help="isSticks"
             :can-paste="canPasteFromClipboard"
             @update:model-value="$emit('response', { kind: activeSection, index, value: $event })"
@@ -111,7 +112,6 @@
     <section v-else-if="section === 'lighting'" class="form-section lighting-section">
       <header>
         <h1>Profile lighting</h1>
-        <p>Each Profile stores its own RGB color. The active Profile drives the controller light immediately after Apply.</p>
       </header>
       <div class="lighting-editor">
         <div class="lighting-preview" :style="{ '--profile-led-color': profileHex }">
@@ -146,7 +146,7 @@
             ><i></i></button>
           </div>
           <div class="support-note lighting-enabled-note">
-            Apply updates firmware RAM. Save persists the color to flash. Switching Profiles automatically recalls their stored colors.
+            Apply to preview the LED color. Save to keep it in this Profile.
           </div>
         </div>
       </div>

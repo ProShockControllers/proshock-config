@@ -60,7 +60,7 @@ export async function captureGyroBias({ readSample, wait, now, cancelled, onProg
     const sample = await readSample();
     checkCancelled();
     if (sample.status !== 2 || !sample.config?.enabled || !validMotion(sample.config)) {
-      throw new Error('Sensor is not streaming. Apply Motion sensor and retry.');
+      throw new Error('No sensor data received. Check the sensor connection and settings.');
     }
     if (!baseline) baseline = sample;
     if (String(encodeMotion(sample.config)) !== String(encodeMotion(baseline.config))) {
