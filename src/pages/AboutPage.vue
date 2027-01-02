@@ -20,13 +20,13 @@
         <small class="community-address" data-i18n-ignore>discord.gg/WTVMsfuzG</small>
       </article>
       <article class="community-card community-qq">
-        <header><span class="community-platform"><MessageCircle aria-hidden="true" /> QQ</span><span class="community-tag">中文社区</span></header>
-        <h2>一起，把手感调到最好。</h2>
-        <p>加入 ProShock 手柄主板交流群，聊配置、分享体验，一起解决问题。</p>
-        <a class="community-qr qq-qr" :href="`${base}community/qq-group.jpg`" target="_blank" rel="noopener noreferrer" aria-label="View full QQ group QR code"><img :src="`${base}community/qq-group.jpg`" alt="ProShock手柄主板 QQ 群二维码，群号 741214243"></a>
-        <span class="community-scan">使用 QQ 扫一扫，加入群聊</span>
-        <a class="community-action qq-action" :href="`${base}community/qq-group.jpg`" target="_blank" rel="noopener noreferrer"><span>查看完整二维码</span><ArrowUpRight aria-hidden="true" /></a>
-        <small class="community-address" data-i18n-ignore>QQ群 · 741214243</small>
+        <header><span class="community-platform"><MessageCircle aria-hidden="true" /> QQ</span><span class="community-tag">Chinese community</span></header>
+        <h2>Fine-tune your setup together.</h2>
+        <p>Join the ProShock controller board group on QQ to compare settings, share tips, and solve problems together.</p>
+        <a class="community-qr qq-qr" :href="`${base}community/qq-group.jpg`" target="_blank" rel="noopener noreferrer" aria-label="View full QQ group QR code"><img :src="`${base}community/qq-group.jpg`" alt="QR code for the ProShock controller board group on QQ, group 741214243"></a>
+        <span class="community-scan">Scan with QQ to join the group</span>
+        <a class="community-action qq-action" :href="`${base}community/qq-group.jpg`" target="_blank" rel="noopener noreferrer"><span>View full QR code</span><ArrowUpRight aria-hidden="true" /></a>
+        <small class="community-address">QQ group · 741214243</small>
       </article>
     </div>
     <footer class="about-footer"><strong data-i18n-ignore>ProShock 4</strong><span>Your controller. Your way.</span></footer>
@@ -36,8 +36,9 @@
 import { ArrowUpRight, MessageCircle, MessagesSquare } from "@lucide/vue";
 import { computed } from "vue";
 import { currentLocale } from "../i18n.js";
+import { productManualUrl } from "../locales/index.js";
 const base = import.meta.env.BASE_URL;
-const manualUrl = computed(() => currentLocale.value.startsWith("zh") ? "https://docs.proshock.pro/" : "https://docs.proshock.pro/en/");
+const manualUrl = computed(() => productManualUrl(currentLocale.value));
 </script>
 <style scoped>
 .about-page { max-width: 1100px; padding-top: 60px; }

@@ -1,6 +1,6 @@
 <template>
   <div class="macro-output-icons" :class="{ compact }" :aria-label="summary" data-i18n-ignore>
-    <span v-if="!outputs.length" class="macro-pause">Pause</span>
+    <span v-if="!outputs.length" class="macro-pause">{{ summary }}</span>
     <span v-for="output in outputs" :key="output.id" class="macro-output-icon" :title="output.label">
       <img :src="output.icon" :alt="output.label">
     </span>
@@ -9,6 +9,7 @@
 
 <script setup>
 import { computed } from "vue";
+import { translate } from "../i18n.js";
 import { SOURCE_NAMES } from "../resolver-schema.js";
 
 const props = defineProps({ mask: { type: Number, default: 0 }, compact: Boolean });
@@ -23,5 +24,5 @@ const icons = iconFiles.map((file) => new URL(`../assets/${file}`, import.meta.u
 const outputs = computed(() => SOURCE_NAMES.slice(0, 18).flatMap((label, id) => (
   props.mask & (1 << id) ? [{ id, label, icon: icons[id] }] : []
 )));
-const summary = computed(() => outputs.value.map((output) => output.label).join(" + ") || "Pause");
+const summary = computed(() => outputs.value.map((output) => output.label).join(" + ") || translate("Pause"));
 </script>

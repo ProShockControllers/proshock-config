@@ -71,9 +71,19 @@ Vite 提供的 localhost 地址访问，不要直接打开 `file://` 文件。
 要让新控件的上边缘接雪，给容器加上 `snow-ledge` 类即可。嵌套时只有最外层的接雪容器生效。
 
 新增配色时，在 `src/theme.js` 的 `skins` 中添加唯一的 `id` 和英文 `label`，
-在 `src/locales/zh-CN.js` 添加译文，在 `src/skins.css` 中按 `data-skin` 和
+在 `src/locales/zh-CN.js` 和 `src/locales/ja-JP.js` 添加译文，在 `src/skins.css` 中按 `data-skin` 和
 `data-theme` 设置两套颜色变量，用 `data-swatch` 设置菜单色样。
 仅节日皮肤需要提供 `inSeason(date)`，日期重叠时采用列表中第一个匹配项。
+
+## 界面语言
+
+Portal 支持 English、中文和日本語。右上角的语言菜单默认跟随浏览器，手动选择会在当前站点记住。
+选择「跟随浏览器」可清除手动选择。日本語界面中的产品手册链接标明了当前可用的英文版。
+
+语言入口和手册链接在 `src/locales/index.js`。页面使用英文原文作为键，帮助气泡的原文按控件编号放在
+`src/locales/en.js`。新增文案时同步更新中日文词表，保留所有 `{name}` 形式的变量。原生确认框、
+图表和独立生成的提示用 `translate()` 获取译文。用户输入的名称、文件名和手柄实体按键名用
+`data-i18n-ignore` 保留原样。`npm test` 会检查词条、变量、帮助内容和固件更新说明。
 
 ## 本地开发
 

@@ -11,7 +11,7 @@
         <p v-if="session.document.legacy" class="transfer-note">Older Profile converted. Settings missing from the file will be kept.</p>
         <label v-if="connected" class="transfer-slot"><span>Destination Profile</span>
           <select v-model.number="targetIndex" :disabled="busy" aria-label="Destination Profile">
-            <option v-for="index in 4" :key="index" :value="index - 1">{{ slotLabel(index) }}{{ profiles?.[index-1]?.name ? " · " + profiles[index-1].name : "" }}</option>
+            <option v-for="index in 4" :key="index" :value="index - 1" data-i18n-ignore>{{ translate(`Slot ${index}`) }}{{ profiles?.[index-1]?.name ? " · " + profiles[index-1].name : "" }}</option>
           </select>
         </label>
         <p v-else class="transfer-note">Connect your controller to choose a destination and check compatibility.</p>
@@ -41,7 +41,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { X } from "@lucide/vue";
-import { currentLocale, translate } from "../../i18n.js";
+import { translate } from "../../i18n.js";
 import { MODULES, DEFAULT_MODULES, createTransferDocument, createShareLink, assessTransfer } from "./document.js";
 
 const props = defineProps({ session: { type: Object, required: true }, capabilities: Object, connected: Boolean, busy: Boolean, suspended: Boolean, profiles: Array });
@@ -82,10 +82,6 @@ const exportResult = computed(() => {
   catch (failure) { return { error: failure.message }; }
 });
 
-/** @brief Translate dynamic slot labels when the active locale changes. */
-function slotLabel(index) {
-  return translate("Slot {index}", currentLocale.value).replace("{index}", index);
-}
 /** @brief Download the same immutable envelope used for the current share link. */
 function download() {
   const blob = new Blob([JSON.stringify(exportResult.value.document, null, 2)], { type: "application/json" });

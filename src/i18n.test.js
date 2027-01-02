@@ -1,12 +1,78 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { availableLocales, translate, selectInitialLocale } from "./i18n.js";
-import "./locales/zh-CN.js";
+import { catalogs, productManualUrl } from "./locales/index.js";
 
-test("English remains the canonical fallback and Chinese is registered", () => {
+test("the language menu lists each locale by its native name with English as fallback", () => {
   assert.equal(translate("Home", "en"), "Home");
   assert.equal(translate("Home", "zh-CN"), "首页");
-  assert.deepEqual(availableLocales().map((item) => item.code), ["en", "zh-CN"]);
+  assert.equal(translate("Home", "ja-JP"), "ホーム");
+  assert.deepEqual(availableLocales(), [
+    { code: "en", nativeName: "EN" },
+    { code: "zh-CN", nativeName: "中文" },
+    { code: "ja-JP", nativeName: "日本語" },
+  ]);
+});
+
+test("all catalogs include the same messages, named values and working pattern matches", () => {
+  const localized = catalogs.filter(item => item.messages);
+  const keys = Object.keys(localized[0].messages).sort();
+  const names = text => text.match(/\{\w+\}/g)?.sort() ?? [];
+  for (const { code, messages } of localized) {
+    assert.deepEqual(Object.keys(messages).sort(), keys, code);
+    for (const [source, result] of Object.entries(messages)) {
+      assert.ok(result.trim(), `${code}: ${source}`);
+      assert.deepEqual(names(result), names(source), `${code}: ${source}`);
+      // Use distinct inputs so reordered or partially matched messages fail.
+      const values = new Map(names(source).map((name, index) => [name, String(index + 1)]));
+      const render = text => text.replace(/\{\w+\}/g, name => values.get(name));
+      assert.equal(translate(render(source), code), render(result), `${code}: ${source}`);
+    }
+  }
+});
+
+test("Japanese distinguishes USB reports, ADC resolution, stick processing and physical actions", () => {
+  const ja = source => translate(source, "ja-JP");
+  assert.equal(ja("Poll rate"), "USB 送信頻度");
+  assert.equal(ja("Sampling depth"), "量子化ビット数");
+  assert.equal(ja("Smoothing"), "平滑化");
+  assert.equal(ja("Left stick curve"), "左スティックの応答曲線");
+  assert.equal(ja("R2 inner deadzone exact value"), "R2 の内側の不感帯を数値で指定");
+  assert.equal(ja("Right stick input 91.5% output 94%"), "右スティックの入力 91.5%、出力 94%");
+  assert.equal(ja("Square"), "Square");
+  assert.equal(ja("Square shape"), "正方形");
+  assert.equal(ja("Press L2 and R2 fully together"), "L2 と R2 を同時に奥まで押してください");
+  assert.equal(ja("Release R2 completely"), "R2 から完全に指を離してください");
+  assert.equal(ja("Trigger mode"), "再生条件");
+  assert.equal(ja("Pause"), "待機");
+  assert.equal(ja("Update draft"), "下書きを更新");
+  assert.equal(ja("Macro 3 cannot hold forever in Once mode."), "マクロ 3 は「1 回」では最後の入力を保持できません。");
+  assert.equal(ja("Downgrade 0.8.4 to 0.8.3?"), "0.8.4 から 0.8.3 にダウングレードしますか？");
+  assert.equal(ja("Explain $&"), "$&の説明");
+});
+
+test("the Japanese manual link identifies the available English edition", () => {
+  assert.equal(productManualUrl("ja-JP"), productManualUrl("en"));
+  assert.equal(productManualUrl("zh-CN"), "https://docs.proshock.pro/");
+  assert.match(translate("Read the manual", "ja-JP"), /英語版/);
+});
+
+test("release notes from the firmware catalog have a translation in every non-English locale", () => {
+  const releases = JSON.parse(readFileSync(new URL("../public/firmware/releases.json", import.meta.url), "utf8"));
+  for (const { changes } of Object.values(releases).flat()) {
+    for (const note of changes ?? []) {
+      for (const { code, messages } of catalogs) {
+        if (messages) assert.ok(messages[note], `${code}: ${note}`);
+      }
+    }
+  }
+});
+
+test("Japanese OLED details keep the units and distinguish a still image from video frames", () => {
+  assert.equal(translate("1 frame · 0.75 KiB", "ja-JP"), "1 コマ · 0.75 KiB");
+  assert.equal(translate("45 frames · 33.75 KiB", "ja-JP"), "45 コマ · 33.75 KiB");
+  assert.match(translate("Status shows USB report rate, current Profile and ADC bit depth.", "ja-JP"), /USB 送信頻度/);
 });
 
 test("short navigation and the Diagnostic menu item have Chinese labels", () => {
@@ -84,11 +150,14 @@ test("rounded-square stick mode is available in Chinese", () => {
 });
 
 test("physical controller labels match the artwork in every locale", () => {
-  [
+  const labels = [
     "Square", "Cross", "Circle", "Triangle", "Create", "Share", "Options",
     "Touchpad", "Trackpad", "D-pad", "D-pad Up", "D-pad Right",
     "D-pad Down", "D-pad Left",
-  ].forEach((label) => assert.equal(translate(label, "zh-CN"), label));
+  ];
+  for (const { code } of availableLocales()) {
+    labels.forEach(label => assert.equal(translate(label, code), label));
+  }
 });
 
 test("firmware progress safety warning is available in Chinese", () => {
@@ -152,6 +221,10 @@ test("macro editing and recording feedback are localized without translating con
 });
 
 test("initial locale follows supported browser preferences unless manually selected", () => {
+  assert.equal(selectInitialLocale("", ["ja", "en-US"]), "ja-JP");
+  assert.equal(selectInitialLocale("", ["fr-FR", "ja-JP"]), "ja-JP");
+  assert.equal(selectInitialLocale("ja", ["zh-CN"]), "ja-JP");
+  assert.equal(selectInitialLocale("zh-CN", ["ja-JP"]), "zh-CN");
   assert.equal(selectInitialLocale("", ["zh-CN", "en-US"]), "zh-CN");
   assert.equal(selectInitialLocale("auto", ["zh-CN", "en-US"]), "zh-CN");
   assert.equal(selectInitialLocale("", ["en-US", "zh-CN"]), "en");

@@ -4,7 +4,7 @@
       ref="trigger"
       type="button"
       class="help-tip-trigger"
-      :aria-label="currentLocale === 'zh-CN' ? `了解${copy.title}的作用` : `Explain ${copy.title}`"
+      :aria-label="translate(`Explain ${copy.title}`)"
       :aria-expanded="isOpen"
       :aria-describedby="isOpen ? panelId : undefined"
       @focus="show"
@@ -31,7 +31,7 @@
 
 <script setup>
 import { computed, getCurrentInstance, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { currentLocale } from "../i18n.js";
+import { currentLocale, translate } from "../i18n.js";
 import { helpContent } from "../help-content.js";
 import { activeHelpUid } from "../help-state.js";
 

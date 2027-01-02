@@ -59,5 +59,6 @@
 
 .header-language-button { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
 .language-menu { width: 160px; }
+:lang(ja) .language-menu { width: max-content; min-width: 160px; }
 .language-menu button { display: flex; align-items: center; justify-content: space-between; min-height: 38px; white-space: nowrap; }
 .language-menu button.selected { color: var(--accent); }

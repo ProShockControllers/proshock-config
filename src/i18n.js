@@ -1,8 +1,9 @@
 import { readonly, ref } from "vue";
+import { catalogs } from "./locales/index.js";
 
 const STORAGE_KEY = "proshock4.webhid.locale";
 const DEFAULT_LOCALE = "en";
-const TRANSLATED_ATTRIBUTES = ["aria-label", "placeholder", "title"];
+const TRANSLATED_ATTRIBUTES = ["aria-label", "aria-valuetext", "alt", "placeholder", "title"];
 const locale = ref(DEFAULT_LOCALE);
 const localeMode = ref("auto");
 const localeRegistry = new Map();
@@ -28,8 +29,10 @@ function compileMessages(messages) {
     names.forEach((name) => {
       expression = expression.replace(escapeRegExp(`{${name}}`), "(.+?)");
     });
-    patterns.push({ names, translation, regex: new RegExp(`^${expression}$`) });
+    patterns.push({ names, translation, regex: new RegExp(`^${expression}$`), literalLength: source.replace(/\{\w+\}/g, "").length });
   });
+  // Match a full validation message before a short label such as "Macro {macro}".
+  patterns.sort((a, b) => b.literalLength - a.literalLength);
   return { exact, patterns };
 }
 
@@ -57,10 +60,8 @@ export function translate(source, targetLocale = locale.value) {
   for (const pattern of bundle.patterns) {
     const match = source.match(pattern.regex);
     if (!match) continue;
-    return pattern.names.reduce(
-      (result, name, index) => result.replaceAll(`{${name}}`, match[index + 1]),
-      pattern.translation,
-    );
+    // Insert each runtime value once, including literal "$&" or braces in names.
+    return pattern.translation.replace(/\{(\w+)\}/g, (_, name) => match[pattern.names.indexOf(name) + 1]);
   }
   return source;
 }
@@ -111,6 +112,7 @@ function localizeTree(node) {
 function applyLocale() {
   document.documentElement.lang = locale.value;
   document.title = translate("ProShock 4 WebHID Config");
+  document.querySelector('meta[name="description"]')?.setAttribute("content", translate("ProShock 4 WebHID configuration tool"));
   if (rootElement) localizeTree(rootElement);
 }
 
@@ -191,4 +193,4 @@ export const availableLocales = () => [...localeRegistry.values()].map(({ code, 
   nativeName,
 }));
 
-registerLocale("en", "EN");
+catalogs.forEach(({ code, nativeName, messages }) => registerLocale(code, nativeName, messages));

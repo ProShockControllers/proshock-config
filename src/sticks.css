@@ -103,6 +103,7 @@
   margin: 0 0 10px;
 }
 :lang(zh) .curve-editor .deadzone-grid { --zone-label: 74px; }
+:lang(ja) .curve-editor .deadzone-grid { --zone-label: 120px; }
 .curve-editor .deadzone-grid .deadzone-setting {
   display: grid;
   grid-template-columns: var(--zone-label) minmax(0, 1fr) var(--zone-value);

@@ -7,6 +7,7 @@ import * as renderer from "vue/server-renderer";
 import { compileTemplate, parse } from "@vue/compiler-sfc";
 import { APP_CAPACITY, MANIFEST_SIZE, formatVersion, parseVersion } from "./firmware-format.js";
 import { FirmwareUpdater } from "./services/firmware-updater.js";
+import { translate } from "./i18n.js";
 
 const source = fs.readFileSync(new URL("./pages/FirmwareUpgradePage.vue", import.meta.url), "utf8");
 const { descriptor } = parse(source);
@@ -36,7 +37,7 @@ function harness(failCommand = -1, status = 0) {
   const context = vm.createContext({
     APP_CAPACITY, MANIFEST_SIZE, AbortController, parseVersion, computed: Vue.computed, ref: Vue.ref, watch: Vue.watch, onMounted: () => {}, onUnmounted: () => {}, defineExpose: () => {},
     defineProps: () => props, defineEmits: () => () => {}, IapHidClient: FakeClient, FirmwareUpdater,
-    window: { confirm: () => true }, formatVersion,
+    window: { confirm: () => true }, formatVersion, translate,
   });
   const api = vm.runInContext(setupSource + `\n({ factoryReset, restartAfterFactoryReset, iapConnected, installationStarted,
     working, operationError, operationMessage, factoryResetMessage, factoryResetAwaitingChoice,
@@ -70,6 +71,18 @@ for (const [command, status, label] of [[0x10, 1, "FACTORY_RESET_PREPARE"], [0x1
     assert.deepEqual(h.calls, command === 0x10 ? [0x10] : [0x10, 0x11]);
   });
 }
+
+test("both native reset prompts are localized before any IAP command is sent", async () => {
+  const h = harness();
+  const prompts = [];
+  h.context.translate = message => translate(message, "ja-JP");
+  h.context.window.confirm = message => prompts.push(message) === 1;
+  await h.api.factoryReset();
+  assert.equal(prompts.length, 2);
+  assert.match(prompts[0], /すべてのプロファイル、補正値、本体設定が削除されます/);
+  assert.match(prompts[1], /Config A と Config B を消去/);
+  assert.deepEqual(h.calls, []);
+});
 
 test("installation and disconnected branches still display one error", async () => {
   const h = harness(0x11, 10);

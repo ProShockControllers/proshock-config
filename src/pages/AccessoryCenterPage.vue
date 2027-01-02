@@ -53,7 +53,7 @@
                   <template #yellow><OledYellowPreview :style-id="stripStyle" :mode="oledYellow" :content="oledContent" :rate="pollrate" :bits="adcBits" :profile="configInfo?.active_profile ?? 0" /></template>
                 </OledMediaPreview>
                 <div v-else-if="oledEnabled" class="strip-preview"><OledYellowPreview :style-id="stripStyle" :mode="oledYellow" :content="oledContent" :rate="pollrate" :bits="adcBits" :profile="configInfo?.active_profile ?? 0" /></div>
-                <p class="accessory-note">Status shows sampling rate, current Profile and ADC bit depth.</p>
+                <p class="accessory-note">Status shows USB report rate, current Profile and ADC bit depth.</p>
                 <template v-if="oledEnabled && oledContent === 3">
                   <template v-if="configInfo?.oled_eye_behavior_supported">
                     <label class="accessory-setting"><span>Eye behavior</span><select aria-label="OLED eye behavior" :value="oledAutomatic ? 1 : 0" :disabled="!connected || disabled" @change="$emit('oled-automatic', $event.target.value === '1')"><option :value="0">Right stick + L1/R1</option><option :value="1">Automatic</option></select></label>

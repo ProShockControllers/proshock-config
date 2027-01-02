@@ -182,6 +182,7 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { translate } from "../i18n.js";
 import {
   ArrowRight,
   Download,
@@ -461,7 +462,8 @@ async function installFirmware() {
     if (!info) return;
     const compatibility = validateIapCompatibility(info, packageData.value.manifest);
     if (compatibility.downgrade && !window.confirm(
-      `Downgrade ${formatVersion(info.firmwareVersion)} to ${packageVersion.value}?\n\nThe package is signed, but older firmware may remove features or compatibility.`,
+      translate(`Downgrade ${formatVersion(info.firmwareVersion)} to ${packageVersion.value}?`) + "\n\n" +
+        translate("The package is signed, but older firmware may remove features or compatibility."),
     )) return;
 
     showInstallationProgress();
@@ -499,8 +501,8 @@ async function bootExistingApplication() {
 
 async function factoryReset() {
   if (props.configurationDirty || working.value) return;
-  if (!window.confirm("Factory Reset deletes every Profile, calibration, and device setting. Firmware is kept. Continue?")) return;
-  if (!window.confirm("Confirm again: erase Config A and Config B and restore defaults on next boot?")) return;
+  if (!window.confirm(translate("Factory Reset deletes every Profile, calibration, and device setting. Firmware is kept. Continue?"))) return;
+  if (!window.confirm(translate("Confirm again: erase Config A and Config B and restore defaults on next boot?"))) return;
   resetOperation();
   factoryResetAwaitingChoice.value = false;
   factoryResetMessage.value = "";

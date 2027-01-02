@@ -68,10 +68,10 @@
         </button>
         <div v-if="languageOpen" class="more-menu header-more-menu language-menu" role="menu" aria-label="Language">
           <button type="button" role="menuitemradio" :aria-checked="currentLocaleMode === 'auto'" :class="{ selected: currentLocaleMode === 'auto' }" @click="selectLanguage('auto')">
-            <span>{{ currentLocale === 'zh-CN' ? '跟随浏览器' : 'Browser language' }}</span><Check v-if="currentLocaleMode === 'auto'" class="menu-icon" />
+            <span>Browser language</span><Check v-if="currentLocaleMode === 'auto'" class="menu-icon" />
           </button>
           <button v-for="item in locales" :key="item.code" type="button" role="menuitemradio" :aria-checked="currentLocaleMode === item.code" :class="{ selected: currentLocaleMode === item.code }" @click="selectLanguage(item.code)">
-            <span>{{ item.nativeName }}</span><Check v-if="currentLocaleMode === item.code" class="menu-icon" />
+            <span :lang="item.code" data-i18n-ignore>{{ item.nativeName }}</span><Check v-if="currentLocaleMode === item.code" class="menu-icon" />
           </button>
         </div>
       </div>
@@ -152,7 +152,7 @@ import {
   UploadCloud,
 } from "@lucide/vue";
 import ProfileRename from "./ProfileRename.vue";
-import { availableLocales, currentLocale, currentLocaleMode, setLocale } from "../i18n.js";
+import { availableLocales, currentLocaleMode, setLocale } from "../i18n.js";
 
 const props = defineProps({
   renameEnabled: Boolean,

@@ -5,7 +5,7 @@
       <button type="button" class="text-button" @click="emit('update', createDefaultResolver())">Reset Resolver</button>
     </div>
     <div v-else-if="capacityWarnings.length" class="resolver-capacity-warning" role="status">
-      <strong>Capacity</strong><span>{{ capacityWarnings.join(" · ") }}</span>
+      <strong>Capacity</strong><span>{{ capacityWarnings.map(message => translate(message)).join(" · ") }}</span>
     </div>
 
     <div class="mapping-workspace">
@@ -88,7 +88,7 @@
           <i>→</i>
           <span>
             <small>{{ selectedComboIndex !== null ? "Combo result" : editingLayer ? "Layer assignment" : "Current assignment" }}</small>
-            <strong class="accent" :data-i18n-ignore="isGamepadAction(selectedTargetAction) ? '' : null">{{ actionLabel(selectedTargetAction) }}</strong>
+            <strong class="accent" :data-i18n-ignore="isKeyLabel(selectedTargetAction) ? '' : null">{{ actionLabel(selectedTargetAction) }}</strong>
             <em v-if="selectedComboIndex !== null">Triggers after the full chord</em>
             <em v-else-if="editingLayer && !layerOverride(selectedSource)">Inherited from Base</em>
             <em v-else>{{ layerChoices.find((item) => item.id === editingLayer)?.label }}</em>
@@ -113,7 +113,7 @@
                 @click="selectSource(sourceId)"
               >
                 <span><strong data-i18n-ignore>{{ SOURCE_NAMES[sourceId] }}</strong><small>{{ sourceMeta(sourceId) }}</small></span>
-                <b :data-i18n-ignore="isGamepadAction(effectiveAction(sourceId)) ? '' : null">{{ actionLabel(effectiveAction(sourceId)) }}</b>
+                <b :data-i18n-ignore="isKeyLabel(effectiveAction(sourceId)) ? '' : null">{{ actionLabel(effectiveAction(sourceId)) }}</b>
               </button>
             </div>
           </div>
@@ -196,10 +196,10 @@
           <small>VIEWBOX 600 × 400</small>
         </header>
         <div class="hotspot-debug-body">
-          <p>选择按钮后点击手柄图。坐标由 SVG 的 <code>getScreenCTM()</code> 反算，百分比始终相对于 SVG viewBox。</p>
+          <p>Select a button, then click the controller diagram. Coordinates are calculated with getScreenCTM() and percentages are relative to the SVG viewBox.</p>
           <label class="hotspot-debug-auto">
             <input v-model="debugAutoAdvance" type="checkbox">
-            <span>打点后自动选择下一个按钮</span>
+            <span>Automatically select the next button after marking a point</span>
           </label>
           <div class="hotspot-debug-list">
             <button
@@ -235,7 +235,7 @@
       <aside v-else class="assignment-panel">
         <header>
           <span>Assign</span>
-          <small><span data-i18n-ignore>{{ selectedTargetName }}</span> · <span :data-i18n-ignore="isGamepadAction(selectedTargetAction) ? '' : null">{{ actionLabel(selectedTargetAction) }}</span></small>
+          <small><span data-i18n-ignore>{{ selectedTargetName }}</span> · <span :data-i18n-ignore="isKeyLabel(selectedTargetAction) ? '' : null">{{ actionLabel(selectedTargetAction) }}</span></small>
         </header>
         <div class="assignment-menu">
           <nav class="assignment-families" aria-label="Action categories">
@@ -280,7 +280,7 @@
                 />
                 <span v-else class="action-family-glyph">{{ actionGlyph(action) }}</span>
                 <span class="action-list-copy">
-                  <strong :data-i18n-ignore="['Gamepad', 'Keyboard'].includes(action.family) ? '' : null">{{ action.label }}</strong>
+                  <strong :data-i18n-ignore="isKeyLabel(action.id) ? '' : null">{{ action.label }}</strong>
                   <small>{{ actionDescriptor(action) }}</small>
                 </span>
                 <b v-if="selectedTargetAction === action.id">Assigned</b>
@@ -351,8 +351,8 @@
           <header><div><span>LAYER {{ layerIndex + 1 }}</span><strong>{{ layer.overrides.length }} override{{ layer.overrides.length === 1 ? "" : "s" }}</strong></div><button type="button" @click="editingLayer = layerIndex + 1; openManager = null">Open visual editor</button></header>
           <div v-if="!layer.overrides.length" class="layer-empty">No differences from Base.</div>
           <div v-for="entry in layer.overrides" :key="entry.source_id" class="layer-diff">
-            <span><strong data-i18n-ignore>{{ SOURCE_NAMES[entry.source_id] }}</strong><small>Base · <span :data-i18n-ignore="isGamepadAction(resolver.base_mapping[entry.source_id]) ? '' : null">{{ actionLabel(resolver.base_mapping[entry.source_id]) }}</span></small></span>
-            <b :data-i18n-ignore="isGamepadAction(entry.action_id) ? '' : null">{{ actionLabel(entry.action_id) }}</b>
+            <span><strong data-i18n-ignore>{{ SOURCE_NAMES[entry.source_id] }}</strong><small>Base · <span :data-i18n-ignore="isKeyLabel(resolver.base_mapping[entry.source_id]) ? '' : null">{{ actionLabel(resolver.base_mapping[entry.source_id]) }}</span></small></span>
+            <b :data-i18n-ignore="isKeyLabel(entry.action_id) ? '' : null">{{ actionLabel(entry.action_id) }}</b>
             <button type="button" class="text-button" @click="removeLayerEntry(layerIndex, entry.source_id)">Remove</button>
           </div>
         </article>
@@ -493,7 +493,7 @@ const selectedCombo = computed(() => (
   selectedComboIndex.value === null ? null : resolver.value.combos[selectedComboIndex.value]
 ));
 const selectedTargetName = computed(() => (
-  selectedComboIndex.value === null ? SOURCE_NAMES[selectedSource.value] : `Combo ${selectedComboIndex.value + 1}`
+  selectedComboIndex.value === null ? SOURCE_NAMES[selectedSource.value] : translate(`Combo ${selectedComboIndex.value + 1}`)
 ));
 const selectedTargetMeta = computed(() => (
   selectedComboIndex.value === null
@@ -546,16 +546,16 @@ const comboCaptureLabel = computed(() => ({
 }[comboCaptureState.value] || ""));
 const comboCaptureDetail = computed(() => {
   if (comboCaptureError.value) return comboCaptureError.value;
-  const limited = comboCaptureLimited.value ? " · Legacy firmware: K1–K8 unavailable" : "";
+  const limited = comboCaptureLimited.value ? ` · ${translate("Legacy firmware: K1–K8 unavailable")}` : "";
   if (comboCaptureState.value === "waiting-neutral") {
-    return `Recording starts from a clean neutral state.${limited}`;
+    return translate("Recording starts from a clean neutral state.") + limited;
   }
   if (comboCaptureState.value === "capturing") {
     const members = sourceIdsFromMask(comboCaptureMask.value).map((source) => SOURCE_NAMES[source]);
-    return `${members.join(" + ") || "Waiting for at least two buttons"}${limited}`;
+    return (members.join(" + ") || translate("Waiting for at least two buttons")) + limited;
   }
   if (comboCaptureState.value === "complete") {
-    return `${comboMemberLabel(selectedCombo.value)} · Leader: ${SOURCE_NAMES[selectedCombo.value.leader_source_id]}${limited}`;
+    return `${comboMemberLabel(selectedCombo.value)} ${translate("· Leader:")} ${SOURCE_NAMES[selectedCombo.value.leader_source_id]}${limited}`;
   }
   return "";
 });
@@ -584,8 +584,9 @@ function cloneResolver() {
   };
 }
 function commit(mutator) { const next = cloneResolver(); mutator(next); emit("update", next); }
-function isGamepadAction(actionId) {
-  return actionId >= ACTION.GAMEPAD_FIRST && actionId < ACTION.GAMEPAD_FIRST + 18;
+/** @brief Keep physical labels such as Home, Pause and Delete identical to the keys. */
+function isKeyLabel(actionId) {
+  return isKeyboardAction(actionId) || (actionId >= ACTION.GAMEPAD_FIRST && actionId < ACTION.GAMEPAD_FIRST + 18);
 }
 function openManagerDrawer(manager) {
   inputDrawerOpen.value = false;
@@ -698,7 +699,7 @@ function effectiveAction(sourceId) { return layerOverride(sourceId)?.action_id ?
 function mappingHint(sourceId) {
   const action = effectiveAction(sourceId);
   const label = actionLabel(action);
-  return `${SOURCE_NAMES[sourceId]} → ${isGamepadAction(action) || isKeyboardAction(action) ? label : translate(label)}`;
+  return `${SOURCE_NAMES[sourceId]} → ${isKeyLabel(action) ? label : translate(label)}`;
 }
 const extraButtonHints = computed(() => Object.fromEntries(
   Array.from({ length: 8 }, (_, index) => [index + 18, mappingHint(index + 18)]),
@@ -766,7 +767,7 @@ function hasComboSource(combo, sourceId) { return !!((combo.input_mask >>> 0) & 
 function comboSources(combo) { return Array.from({ length: 26 }, (_, index) => index).filter((source) => hasComboSource(combo, source)); }
 function comboMemberLabel(combo) {
   const names = comboSources(combo).map((source) => SOURCE_NAMES[source]);
-  return names.join(" + ") || "No chord members";
+  return names.join(" + ") || translate("No chord members");
 }
 function clearComboCaptureTimer() {
   if (comboCaptureTimer !== null) window.clearTimeout(comboCaptureTimer);
