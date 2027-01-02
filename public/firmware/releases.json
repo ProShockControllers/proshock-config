@@ -1,6 +1,15 @@
 {
   "A": [
     {
+      "version": "0.8.4",
+      "build": 2027010101,
+      "url": "/firmware/A/proshock4-0.8.4.ps4fw",
+      "changes": [
+        "Reduced input latency.",
+        "Updated button debouncing."
+      ]
+    },
+    {
       "version": "0.8.3",
       "build": 2026121501,
       "url": "/firmware/A/proshock4-0.8.3.ps4fw",

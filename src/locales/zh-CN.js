@@ -437,6 +437,8 @@ registerLocale("zh-CN", "中文", {
   "Reconnect to IAP": "重新连接 IAP",
   "The controller is in IAP. Give this browser permission to use the newly enumerated “ProShock 4 IAP” interface.": "手柄已进入 IAP。请允许浏览器使用新枚举的“ProShock 4 IAP”接口。",
   "What's new": "更新内容",
+  "Reduced input latency.": "降低了输入延迟。",
+  "Updated button debouncing.": "调整了按键防抖方式。",
   "Stick shape now scales the output after deadzones and the response curve. Square mode keeps full travel on all four axes.": "摇杆形状在死区和响应曲线之后生效。方形模式下，上下左右四个方向都保留完整行程。",
   "Recalibrate the sticks to improve full travel and circularity. After Apply, test the live output before saving.": "重新校准摇杆可改善正方向满量程和外圈圆度。点击应用后，可先在校准页实测，再保存。",
   "Your v0.8.1 settings carry over. Check any custom stick shapes after the update.": "保留 v0.8.1 的配置。使用自定义摇杆形状的玩家，请在升级后检查输出边界。",
